@@ -8,6 +8,7 @@
   const { W, H, TAU, $, d2 } = util;
   const { ENEMY, DEF, OC, STAGES, gateCode, stageCode } = data;
   const { Snd, buzz } = audio;
+  const { L } = H404;
 
   // ------------------ dalga ve bölüm yaşam döngüsü ------------------
   function makeSpawns(st) {
@@ -64,28 +65,28 @@
 
   function placeCheck(type, x, y) {
     const G = state.G;
-    if (!sv.isUnlocked(type)) return { ok:false, why:'Kilitli' };
+    if (!sv.isUnlocked(type)) return { ok:false, why:L('Kilitli') };
     const s = sv.dstats(type);
-    if (countOf(type) >= s.count) return { ok:false, why:'Hak kalmadı' };
+    if (countOf(type) >= s.count) return { ok:false, why:L('Hak kalmadı') };
     if (DEF[type].place === 'channel') {
       const n = mp.nearestEdge(G.map, x, y);
-      if (!n || n.dd > n.E.w / 2 + 10) return { ok:false, why:'Kanalın içine kur' };
-      if (n.sa < 34 || n.sa > n.E.len - 34) return { ok:false, why:'Kavşağa çok yakın' };
-      if (n.E.walls.concat(n.E.traps).some(w => Math.abs(w.sa - n.sa) < 40)) return { ok:false, why:'Başka bir kanal birimine yakın' };
+      if (!n || n.dd > n.E.w / 2 + 10) return { ok:false, why:L('Kanalın içine kur') };
+      if (n.sa < 34 || n.sa > n.E.len - 34) return { ok:false, why:L('Kavşağa çok yakın') };
+      if (n.E.walls.concat(n.E.traps).some(w => Math.abs(w.sa - n.sa) < 40)) return { ok:false, why:L('Başka bir kanal birimine yakın') };
       return { ok:true, x:n.qx, y:n.qy, E:n.E, sa:n.sa };
     }
-    if (x < 20 || x > W - 20 || y < 60 || y > H - 20) return { ok:false, why:'Alan dışı' };
+    if (x < 20 || x > W - 20 || y < 60 || y > H - 20) return { ok:false, why:L('Alan dışı') };
     {
       const n = mp.nearestEdge(G.map, x, y);
-      if (n && n.dd < n.E.w / 2 + 16) return { ok:false, why:'Yolun üstüne kurulamaz' };
+      if (n && n.dd < n.E.w / 2 + 16) return { ok:false, why:L('Yolun üstüne kurulamaz') };
     }
     for (const d of G.defs) {
       if (DEF[d.type].place !== 'channel' && Math.hypot(d.x - x, d.y - y) < Math.max(30, 25 * vw.view.dv)) {
-        return { ok:false, why:'Çok yakın' };
+        return { ok:false, why:L('Çok yakın') };
       }
     }
     for (const n of G.map.nodes) {
-      if ((n.core || n.entry) && Math.hypot(n.x - x, n.y - y) < 52) return { ok:false, why:'Port/çekirdeğe yakın' };
+      if ((n.core || n.entry) && Math.hypot(n.x - x, n.y - y) < 52) return { ok:false, why:L('Port/çekirdeğe yakın') };
     }
     return { ok:true, x, y };
   }
@@ -138,12 +139,12 @@
     const G = state.G;
     if (!G || G.mode !== 'prep') return;
     if (!sv.isUnlocked(type)) {
-      H404.ui.toast(`${DEF[type].name}: ${gateCode(DEF[type].unlock)} bölümünü geçince açılır.`);
+      H404.ui.toast(L('{n}: {c} bölümünü geçince açılır.', { n:DEF[type].name, c:gateCode(DEF[type].unlock) }));
       Snd.play('deny');
       return;
     }
     if (countOf(type) >= sv.dstats(type).count) {
-      H404.ui.toast(`${DEF[type].name}: hakkın doldu. Yetenek ağacında Sürüm 3 +1 hak verir.`);
+      H404.ui.toast(L('{n}: hakkın doldu. Yetenek ağacında Sürüm 3 +1 hak verir.', { n:DEF[type].name }));
       Snd.play('deny');
       return;
     }
@@ -158,7 +159,7 @@
     const G = state.G;
     if (!G || G.mode !== 'prep') return;
     if (!G.defs.length) {
-      H404.ui.toast('Önce en az bir savunma yerleştir.');
+      H404.ui.toast(L('Önce en az bir savunma yerleştir.'));
       Snd.play('deny');
       return;
     }
@@ -216,29 +217,29 @@
     const G = state.G, nx = mp.chooseNext(entry), n = ENEMY[type].swarm || 1;
     for (let i = 0; i < n; i++) makeEnemy(type, entry, nx.n, nx.e, i * 5, hpScale);
     if (!G.seen[type]) {
-      if (type === 'echo')    H404.ui.toast('Yankı: yok edilince bir kez yarı canla geri döner.');
-      if (type === 'bootkit') H404.ui.toast('Bootkit: zırhlı. Zayıf vuruşlar az işler; Manyetik Ray zırhı deler.');
-      if (type === 'surge')   H404.ui.toast('Aşırı gerilim: ara ara ani hız patlaması yapar.');
-      if (type === 'ddos')    H404.ui.toast('DDoS: beşli sıkışık sürüler. Alan hasarı kullan.');
-      if (type === 'replica') H404.ui.toast('Kopyalayıcı: çabuk öldürülmezse kendini çoğaltır.');
+      if (type === 'echo')    H404.ui.toast(L('Yankı: yok edilince bir kez yarı canla geri döner.'));
+      if (type === 'bootkit') H404.ui.toast(L('Bootkit: zırhlı. Zayıf vuruşlar az işler; Manyetik Ray zırhı deler.'));
+      if (type === 'surge')   H404.ui.toast(L('Aşırı gerilim: ara ara ani hız patlaması yapar.'));
+      if (type === 'ddos')    H404.ui.toast(L('DDoS: beşli sıkışık sürüler. Alan hasarı kullan.'));
+      if (type === 'replica') H404.ui.toast(L('Kopyalayıcı: çabuk öldürülmezse kendini çoğaltır.'));
       G.seen[type] = true;
-      if (type === 'spy')     H404.ui.toast('Casus yazılım: görünmez. Sezgisel Analiz ya da Tam Tarama ile ortaya çıkar.');
-      if (type === 'bot')     H404.ui.toast('Bot ağı: yok edilince 3 küçük bota bölünür.');
-      if (type === 'trojan')  H404.ui.toast('Truva atı: yavaş ama dayanıklı.');
-      if (type === 'rootkit') H404.ui.toast('Rootkit: önce kalkanı kırılmalı. Kalkanı varken yavaşlamaz.');
-      if (type === 'miner')   H404.ui.toast('Kripto madenci: çevresindeki tehditleri onarır. Önce onu vur.');
-      if (type === 'lbomb')   H404.ui.toast('Mantık bombası: yok edildiği yerde yakındaki savunmaları 2 sn bozar. Uzakta patlat.');
+      if (type === 'spy')     H404.ui.toast(L('Casus yazılım: görünmez. Sezgisel Analiz ya da Tam Tarama ile ortaya çıkar.'));
+      if (type === 'bot')     H404.ui.toast(L('Bot ağı: yok edilince 3 küçük bota bölünür.'));
+      if (type === 'trojan')  H404.ui.toast(L('Truva atı: yavaş ama dayanıklı.'));
+      if (type === 'rootkit') H404.ui.toast(L('Rootkit: önce kalkanı kırılmalı. Kalkanı varken yavaşlamaz.'));
+      if (type === 'miner')   H404.ui.toast(L('Kripto madenci: çevresindeki tehditleri onarır. Önce onu vur.'));
+      if (type === 'lbomb')   H404.ui.toast(L('Mantık bombası: yok edildiği yerde yakındaki savunmaları 2 sn bozar. Uzakta patlat.'));
     }
     if (type === 'c2') {
-      H404.ui.toast('Komuta sunucusu geldi: ilerlerken sürekli bot üretir.');
+      H404.ui.toast(L('Komuta sunucusu geldi: ilerlerken sürekli bot üretir.'));
       G.trauma = Math.min(1, G.trauma + .25);
     }
     if (type === 'ransom') {
-      H404.ui.toast('Fidye yazılımı geldi. Çekirdeğe ulaşırsa 25 bütünlük götürür.');
+      H404.ui.toast(L('Fidye yazılımı geldi. Çekirdeğe ulaşırsa 25 bütünlük götürür.'));
       G.trauma = Math.min(1, G.trauma + .25);
     }
     if (type === 'zeroday') {
-      H404.ui.toast('SIFIRINCI GÜN geldi: zırhlı, evre değiştirdikçe kalkanlanır ve yakındaki savunmaları bozar.');
+      H404.ui.toast(L('SIFIRINCI GÜN geldi: zırhlı, evre değiştirdikçe kalkanlanır ve yakındaki savunmaları bozar.'));
       G.trauma = Math.min(1, G.trauma + .5);
       Snd.play('boss');
     }
@@ -284,7 +285,7 @@
     G.trauma = Math.min(1, G.trauma + .5);
     G.hitstop = .08;
     Snd.play('boss');
-    H404.ui.toast(`Sıfırıncı Gün evre ${e.ph + 1}: kalkan açıldı, yakındaki savunmalar bozuldu.`);
+    H404.ui.toast(L('Sıfırıncı Gün evre {p}: kalkan açıldı, yakındaki savunmalar bozuldu.', { p:e.ph + 1 }));
   }
 
   // Tehdidi geldiği yola geri sarar (bir önceki kenara kadar)
@@ -678,8 +679,8 @@
           if (w.hp <= 0) {
             w.hp = 0;
             fxRing(w.x, w.y, 30, '#8b968f');
-            if (w.s.f2 === 'a') { w.rebuild = 8; H404.ui.toast('Güvenlik duvarı çöktü, 8 sn sonra onarılacak.'); }
-            else H404.ui.toast('Bir güvenlik duvarı aşındı ve çöktü.');
+            if (w.s.f2 === 'a') { w.rebuild = 8; H404.ui.toast(L('Güvenlik duvarı çöktü, 8 sn sonra onarılacak.')); }
+            else H404.ui.toast(L('Bir güvenlik duvarı aşındı ve çöktü.'));
           }
         }
       }
@@ -942,7 +943,7 @@
     Snd.play(win ? 'win' : 'lose');
     $('rNext').style.display = win && STAGES[G.idx + 1] ? '' : 'none';
     $('rRetry').className = win ? 'key dark' : 'key amber';
-    $('rRetry').textContent = win ? 'Tekrar' : 'Yeniden dene';
+    $('rRetry').textContent = win ? L('Tekrar') : L('Yeniden dene');
     const g0 = G;
     setTimeout(() => {
       if (state.G !== g0) return;

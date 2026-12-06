@@ -180,7 +180,7 @@
       g.fillStyle = '#c9a35a'; circ(g, hx, hy, 11); g.fill(); g.fillStyle = '#05080a'; circ(g, hx, hy, 6.5); g.fill();
     }
     g.fillStyle = 'rgba(230,238,224,.38)'; g.font = `700 13px ${UIF}`;
-    g.fillText(`${st ? st.label : 'MAIN'}  ·  REV 2.1  ·  ANTIVIRUS-SAVUNMA`, 50, H - 18);
+    g.fillText(`${st ? st.label : 'MAIN'}  ·  REV 2.1  ·  ${H404.L('ANTIVIRUS-SAVUNMA')}`, 50, H - 18);
 
     // Veri kanalları (bus)
     g.lineCap = 'round'; g.lineJoin = 'round';

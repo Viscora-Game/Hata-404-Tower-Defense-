@@ -5,16 +5,18 @@
   'use strict';
 
   const { state, util, data, save: sv, audio, ui } = H404;
-  const { $, esc } = util;
+  const { $, esc, L } = util;
   const { STAGES } = data;
   const { Snd } = audio;
 
-  const VERSION = '1.0.0';
-  const PRIVACY_DATE = '7 Aralık 2026';
-  const REPO = 'https://github.com/Viscora-Game/Hata-404-Tower-Defense-';
+  const VERSION = '1.1.0';
+  const PRIVACY_DATE = L('7 Aralık 2026');
+  const STUDIO = 'CyberCore Interactive';
+  const DEV = 'Hamza Eren KARKIN';
+  const MAIL = 'viscoragames@gmail.com';
 
   // Gizlilik metni: privacy.html ile aynı içerik (Play Store için herkese açık adres o sayfa)
-  const PRIVACY = [
+  const PRIVACY_TR = [
     ['Toplanan veriler', 'Hiçbiri. Oyun; ad, e-posta, konum, rehber, cihaz kimliği veya reklam kimliği gibi hiçbir kişisel veriyi istemez, toplamaz ve paylaşmaz.'],
     ['Cihazda saklananlar', 'İlerlemen (geçilen bölümler, yama puanı, yetenek ağacı, en iyi süreler) ve ayarların yalnızca bu cihazın yerel depolamasında tutulur. Hiçbir sunucuya gönderilmez. Uygulamayı silmek ya da Veri sekmesindeki sıfırlama tuşu bu kaydı tamamen siler.'],
     ['İnternet', 'Oynamak için internet gerekmez; oyun sırasında hiçbir ağ isteği yapılmaz. Yalnızca uygulama dosyaları ilk açılışta ve güncellemelerde indirilir; bu sırada barındırma sağlayıcısı standart sunucu kayıtları (ör. IP adresi) tutabilir.'],
@@ -22,14 +24,25 @@
     ['İzinler', 'Yalnızca titreşim (dokunsal geri bildirim). Sistem sekmesinden kapatılabilir.'],
     ['Çocuklar', 'Hiçbir kullanıcıdan, dolayısıyla çocuklardan da veri toplanmaz.'],
     ['Değişiklikler', 'Bu politika değişirse güncel hali uygulamada ve gizlilik sayfasında yayımlanır.'],
-    ['İletişim', `Soru ve talepler için proje sayfası: <a href="${REPO}/issues" target="_blank" rel="noopener">GitHub · Viscora-Game</a>`],
+    ['İletişim', `${STUDIO} · ${DEV} — <a href="mailto:${MAIL}">${MAIL}</a>`],
   ];
+  const PRIVACY_EN = [
+    ['Data collected', 'None. The game does not ask for, collect or share any personal data such as name, email, location, contacts, device ID or advertising ID.'],
+    ['Stored on device', 'Your progress (cleared stages, patch points, skill tree, best scores) and settings are kept only in this device\'s local storage. Nothing is sent to any server. Deleting the app or using the reset button in the Data tab removes this record completely.'],
+    ['Internet', 'No internet connection is needed to play, and the game makes no network requests while playing. Only the app files are downloaded on first launch and on updates; the hosting provider may keep standard server logs (e.g. IP address) at that time.'],
+    ['Ads and analytics', 'There are no ads, analytics/tracking tools, third-party SDKs or in-app purchases.'],
+    ['Permissions', 'Vibration only (haptic feedback). It can be turned off in the System tab.'],
+    ['Children', 'No data is collected from any user, and therefore none from children.'],
+    ['Changes', 'If this policy changes, the current version is published in the app and on the privacy page.'],
+    ['Contact', `${STUDIO} · ${DEV} — <a href="mailto:${MAIL}">${MAIL}</a>`],
+  ];
+  const PRIVACY = H404.lang === 'en' ? PRIVACY_EN : PRIVACY_TR;
 
   const TABS = [
-    { id:'sys',  label:'Sistem',   code:'01' },
-    { id:'data', label:'Veri',     code:'02' },
-    { id:'priv', label:'Gizlilik', code:'03' },
-    { id:'about',label:'Hakkında', code:'04' },
+    { id:'sys',  label:L('Sistem'),   code:'01' },
+    { id:'data', label:L('Veri'),     code:'02' },
+    { id:'priv', label:L('Gizlilik'), code:'03' },
+    { id:'about',label:L('Hakkında'), code:'04' },
   ];
 
   let tab = 'sys';
@@ -48,41 +61,55 @@
     `<div class="setRow"><div class="setL"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</div><div class="setC">${ctl}</div></div>`;
 
   function fullRow() {
-    if (ui.appMode()) return row('Tam ekran', 'Uygulama modunda oyun zaten tam ekran.', '<span class="setTag">AKTİF</span>');
+    if (ui.appMode()) return row(L('Tam ekran'), L('Uygulama modunda oyun zaten tam ekran.'), `<span class="setTag">${L('AKTİF')}</span>`);
     if (ui.fsOk()) {
       const on = !!ui.fsEl();
-      return row('Tam ekran', 'Tarayıcı çubuklarını gizler, ekranı yatay kilitler.', dip('full', on));
+      return row(L('Tam ekran'), L('Tarayıcı çubuklarını gizler, ekranı yatay kilitler.'), dip('full', on));
     }
-    return row('Tam ekran', 'Bu tarayıcı desteklemiyor. iPhone\'da: Paylaş → <b>Ana Ekrana Ekle</b> ile tam ekran açılır.', '<span class="setTag off">YOK</span>');
+    return row(L('Tam ekran'), L('Bu tarayıcı desteklemiyor. iPhone\'da: Paylaş → <b>Ana Ekrana Ekle</b> ile tam ekran açılır.'), `<span class="setTag off">${L('YOK')}</span>`);
+  }
+
+  // Dil seçici: iki tuşlu anahtar (TR / EN); seçim kayda yazılır, sayfa yeniden yüklenir
+  const langSel = () =>
+    `<span class="langSel">${['tr', 'en'].map(l =>
+      `<button class="key dark sm${H404.lang === l ? ' on' : ''}" data-lang="${l}">${l.toUpperCase()}</button>`).join('')}</span>`;
+
+  function setLang(l) {
+    if (l === H404.lang) return;
+    Snd.play('ui');
+    state.save.lang = l;
+    sv.store();
+    location.reload();
   }
 
   function panel() {
     const s = state.save;
     if (tab === 'sys') {
-      return `<div class="setHead">&gt; SİSTEM YAPILANDIRMASI</div>` +
-        row('Ses efektleri', 'Kule, patlama ve arayüz sesleri.', dip('sound', !s.muted)) +
-        (canVibrate() ? row('Titreşim', 'Çekirdeğe hasar ve satın almada kısa titreşim.', dip('vib', s.vib !== false)) : '') +
-        row('Ekran sarsıntısı', 'Patron ve büyük patlamalarda kamera sarsılır.', dip('shake', s.shake !== false)) +
+      return `<div class="setHead">&gt; ${L('SİSTEM YAPILANDIRMASI')}</div>` +
+        row(L('Dil'), L('Varsayılan: cihaz dili. Değişince oyun yeniden yüklenir.'), langSel()) +
+        row(L('Ses efektleri'), L('Kule, patlama ve arayüz sesleri.'), dip('sound', !s.muted)) +
+        (canVibrate() ? row(L('Titreşim'), L('Çekirdeğe hasar ve satın almada kısa titreşim.'), dip('vib', s.vib !== false)) : '') +
+        row(L('Ekran sarsıntısı'), L('Patron ve büyük patlamalarda kamera sarsılır.'), dip('shake', s.shake !== false)) +
         fullRow();
     }
     if (tab === 'data') {
       const n = STAGES.filter(st => s.cleared[st.id]).length;
-      return `<div class="setHead">&gt; KAYIT BELLEĞİ (CMOS)</div>` +
-        row('Kayıt yeri', 'Yalnızca bu cihaz · yerel depolama', '<span class="setTag">YEREL</span>') +
-        row('İlerleme', `${n} / ${STAGES.length} bölüm geçildi · ${s.pts} yama puanı`, `<span class="setTag">${Math.round(n / STAGES.length * 100)}%</span>`) +
-        row('İlerlemeyi sıfırla', 'Bölümler, puanlar ve yetenek ağacı silinir. Ayarlar korunur. Geri alınamaz.',
-          `<button class="key red sm" id="setWipe">${ui.ICON.reset}<span>Sıfırla</span></button>`);
+      return `<div class="setHead">&gt; ${L('KAYIT BELLEĞİ (CMOS)')}</div>` +
+        row(L('Kayıt yeri'), L('Yalnızca bu cihaz · yerel depolama'), `<span class="setTag">${L('YEREL')}</span>`) +
+        row(L('İlerleme'), L('{n} / {t} bölüm geçildi · {p} yama puanı', { n, t:STAGES.length, p:s.pts }), `<span class="setTag">${Math.round(n / STAGES.length * 100)}%</span>`) +
+        row(L('İlerlemeyi sıfırla'), L('Bölümler, puanlar ve yetenek ağacı silinir. Ayarlar korunur. Geri alınamaz.'),
+          `<button class="key red sm" id="setWipe">${ui.ICON.reset}<span>${L('Sıfırla')}</span></button>`);
     }
     if (tab === 'priv') {
-      return `<div class="setHead">&gt; GİZLİLİK POLİTİKASI <span>· ${PRIVACY_DATE}</span></div>
+      return `<div class="setHead">&gt; ${L('GİZLİLİK POLİTİKASI')} <span>· ${PRIVACY_DATE}</span></div>
         <div class="privTxt">${PRIVACY.map(([h, t], i) => `<p><b>${i + 1}. ${h}.</b> ${t}</p>`).join('')}
-        <p class="privLink"><a href="privacy.html" target="_blank" rel="noopener">Tam metni ayrı sayfada aç ›</a></p></div>`;
+        <p class="privLink"><a href="privacy.html" target="_blank" rel="noopener">${L('Tam metni ayrı sayfada aç ›')}</a></p></div>`;
     }
-    return `<div class="setHead">&gt; SİSTEM BİLGİSİ</div>` +
-      row('Oyun', 'HATA 404 · Tower Defense', `<span class="setTag">v${VERSION}</span>`) +
-      row('Geliştirici', 'Viscora Game', '') +
-      row('Grafik ve ses', 'Tüm görseller kodla çizilir, sesler anlık sentezlenir. Hazır görsel/ses dosyası kullanılmaz.', '') +
-      row('Kaynak', `<a href="${REPO}" target="_blank" rel="noopener">github.com/Viscora-Game</a>`, '');
+    return `<div class="setHead">&gt; ${L('SİSTEM BİLGİSİ')}</div>` +
+      row(L('Oyun'), 'HATA 404 · Tower Defense', `<span class="setTag">v${VERSION}</span>`) +
+      row(L('Stüdyo'), STUDIO, '') +
+      row(L('Geliştirici'), DEV, '') +
+      row(L('İletişim'), `<a href="mailto:${MAIL}">${MAIL}</a>`, '');
   }
 
   function render() {
@@ -110,17 +137,17 @@
     if (!armT || performance.now() - armT > 3000) {
       armT = performance.now();
       btn.classList.add('armed');
-      btn.innerHTML = `${ui.ICON.reset}<span>Emin misin? Tekrar bas</span>`;
+      btn.innerHTML = `${ui.ICON.reset}<span>${L('Emin misin? Tekrar bas')}</span>`;
       Snd.play('deny');
       setTimeout(() => { if (btn.isConnected && armT && performance.now() - armT >= 2990) render(); }, 3000);
       return;
     }
     armT = 0;
-    const keep = { muted:state.save.muted, vib:state.save.vib, shake:state.save.shake };
+    const keep = { muted:state.save.muted, vib:state.save.vib, shake:state.save.shake, lang:state.save.lang };
     state.save = Object.assign(sv.freshSave(), keep);
     sv.store();
     Snd.play('ui');
-    ui.toast('İlerleme sıfırlandı.');
+    ui.toast(L('İlerleme sıfırlandı.'));
     render();
   }
 
@@ -129,7 +156,7 @@
     tab = 'sys';
     armT = 0;
     ui.show('sSet');
-    $('setBack').innerHTML = `${ui.ICON.back}<span>Geri</span>`;
+    $('setBack').innerHTML = `${ui.ICON.back}<span>${L('Geri')}</span>`;
     render();
   }
 
@@ -150,6 +177,8 @@
     render();
   };
   $('setPanel').onclick = ev => {
+    const lb = ev.target.closest('[data-lang]');
+    if (lb) { setLang(lb.dataset.lang); return; }
     const d = ev.target.closest('[data-set]');
     if (d) { toggle(d.dataset.set); return; }
     const w = ev.target.closest('#setWipe');

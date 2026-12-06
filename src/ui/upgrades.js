@@ -5,7 +5,7 @@
   'use strict';
 
   const { state, util, data, save: sv, audio, gfx, ui } = H404;
-  const { TAU, $ } = util;
+  const { TAU, $, L } = util;
   const { DEF, TREE, TREE_KEYS, TIER_GATE, STAGES, gateCode } = data;
   const { Snd, buzz } = audio;
   const { circ, paintDisp, iconCanvas, nodeIcon, skillIconKey, drawBarrier, drawUnit, drawDrone } = gfx;
@@ -13,8 +13,25 @@
   let upReturn = 'menu';
   let upTab = 'scan';
   let upSel = null;
+  // Çatal (iki yoldan biri) onayı: ilk basış kurmaz, onay ister
+  let forkArm = null;
 
-  const treeName = k => k === 'sys' ? 'Sistem' : DEF[k].name;
+  function tryBuy(k, tier, choice) {
+    if (choice) {
+      const key = `${k}|${tier}|${choice}`;
+      if (!forkArm || forkArm.key !== key) {
+        forkArm = { key };
+        Snd.play('ui');
+        buzz(10);
+        renderUpgrades();
+        return;
+      }
+    }
+    forkArm = null;
+    buyNode(k, tier, choice);
+  }
+
+  const treeName = k => k === 'sys' ? L('Sistem') : DEF[k].name;
   const treeColor = k => k === 'sys' ? '#d19a52' : DEF[k].color;
 
   // Seçili düğümün istatistik etkisini kaydı bozmadan (salt-okunur) simüle eder
@@ -66,6 +83,7 @@
   }
 
   function closeUpgrades() {
+    forkArm = null;
     Snd.play('ui');
     if (upReturn === 'result') ui.show('sResult');
     else if (upReturn === 'home') ui.openHome();
@@ -101,7 +119,7 @@
 
   function renderUpgrades() {
     paintDisp($('uPts'), state.save.pts, '#ffb347', 4);
-    $('bUpBack').innerHTML = `${ui.ICON.back}<span>Geri</span>`;
+    $('bUpBack').innerHTML = `${ui.ICON.back}<span>${L('Geri')}</span>`;
 
     // Üst savunma sekmeleri + seviye ilerleme göstergesi
     const tabs = $('tabs');
@@ -129,14 +147,14 @@
     const preview = un ? computeDelta(k, upSel.tier, upSel.choice) : { diffs:[], isNext:false, before:[], after:[] };
 
     // Üst kahraman bandı + canlı önizlemeli LED çubukları
-    const sub = k === 'sys' ? 'Çekirdek · Tam Tarama · hız aşırtma' : `${DEF[k].job} · ${DEF[k].desc}`;
+    const sub = k === 'sys' ? L('Çekirdek · Tam Tarama · hız aşırtma') : `${DEF[k].job} · ${DEF[k].desc}`;
     const refund = sv.spentOn(k);
     const stats = un ? sv.statList(k) : [];
 
     hero.innerHTML = `<canvas id="heroCv"></canvas><div class="hInfo"><div class="hTop"><div style="min-width:0">
       <div class="hTitleRow"><h2>${treeName(k)}</h2>${un ? `<span class="lvlBadge">${curLvl}/${maxLvl}</span>` : ''}</div>
       <span class="silk">${sub}</span></div>
-      ${un ? `<button class="key dark sm" id="bRespec" ${refund ? '' : 'disabled'}>${ui.ICON.reset}<span>Sıfırla${refund ? ` +${refund}` : ''}</span></button>` : ''}</div>
+      ${un ? `<button class="key dark sm" id="bRespec" ${refund ? '' : 'disabled'}>${ui.ICON.reset}<span>${L('Sıfırla')}${refund ? ` +${refund}` : ''}</span></button>` : ''}</div>
       <div class="bars">${stats.map((x, idx) => {
         const n = 10, f = Math.round(Math.max(.05, Math.min(1, x.f)) * n);
         const pf = preview.isNext && preview.after[idx]
@@ -189,9 +207,9 @@
     if (!un) {
       colsEl.innerHTML = '';
       const st = STAGES.find(s => s.id === DEF[k].unlock), code = `${st.name} ${gateCode(st.id)}`;
-      grid.innerHTML = `<div class="lockMsg">${ui.ICON.lock}<div><b style="color:var(--text)">${code}</b> bölümünü geçince açılır.</div></div>`;
+      grid.innerHTML = `<div class="lockMsg">${ui.ICON.lock}<div>${L('<b style="color:var(--text)">{c}</b> bölümünü geçince açılır.', { c:code })}</div></div>`;
       $('treeSvg').innerHTML = '';
-      card.innerHTML = `<span class="silk">Kilitli</span><div class="eff">Bu savunmanın dalı, ${code} bölümünü temizleyince açılır.</div>`;
+      card.innerHTML = `<span class="silk">${L('Kilitli')}</span><div class="eff">${L('Bu savunmanın dalı, {c} bölümünü temizleyince açılır.', { c:code })}</div>`;
       return;
     }
 
@@ -201,7 +219,7 @@
       const gated = !sv.tierOpen(tier);
       const done = curLvl > tier;
       const active = curLvl === tier && !gated;
-      const lbl = isFork ? `SEÇİM ${['I', 'II', 'III', 'IV'][(tier - 1) / 2]}` : `KADEME ${tier + 1}`;
+      const lbl = isFork ? `${L('SEÇİM')} ${['I', 'II', 'III', 'IV'][(tier - 1) / 2]}` : `${L('KADEME')} ${tier + 1}`;
       return `<div class="tCol${isFork ? ' fork' : ''}${done ? ' done' : active ? ' act' : ''}${gated ? ' gated' : ''}">
         <span>${lbl}</span>
         ${gated ? `<small>${ui.ICON.lock}${gateCode(TIER_GATE[tier])}</small>` : ''}
@@ -234,11 +252,12 @@
         b.append(inner);
 
         if (/\+1 (yerleştirme )?hak/.test(o.eff)) {
-          b.insertAdjacentHTML('beforeend', '<span class="plus">+1 HAK</span>');
+          b.insertAdjacentHTML('beforeend', `<span class="plus">${L('+1 HAK')}</span>`);
         }
         b.onclick = () => {
-          if (sel && st.next && st.can) { buyNode(k, tier, choice); return; }
+          if (sel && st.next && st.can) { tryBuy(k, tier, choice); return; }
           upSel = { k, tier, choice };
+          forkArm = null;
           Snd.play('ui');
           renderUpgrades();
         };
@@ -253,7 +272,7 @@
         // Durum / puan rozeti
         cell.insertAdjacentHTML('beforeend',
           st.owned ? `<span class="ncost own">${ui.ICON.check}</span>`
-          : st.excl ? '<span class="ncost dim">kapalı</span>'
+          : st.excl ? `<span class="ncost dim">${L('kapalı')}</span>`
           : st.gated ? `<span class="ncost dim">${ui.ICON.lock}${gateCode(TIER_GATE[tier])}</span>`
           : `<span class="ncost ${st.next ? '' : 'dim'}"><i class="led${st.can ? ' on' : ''}" style="--c:#ffb347"></i>${cost}</span>`);
         grid.append(cell);
@@ -263,16 +282,16 @@
     // Sağ detay kartı: çok renkli büyük simge + etki + canlı Önce→Sonra farkları + çatal karşılaştırması
     const { tier, choice } = upSel;
     const o = sv.nodeOf(k, tier, choice), st = sv.nodeState(k, tier, choice), cost = sv.nodeCost(k, tier);
-    const tag = choice ? `Seçim ${['I', 'II', 'III', 'IV'][(tier - 1) / 2]} · iki yoldan biri` : `Kademe ${tier + 1}`;
+    const tag = choice ? L('Seçim {n} · iki yoldan biri', { n:['I', 'II', 'III', 'IV'][(tier - 1) / 2] }) : L('Kademe {n}', { n:tier + 1 });
 
     let deltaHTML = '';
     if (!st.owned && preview.diffs.length) {
       deltaHTML = `<div class="deltas">
-        <span class="silk">${preview.isNext ? 'Kurulunca değişim' : 'Tahmini değişim'}</span>
+        <span class="silk">${preview.isNext ? L('Kurulunca değişim') : L('Tahmini değişim')}</span>
         ${preview.diffs.map(d => `<div class="drow ${d.up ? 'up' : 'down'}"><span>${d.l}</span><b>${d.from} → ${d.to}</b></div>`).join('')}
       </div>`;
     } else if (!st.owned && choice) {
-      deltaHTML = '<div class="specTag">Özel davranış yükseltmesi</div>';
+      deltaHTML = `<div class="specTag">${L('Özel davranış yükseltmesi')}</div>`;
     }
 
     // Çatal seçiliyse alternatif yolu tek tıkla karşılaştırma şeridi
@@ -281,7 +300,7 @@
       const otherChoice = choice === 'a' ? 'b' : 'a';
       const otherNode = sv.nodeOf(k, tier, otherChoice);
       altHTML = `<button type="button" class="altBox" id="bAltFork">
-        <span class="silk">Diğer seçenek ⇄</span>
+        <span class="silk">${L('Diğer seçenek ⇄')}</span>
         <b>${otherNode.name}</b>
         <small>${otherNode.eff}</small>
       </button>`;
@@ -289,17 +308,22 @@
 
     let action;
     if (st.owned) {
-      action = `<div class="state ok">${ui.ICON.check} Kurulu</div>`;
+      action = `<div class="state ok">${ui.ICON.check} ${L('Kurulu')}</div>`;
     } else if (st.excl) {
-      action = '<div class="state">Diğer yol seçildi. Yukarıdan sıfırlayıp değiştirebilirsin.</div>';
+      action = `<div class="state">${L('Diğer yol seçildi. Yukarıdan sıfırlayıp değiştirebilirsin.')}</div>`;
+    } else if (st.next && st.can && choice && forkArm && forkArm.key === `${k}|${tier}|${choice}`) {
+      const other = sv.nodeOf(k, tier, choice === 'a' ? 'b' : 'a');
+      action = `<div class="forkWarn">${L('Bu seçim <b>{n}</b> yolunu kapatır. Değiştirmek için ağacı sıfırlaman gerekir.', { n:other.name })}</div>` +
+        `<button class="key red" id="bBuy">${ui.ICON.check}<span>${L('Onayla · {c} puan', { c:cost })}</span></button>` +
+        `<button class="linkbtn" id="bBuyCancel">${L('Vazgeç')}</button>`;
     } else if (st.next) {
-      action = `<button class="key amber" id="bBuy" ${st.can ? '' : 'disabled'}>Kur · ${cost} puan</button>` +
-        (st.can ? '' : `<div class="state">${cost - state.save.pts} puan eksik</div>`);
+      action = `<button class="key amber" id="bBuy" ${st.can ? '' : 'disabled'}>${L(choice ? 'Bu yolu seç · {c} puan' : 'Kur · {c} puan', { c:cost })}</button>` +
+        (st.can ? '' : `<div class="state">${L('{c} puan eksik', { c:cost - state.save.pts })}</div>`);
     } else if (st.gated) {
       const gateSt = STAGES.find(x => x.id === TIER_GATE[tier]);
-      action = `<div class="state">${ui.ICON.lock} ${gateSt.name} ${gateCode(gateSt.id)} geçilince açılır · ${cost} P</div>`;
+      action = `<div class="state">${ui.ICON.lock} ${L('{n} {g} geçilince açılır · {c} P', { n:gateSt.name, g:gateCode(gateSt.id), c:cost })}</div>`;
     } else {
-      action = `<div class="state">${ui.ICON.lock} Önce önceki kademe · ${cost} puan</div>`;
+      action = `<div class="state">${ui.ICON.lock} ${L('Önce önceki kademe · {c} puan', { c:cost })}</div>`;
     }
 
     card.innerHTML = `<div class="ch"></div><div class="eff">${o.eff}</div>${deltaHTML}${altHTML}<div class="cAct">${action}</div>`;
@@ -309,11 +333,13 @@
     if (choice) {
       $('bAltFork').onclick = () => {
         upSel = { k, tier, choice: choice === 'a' ? 'b' : 'a' };
+        forkArm = null;
         Snd.play('ui');
         renderUpgrades();
       };
     }
-    if (st.next && st.can) $('bBuy').onclick = () => buyNode(k, tier, choice);
+    if (st.next && st.can) $('bBuy').onclick = () => tryBuy(k, tier, choice);
+    if ($('bBuyCancel')) $('bBuyCancel').onclick = () => { forkArm = null; Snd.play('ui'); renderUpgrades(); };
     requestAnimationFrame(drawTreeLines);
   }
 
@@ -360,7 +386,7 @@
       const midY = (top.cellBot + bot.cellTop) / 2;
       forks += `<line class="forkSep" x1="${cx - 24}" y1="${midY}" x2="${cx + 24}" y2="${midY}"/>` +
         `<rect class="forkPill" x="${cx - 17}" y="${midY - 7}" width="34" height="14" rx="3"/>` +
-        `<text class="forkTxt" x="${cx}" y="${midY + .5}" text-anchor="middle" dominant-baseline="middle">VEYA</text>`;
+        `<text class="forkTxt" x="${cx}" y="${midY + .5}" text-anchor="middle" dominant-baseline="middle">${L('VEYA')}</text>`;
     }
 
     svg.innerHTML = `<path class="tr" d="${base}"/><path class="tr on" d="${on}"/><path class="tr flow" d="${on}"/>${forks}`;

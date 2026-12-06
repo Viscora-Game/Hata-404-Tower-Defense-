@@ -23,6 +23,10 @@ styles/
   settings.css              — CMOS ayar ekranı: fosfor monitör, DIP anahtarları
 src/
   namespace.js              — window.H404 kök nesnesi, paylaşılan yardımcılar ($, d2, fmtTime, esc) ve state
+  i18n.js                   — Dil algılama (kayıttaki tercih → cihaz dili; tr* → TR, diğerleri → EN), L() çeviri işlevi, LOC
+  lang/
+    en-ui.js                — İngilizce arayüz sözlüğü (anahtar = Türkçe metin) ve index.html sabit metin çevirisi
+    en-data.js              — Dil EN ise düşman, savunma, yetenek ağacı, parça ve bölüm adlarını İngilizceye çevirir
   data/
     enemies.js              — Düşman istatistikleri (ENEMY), dönüş hızları (SPIN), brifing özetleri & sızıntı ipuçları
     defenses.js             — Savunma tanımları (DEF), 7 kademeli yetenek ağacı (TREE), maliyet & OC sabitleri
@@ -60,6 +64,13 @@ src/
    - Can-bağımsız etkiler sınırlandırılmıştır: tüm sersemletmeler `stunE()` üzerinden geçer (bittikten sonra kısa bağışıklık, kalıcı kilit yok); Kum Havuzu yalnızca canı `hold × hasar çarpanı` altındaki tehditleri yakalar. Yeni bir anında öldürme / sersemletme etkisi eklerken bu kurala uyun, yoksa `HP_MUL` dengelemesi işe yaramaz.
    - `HP_MUL` değerleri, oyuncunun her bölüme gelişte biriktirdiği puana göre botla dengelenmiştir; bölüm eklerken aynı yöntemle yeniden dengeleyin.
 2. **Yeni kart / bölge eklemek:** `BOARDS` dizisine yeni bir kart (`id`, `code`, `name`, `rev`, `chip`, `colors`, `zones`, `emptySlots`) ekleyin ve yeni parçaları `board:'...'` ile bağlayın. Üstteki kart seçim sekmeleri (`#moboTabs`) otomatik güncellenir; ekran hiçbir zaman sıkışmaz.
+
+## Dil Desteği (TR / EN)
+
+- Oyun cihaz/tarayıcı dilini algılar: Türkçe ise TR, diğer tüm dillerde EN. Oyuncu Ayarlar → Sistem → Dil ile değiştirebilir (`save.lang`, sayfa yeniden yüklenir).
+- Kodda metinler Türkçe yazılır ve `L('Türkçe metin', { değişken })` ile sarılır; İngilizce karşılık `src/lang/en-ui.js` sözlüğüne aynı anahtarla eklenir. Sözlükte olmayan metin Türkçe görünür.
+- Veri metinleri (düşman/savunma adları, ağaç düğümleri, bölüm alt başlıkları) `src/lang/en-data.js` içinde çevrilir. Yeni düşman, savunma, düğüm veya bölüm eklerken oraya da İngilizcesini yazın.
+- Sayı ve tarih biçimi için `util.LOC`, büyük harfe çevirmek için `util.up()` kullanın (`'tr-TR'` sabit yazmayın).
 
 ## Durum Yönetimi Kuralı
 

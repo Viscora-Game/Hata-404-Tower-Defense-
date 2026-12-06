@@ -8,7 +8,7 @@
   'use strict';
 
   const { state, util, data, save: sv, audio, view: vw, gfx, ui } = H404;
-  const { UIF, $, fmtTime } = util;
+  const { UIF, $, fmtTime, L: T, up, LOC } = util;
   const { BOARDS, PARTS, PLANNED_PARTS, STAGES, TREE_KEYS, partOf, partStages, stageCode } = data;
   const { Snd } = audio;
   const { circ, metal, glow, paintCanvas, paintDisp, pcbTexCanvas, drawHW } = gfx;
@@ -189,7 +189,7 @@
 
     // Alt orta durum lejantı
     g.font = `600 8px ${UIF}`; g.textAlign = 'left'; g.textBaseline = 'middle';
-    const leg = [['#7dff7a', 'TEMİZ'], ['#ffb347', 'AKTİF'], ['#426352', 'KİLİTLİ'], ['#7ec8e3', 'TASLAK']];
+    const leg = [['#7dff7a', T('TEMİZ')], ['#ffb347', T('AKTİF')], ['#426352', T('KİLİTLİ')], ['#7ec8e3', T('TASLAK')]];
     let lx = 212;
     for (const [lc, lt] of leg) {
       g.fillStyle = lc; circ(g, lx, MH - 25, 2.8); g.fill();
@@ -261,7 +261,7 @@
     g.fillText(es.slot, x, y - 19);
     g.font = `600 7.5px ${UIF}`;
     g.fillStyle = 'rgba(230,238,224,.2)';
-    g.fillText('BOŞ YUVA', x, y + 19);
+    g.fillText(T('BOŞ YUVA'), x, y + 19);
     g.restore();
   }
 
@@ -453,7 +453,7 @@
       g.beginPath(); g.roundRect(bx2, by2, bw, bh, 2.5); g.fill();
       g.strokeStyle = 'rgba(126,200,227,.55)'; g.lineWidth = .7; g.stroke();
       g.fillStyle = '#9be0f7'; g.font = `700 7px ${UIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('TASLAK', bx2 + bw / 2, by2 + bh / 2 + .4);
+      g.fillText(T('TASLAK'), bx2 + bw / 2, by2 + bh / 2 + .4);
     } else {
       const pips = st.total, pipW = Math.min(7, Math.floor(38 / Math.max(1, pips)) - 2);
       const gap = 2.5, totalW = pips * pipW + (pips - 1) * gap;
@@ -537,16 +537,16 @@
       <div class="mHead">
         <canvas id="mPrevCv"></canvas>
         <div class="mMeta">
-          <span class="silk">${st.planned ? `TASLAK · ${p.slot || p.label}` : `PARÇA 0${p.globalIdx + 1} · ${p.slot || p.label}`}</span>
+          <span class="silk">${st.planned ? `TASLAK · ${p.slot || p.label}` : `${T('PARÇA')} 0${p.globalIdx + 1} · ${p.slot || p.label}`}</span>
           <h2>${p.name}</h2>
           <div class="mStat">
             <i class="led${st.planned ? ' on' : st.allDone ? ' on' : st.isCur ? ' on blink' : ''}" style="--c:${st.planned ? '#7ec8e3' : st.allDone ? '#7dff7a' : '#ffb347'}"></i>
-            <span>${st.planned ? 'Tasarım aşamasında' : st.open ? `${st.done}/${st.total} temiz` : 'Kilitli'}</span>
+            <span>${st.planned ? 'Tasarım aşamasında' : st.open ? T('{d}/{t} temiz', { d:st.done, t:st.total }) : T('Kilitli')}</span>
           </div>
         </div>
       </div>
       ${st.planned && p.desc ? `<div class="draftNote">${p.desc}</div>` : ''}
-      <div class="silk" style="margin-top:2px">${st.planned ? 'Planlanan Bölümler' : 'Alt Bölümler'}</div>
+      <div class="silk" style="margin-top:2px">${st.planned ? 'Planlanan Bölümler' : T('Alt Bölümler')}</div>
       <div class="subList" id="mSubList"></div>
       <div class="mAct"></div>`;
 
@@ -590,12 +590,12 @@
         <span class="subCode">${stageCode(stageIdx)}</span>
         <span class="subMid">
           <b>${s.sub}</b>
-          <small>${s.total.toLocaleString('tr-TR')} tehdit · ${fmtTime(s.duration)}${s.events.length ? ` · ${s.events.length} patron` : ''}</small>
+          <small>${T('{n} tehdit', { n:s.total.toLocaleString(LOC) })} · ${fmtTime(s.duration)}${s.events.length ? ` · ${T('{n} patron', { n:s.events.length })}` : ''}</small>
         </span>
         <span class="subTag">${
-          ok ? `%${best ?? 0}`
-          : isCur ? 'SIRADAKİ'
-          : op ? 'AÇIK'
+          ok ? T('%{p}', { p:best ?? 0 })
+          : isCur ? T('SIRADAKİ')
+          : op ? T('AÇIK')
           : ui.ICON.lock
         }</span>`;
       row.onclick = () => { Snd.init(); Snd.play('ui'); ui.openBrief(stageIdx, 'menu'); };
@@ -606,12 +606,12 @@
     if (st.open) {
       const btn = document.createElement('button');
       btn.className = 'key amber';
-      const verb = st.done > 0 && !st.allDone ? 'Devam' : 'Oyna';
+      const verb = st.done > 0 && !st.allDone ? T('Devam') : T('Oyna');
       btn.innerHTML = `${ui.ICON.play}<span>${verb} · ${stageCode(st.nextIdx)}</span>`;
       btn.onclick = () => { Snd.init(); Snd.play('ui'); ui.openBrief(st.nextIdx, 'menu'); };
       act.append(btn);
     } else {
-      act.innerHTML = `<div class="state">${ui.ICON.lock} ${prevPart ? `${prevPart.name} temizlenince açılır.` : 'Kilitli'}</div>`;
+      act.innerHTML = `<div class="state">${ui.ICON.lock} ${prevPart ? T('{n} temizlenince açılır.', { n:prevPart.name }) : T('Kilitli')}</div>`;
     }
   }
 
@@ -619,7 +619,7 @@
   function renderBoardTabs() {
     const tabs = $('moboTabs'), title = $('mBoardTitle');
     const board = BOARDS.find(b => b.id === activeBoardId) || BOARDS[0];
-    if (title) title.textContent = board.name.toLocaleUpperCase('tr-TR');
+    if (title) title.textContent = up(board.name);
     if (!tabs) return;
 
     const list = activeBoards();
@@ -716,13 +716,13 @@
   // ------------------ ana giriş noktası ------------------
   function mountMoboMenu() {
     paintDisp($('mPts'), state.save.pts, '#ffb347', 5);
-    $('mBack').innerHTML = `${ui.ICON.back}<span>Ana ekran</span>`;
+    $('mBack').innerHTML = `${ui.ICON.back}<span>${T('Ana ekran')}</span>`;
     const hasAfford = TREE_KEYS.some(sv.canAffordNext);
-    $('mUp').innerHTML = `${ui.ICON.tree}<span>Yetenek ağacı</span>${hasAfford ? '<i class="led on" style="--c:#2b1504;margin-left:2px"></i>' : ''}`;
+    $('mUp').innerHTML = `${ui.ICON.tree}<span>${T('Yetenek ağacı')}</span>${hasAfford ? '<i class="led on" style="--c:#2b1504;margin-left:2px"></i>' : ''}`;
 
     const totalCleared = STAGES.filter(s => state.save.cleared[s.id]).length;
     const prog = $('mProg');
-    if (prog) prog.textContent = `${totalCleared}/${STAGES.length} TEMİZ`;
+    if (prog) prog.textContent = `${totalCleared}/${STAGES.length} ${T('TEMİZ')}`;
 
     const curIdx = sv.curStage();
     const curPartId = partOf(STAGES[curIdx]);

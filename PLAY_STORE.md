@@ -14,7 +14,7 @@ Oyun bir **PWA** (yüklenebilir web uygulaması) olarak hazır: `manifest.webman
 
 1. <https://www.pwabuilder.com> → oyun adresini yapıştır → **Package For Stores → Android**.
 2. Ayarlar:
-   - **Package ID:** `com.viscoragame.hata404`. Sonradan değiştirilemez.
+   - **Package ID:** `com.cybercoreinteractive.hata404`. Sonradan değiştirilemez.
    - **App name:** `HATA 404 · Tower Defense`, **Launcher name:** `HATA 404`
    - **Display mode:** `fullscreen`, **Orientation:** `landscape`
    - **Signing key:** "Create new"
@@ -37,6 +37,9 @@ TWA, adres çubuğunu ancak site ile uygulamanın aynı sahibe ait olduğu doğr
 ## 4. Play Console
 
 - **Geliştirici hesabı:** <https://play.google.com/console>, tek seferlik 25 USD.
+  - Geliştirici adı: **CyberCore Interactive**
+  - İletişim e-postası: **viscoragames@gmail.com** (mağazada herkese açık görünür)
+  - Hesap sahibi: Hamza Eren KARKIN. Kimlik doğrulaması bu isimle yapılır.
 - **Kişisel hesaplar için kural:** Yeni kişisel hesaplar üretime çıkmadan önce **en az 12 test kullanıcısıyla 14 gün kapalı test** yapmak zorunda. Kapalı test kanalı açıp arkadaşlarını ekle.
 - **Mağaza kaydı** (`store/` klasöründe hazır):
   - Uygulama simgesi 512×512: `store/icon-512.png`

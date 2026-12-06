@@ -848,7 +848,7 @@
       g.fillStyle = 'rgba(38,44,48,.75)'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.font = `800 5.5px ${UIF}`; g.fillText('+', -17, -6.5);
       g.font = `700 4.6px ${UIF}`; g.fillText('CR2032', -17, .5);
-      g.font = `600 4px ${UIF}`; g.fillText('3V LİTYUM', -17, 6.2);
+      g.font = `600 4px ${UIF}`; g.fillText(H404.L('3V LİTYUM'), -17, 6.2);
       // SPI BIOS Flash yongası (sağ üst) + bakır veri hatları
       trace([[-2, -6], [10, -6]]); trace([[-2, -2], [10, -2]]); trace([[-2, 2], [10, 2]]);
       ic(10, -12, 24, 15, 5, 'UEFI-ROM');
@@ -918,7 +918,7 @@
       g.strokeStyle = '#2d5a43'; g.lineWidth = .7; g.strokeRect(-44, -9, 19, 18);
       g.fillStyle = '#7dff7a'; g.font = `700 4.8px ${UIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('10G-GW', -34.5, -2.5);
-      g.fillStyle = '#ffb347'; g.font = `600 3.8px ${UIF}`; g.fillText('AKTİF', -34.5, 4);
+      g.fillStyle = '#ffb347'; g.font = `600 3.8px ${UIF}`; g.fillText(H404.L('AKTİF'), -34.5, 4);
       // 4× RJ45 Gigabit portu + canlı LED'ler
       for (let i = 0; i < 4; i++) {
         const px = -20 + i * 11;

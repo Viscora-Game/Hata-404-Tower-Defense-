@@ -147,3 +147,8 @@
   .setTab{padding:0;justify-content:center}
   .setTab span,.setTab em{display:none}
 }
+
+/* Dil seçici: iki tuşlu TR / EN anahtarı */
+.langSel{display:flex;gap:5px}
+.langSel .key{min-width:44px;height:30px !important;padding:0 10px;font-weight:800;letter-spacing:.06em}
+.langSel .key.on{--kf:#5d6b61;--kf2:#435048;--ks:#1d2620;color:#7dff7a;text-shadow:0 0 6px rgba(125,255,122,.5)}

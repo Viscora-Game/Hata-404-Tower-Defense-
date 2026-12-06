@@ -8,6 +8,7 @@
   const { $, UIF, fmtTime, setHTML } = util;
   const { DEF, stageCode } = data;
   const { Snd } = audio;
+  const { L } = H404;
 
   const slots = {};
   let toastTimer = 0;
@@ -45,10 +46,10 @@
             sv.statList(G.build).map(x => `<span>${x.l} <b>${x.txt}</b></span>`).join('')
           }</div></div>`);
       } else {
-        el.innerHTML = '<div>Sağdan savunma seç, haritaya dokunarak yerleştir. Hazır olunca <b>Başlat</b>.</div>';
+        el.innerHTML = L('<div>Sağdan savunma seç, haritaya dokunarak yerleştir. Hazır olunca <b>Başlat</b>.</div>');
       }
     } else if (G.mode === 'battle' && G.ocHint) {
-      el.innerHTML = '<div>Bir savunmaya <b>dokun: hız aşırt</b> — 4 sn boyunca hızlanır, sonra kısa süre ısınır.</div>';
+      el.innerHTML = L('<div>Bir savunmaya <b>dokun: hız aşırt</b> — 4 sn boyunca hızlanır, sonra kısa süre ısınır.</div>');
     } else {
       el.innerHTML = '';
     }
@@ -113,7 +114,7 @@
     };
 
     // Bütünlük
-    label('BÜTÜNLÜK', 10 * u);
+    label(L('BÜTÜNLÜK'), 10 * u);
     panel(14 * u, 30 * u);
     gfx.drawSeg(g, String(val).padStart(3, ' '), W - 7, 19 * u, 20 * u, col, 'right');
     const n = 10, on = Math.ceil(pct * n - 1e-6), lw = (W - 2 - (n - 1) * 2) / n;
@@ -126,12 +127,12 @@
     }
 
     // Kalan
-    label('KALAN', 72 * u);
+    label(L('KALAN'), 72 * u);
     panel(76 * u, 26 * u);
     gfx.drawSeg(g, String(Math.min(9999, left)).padStart(4, ' '), W - 7, 81 * u, 16 * u, '#ffb347', 'right');
 
     // Süre
-    label('SÜRE', 116 * u);
+    label(L('SÜRE'), 116 * u);
     panel(120 * u, 26 * u);
     gfx.drawSeg(g, tm.padStart(5, ' '), W - 7, 125 * u, 16 * u, '#ffb347', 'right');
   }
@@ -167,10 +168,10 @@
     const prep = G.mode === 'prep', act = $('bAct');
     $('bClear').style.display = prep ? '' : 'none';
     if (prep) {
-      setHTML(act, `${ui.ICON.play}<span>Başlat</span>`);
+      setHTML(act, `${ui.ICON.play}<span>${L('Başlat')}</span>`);
       act.disabled = false;
     } else {
-      setHTML(act, `${ui.ICON.scan}<span>Tarama</span><span class="chg">${
+      setHTML(act, `${ui.ICON.scan}<span>${L('Tarama')}</span><span class="chg">${
         Array.from({ length:G.sys.charges }, (_, i) => `<i class="${i < G.charges ? '' : 'u'}"></i>`).join('')
       }</span>`);
       act.disabled = G.charges <= 0 || G.mode !== 'battle';

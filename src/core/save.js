@@ -179,15 +179,23 @@
   // Bilgi şeridi ve yetenek ağacı LED çubukları (7 kademe üst sınırlarına kalibreli)
   const curve = (v, max, p) => Math.pow(Math.min(1, v / max), p);
 
+  // İstatistik etiketleri ve birimleri seçili dile çevrilir
+  const localize = list => H404.lang !== 'en' ? list : list.map(x => ({
+    ...x,
+    l: H404.L(x.l),
+    txt: typeof x.txt !== 'string' ? x.txt
+      : x.txt.replace(/ sn$/, ' s').replace('/sn', '/s').replace(/ can$/, ' HP').replace(/%(\d+)/, '$1%'),
+  }));
+
   function statList(type) {
     if (type === 'sys') {
       const s = sysStats();
-      return [
+      return localize([
         { l:'Bütünlük', f:s.core / 390,                 txt:s.core },
         { l:'Şarj',     f:s.charges / 4,                txt:s.charges },
         { l:'Aşırtma',  f:s.ocMult / 3.5,               txt:s.ocMult + '×' },
         { l:'Bekleme',  f:(OC.cool / s.ocCool) * .6,    txt:+s.ocCool.toFixed(1) + ' sn' },
-      ];
+      ]);
     }
     const s = dstats(type), b = DEF[type].base, o = [];
     if (type === 'wall') {
@@ -231,7 +239,7 @@
       if (s.bounces) o.push({ l:'Sıçrama', f:s.bounces / 12,              txt:s.bounces });
     }
     o.push({ l:'Hak', f:s.count / (b.count + 2), txt:s.count });
-    return o;
+    return localize(o);
   }
 
   // Yetenek ağacı düğüm sorguları

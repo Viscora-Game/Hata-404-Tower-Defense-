@@ -5,7 +5,7 @@
   'use strict';
 
   const { state, util, data, save: sv, map: mp, audio, view: vw, sim, gfx, ui } = H404;
-  const { W, H, UIF, $, fmtTime } = util;
+  const { W, H, UIF, $, fmtTime, L, LOC } = util;
   const { ENEMY, ENEMY_INFO, STAGES, FIRST_SEEN, stageCode } = data;
   const { Snd } = audio;
   const { circ, metal, glow, mkCanvas, paintCanvas, paintDisp, pcbTexCanvas, renderBoardCached, SPR } = gfx;
@@ -33,7 +33,7 @@
   function paintFull() {
     const b = $('bFull');
     b.style.display = fsOk() ? '' : 'none';
-    b.innerHTML = fsEl() ? `${ui.ICON.unfull}<span>Tam ekrandan çık</span>` : `${ui.ICON.full}<span>Tam ekran</span>`;
+    b.innerHTML = fsEl() ? `${ui.ICON.unfull}<span>${L('Tam ekrandan çık')}</span>` : `${ui.ICON.full}<span>${L('Tam ekran')}</span>`;
   }
 
   // ------------------ ana ekran: imza işlemci ------------------
@@ -180,12 +180,12 @@
     paintDisp($('hPts'), state.save.pts, '#ffb347', 5);
     const n = STAGES.filter(s => state.save.cleared[s.id]).length;
     const cur = sv.curStage();
-    $('hGo').innerHTML = `${ui.ICON.play}<span>${n === STAGES.length ? 'Tekrar oyna' : n ? 'Devam' : 'Oyna'}</span><small>${stageCode(cur)}</small>`;
+    $('hGo').innerHTML = `${ui.ICON.play}<span>${n === STAGES.length ? L('Tekrar oyna') : n ? L('Devam') : L('Oyna')}</span><small>${stageCode(cur)}</small>`;
     $('hGo').onclick = () => { Snd.init(); Snd.play('ui'); openBrief(cur, 'home'); };
-    $('hStages').innerHTML = `${ui.ICON.grid}<span>Bölümler</span>`;
-    $('bUpgrades').innerHTML = `${ui.ICON.tree}<span>Ağaç</span>`;
-    $('bSound').innerHTML = state.save.muted ? `${ui.ICON.sndOff}<span>Ses kapalı</span>` : `${ui.ICON.sndOn}<span>Ses</span>`;
-    $('bSettings').innerHTML = `${ui.ICON.gear}<span>Ayarlar</span>`;
+    $('hStages').innerHTML = `${ui.ICON.grid}<span>${L('Bölümler')}</span>`;
+    $('bUpgrades').innerHTML = `${ui.ICON.tree}<span>${L('Ağaç')}</span>`;
+    $('bSound').innerHTML = state.save.muted ? `${ui.ICON.sndOff}<span>${L('Ses kapalı')}</span>` : `${ui.ICON.sndOn}<span>${L('Ses')}</span>`;
+    $('bSettings').innerHTML = `${ui.ICON.gear}<span>${L('Ayarlar')}</span>`;
     paintFull();
     const c = $('homeCv');
     state.homeDraw = () => {
@@ -237,7 +237,7 @@
       }
       for (const n of m.cores) {
         g.fillStyle = 'rgba(14,60,30,.92)'; g.beginPath(); g.roundRect(n.x - 70, n.y + 52, 140, 40, 5); g.fill();
-        g.fillStyle = '#c8ffc0'; g.textAlign = 'center'; g.fillText('ÇEKİRDEK', n.x, n.y + 73);
+        g.fillStyle = '#c8ffc0'; g.textAlign = 'center'; g.fillText(L('ÇEKİRDEK'), n.x, n.y + 73);
       }
       g.restore();
     });
@@ -259,16 +259,16 @@
     $('bInfo').innerHTML = `
       <div><span class="silk" style="opacity:.6">${stageCode(i)} · ${st.label}</span><h2>${st.name}</h2><div class="silk" style="text-transform:none;letter-spacing:.02em;font-size:11.5px;opacity:.7;margin-top:3px">${st.sub}</div></div>
       <div class="bStats">
-        <span>Tehdit</span><b>${st.total.toLocaleString('tr-TR')}</b>
-        <span>Süre</span><b>${fmtTime(st.duration)}</b>
-        <span>Giriş portu</span><b>${m.entries.length}</b>
-        <span>Patron</span><b>${st.events.length || 'yok'}</b>
-        <span>En iyi</span><b>${ok ? '%' + (state.save.best[st.id] ?? 0) : '—'}</b>
+        <span>${L('Tehdit')}</span><b>${st.total.toLocaleString(LOC)}</b>
+        <span>${L('Süre')}</span><b>${fmtTime(st.duration)}</b>
+        <span>${L('Giriş portu')}</span><b>${m.entries.length}</b>
+        <span>${L('Patron')}</span><b>${st.events.length || L('yok')}</b>
+        <span>${L('En iyi')}</span><b>${ok ? L('%{p}', { p:state.save.best[st.id] ?? 0 }) : '—'}</b>
       </div>
-      <div class="silk">Tehditler</div>
+      <div class="silk">${L('Tehditler')}</div>
       <div class="foes" id="bFoes"></div>
       <div class="foeInfo" id="bFoeInfo"></div>
-      <div class="bKeys"><button class="key dark" id="bBack2">${ui.ICON.back}<span>Geri</span></button><button class="key amber" id="bStart">${ui.ICON.play}<span>Başlat</span></button></div>`;
+      <div class="bKeys"><button class="key dark" id="bBack2">${ui.ICON.back}<span>${L('Geri')}</span></button><button class="key amber" id="bStart">${ui.ICON.play}<span>${L('Başlat')}</span></button></div>`;
 
     const box = $('bFoes'), info = $('bFoeInfo');
     const selectFoe = (type, btn) => {

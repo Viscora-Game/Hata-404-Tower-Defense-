@@ -2,7 +2,7 @@
  *  SERVİS ÇALIŞANI — ÇEVRİMDIŞI OYNAMA (Play Store / ana ekran uygulaması)
  *  Dosya eklediğinde ASSETS'e yaz ve VERSION'ı artır; eski önbellek silinir.
  * ===================================================================== */
-const VERSION = 'h404-v1.0.0';
+const VERSION = 'h404-v1.1.0';
 const ASSETS = [
   './',
   'index.html',
@@ -17,9 +17,12 @@ const ASSETS = [
   'styles/screens.css',
   'styles/settings.css',
   'src/namespace.js',
+  'src/i18n.js',
+  'src/lang/en-ui.js',
   'src/data/enemies.js',
   'src/data/defenses.js',
   'src/data/stages.js',
+  'src/lang/en-data.js',
   'src/core/save.js',
   'src/core/map.js',
   'src/core/audio.js',

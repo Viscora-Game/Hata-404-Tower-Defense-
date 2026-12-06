@@ -8,6 +8,7 @@
   const { $ } = util;
   const { DEF } = data;
   const { Snd } = audio;
+  const { L } = H404;
   const { cv, view, toWorld } = vw;
 
   // ------------------ ekran ve menü tuşları ------------------
@@ -17,10 +18,9 @@
   $('hStages').onclick   = () => { Snd.init(); Snd.play('ui'); ui.openMenu(); };
 
   $('bReset').onclick = () => {
-    if (confirm('Tüm ilerleme ve puanlar silinsin mi?')) {
-      const m = state.save.muted;
-      state.save = sv.freshSave();
-      state.save.muted = m;
+    if (confirm(L('Tüm ilerleme ve puanlar silinsin mi?'))) {
+      const { muted, vib, shake, lang } = state.save;
+      state.save = Object.assign(sv.freshSave(), { muted, vib, shake, lang });
       sv.store();
       ui.openHome();
     }
@@ -31,8 +31,8 @@
     state.save.muted = !state.save.muted;
     sv.store();
     $('bSound').innerHTML = state.save.muted
-      ? `${ui.ICON.sndOff}<span>Ses kapalı</span>`
-      : `${ui.ICON.sndOn}<span>Ses</span>`;
+      ? `${ui.ICON.sndOff}<span>${L('Ses kapalı')}</span>`
+      : `${ui.ICON.sndOn}<span>${L('Ses')}</span>`;
     Snd.play('ui');
   };
 
@@ -52,7 +52,7 @@
         else document.webkitExitFullscreen();
       }
     } catch (e) {
-      ui.toast('Bu sayfada tam ekran açılamıyor.');
+      ui.toast(L('Bu sayfada tam ekran açılamıyor.'));
     }
     ui.paintFull();
   };
