@@ -278,6 +278,7 @@
   padding:1.5px 3px;
   border-radius:2px;
 }
+html[lang="en"] .foe.new::after{content:'NEW'}
 .foeInfo{
   min-height:30px;
   padding:4px 7px;
@@ -436,8 +437,8 @@
 .ncell.single{grid-row:1 / 3}
 .nd{
   position:relative;
-  width:52px;
-  height:52px;
+  width:46px;
+  height:46px;
   padding:3px;
   display:grid;
   place-items:center;
@@ -456,12 +457,14 @@
   background:radial-gradient(circle at 50% 35%,#13291e,#08140d);
   box-shadow:inset 0 1px 3px rgba(0,0,0,.65);
 }
-.nd canvas{width:32px;height:32px;transition:filter .12s,opacity .12s}
+.nd canvas{width:28px;height:28px;transition:filter .12s,opacity .12s}
 .nd .plus{
   position:absolute;
-  top:-6px;
-  right:-10px;
-  font:700 8px/1 var(--ui);
+  top:-9px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:2;
+  font:700 7.5px/1 var(--ui);
   letter-spacing:.03em;
   padding:2px 4px;
   border-radius:3px;
@@ -498,14 +501,16 @@
 }
 
 .nname{
-  font:700 9.5px/1.15 var(--ui);
+  font:700 9px/1.1 var(--ui);
   color:var(--silk);
   text-align:center;
   max-width:100%;
   overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  padding:0 2px;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow-wrap:anywhere;
+  padding:0 1px;
 }
 .nname.own{color:var(--gold2)}
 .nname.sel{color:var(--amber)}

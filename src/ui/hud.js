@@ -49,7 +49,7 @@
         el.innerHTML = L('<div>Sağdan savunma seç, haritaya dokunarak yerleştir. Hazır olunca <b>Başlat</b>.</div>');
       }
     } else if (G.mode === 'battle' && G.ocHint) {
-      el.innerHTML = L('<div>Bir savunmaya <b>dokun: hız aşırt</b> — 4 sn boyunca hızlanır, sonra kısa süre ısınır.</div>');
+      el.innerHTML = L('<div>Bir savunmaya <b>dokun: hız aşırt</b> — {s} sn boyunca hızlanır, sonra kısa süre ısınır.</div>', { s:G.sys.ocDur });
     } else {
       el.innerHTML = '';
     }

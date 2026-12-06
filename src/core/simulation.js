@@ -742,8 +742,10 @@
           dmg:s.dmg * dmul(d), radius:s.radius, color:DEF.bomb.color,
           cluster:s.f1 === 'b', zone:s.f2 === 'a', big:true, stun:s.stun, ap:d.aB,
         });
-        if (s.twin && inR.length > 1) {
-          const o = inR[Math.floor(Math.random() * inR.length)];
+        if (s.twin) {
+          // İkinci paket: başka hedef varsa ona, yoksa aynı hedefe
+          const others = inR.filter(e => e !== best);
+          const o = others.length ? others[Math.floor(Math.random() * others.length)] : best;
           G.proj.push({
             kind:'shell', x:d.x, y:d.y, sx:d.x, sy:d.y, tx:o.x, ty:o.y, t:0, T:Math.max(.35, Math.hypot(o.x - d.x, o.y - d.y) / 420), h:0,
             dmg:s.dmg * dmul(d) * .6, radius:s.radius * .8, color:DEF.bomb.color, big:true, stun:s.stun, ap:d.aB,
@@ -891,7 +893,7 @@
               G.proj.push({
                 kind:'shell', x:p.tx, y:p.ty, sx:p.tx, sy:p.ty,
                 tx:p.tx + Math.cos(a) * r, ty:p.ty + Math.sin(a) * r, t:0, T:.22, h:0,
-                dmg:p.dmg * .5, radius:p.radius * .6, color:p.color,
+                dmg:p.dmg * .5, radius:p.radius * .6, color:p.color, ap:p.ap,
               });
             }
           }

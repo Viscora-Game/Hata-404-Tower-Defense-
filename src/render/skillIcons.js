@@ -22,7 +22,27 @@
     sandbox: { '0':'cap',     '1a':'deep',      '1b':'sticky',      '2':'cap3',    '3a':'burst',     '3b':'fast_proc',   '4':'capfast', '5a':'mega_pool',   '5b':'instant_proc','6':'cap5' },
     boost:   { '0':'buff',    '1a':'wideband',  '1b':'focus',       '2':'buff3',   '3a':'cool_net',  '3b':'dmgpatch',    '4':'buff4',   '5a':'strong_sig',  '5b':'wide_cov',    '6':'buff5' },
     sys:     { '0':'shield',  '1a':'battery',   '1b':'coins',       '2':'fan',     '3a':'sink',      '3b':'turbo',       '4':'shield2', '5a':'backup_core', '5b':'scan_charge', '6':'full_guard' },
+    // Genişleme ağaçları (Sıvı Soğutma, Manyetik Ray, Sistem Geri Yükleme)
+    cool:    { '0':'freeze',  '1a':'wide',      '1b':'sink',        '2':'dmg3',    '3a':'mark',      '3b':'shockwave',   '4':'dmgrng',  '5a':'fan',         '5b':'sticky',      '6':'dmgbig' },
+    rail:    { '0':'dmg',     '1a':'shell',     '1b':'twin',        '2':'dmg3',    '3a':'sigbreak',  '3b':'battery',     '4':'dmgrng',  '5a':'stun',        '5b':'prey',        '6':'dmgbig' },
+    rollback:{ '0':'buff',    '1a':'multi',     '1b':'shockwave',   '2':'buff3',   '3a':'freeze',    '3b':'quick_load',  '4':'buff4',   '5a':'prey',        '5b':'fire',        '6':'buff5' },
   };
+  // Seçim IV (7a / 7b) ve Sürüm 6 (8): her ağaçta o ağaçta kullanılmamış simgeler
+  const LATE_ICONS = {
+    scan:    { '7a':'sigbreak',  '7b':'quick_load', '8':'dmg6' },
+    hunt:    { '7a':'cool_net',  '7b':'stun',       '8':'dmg6' },
+    wall:    { '7a':'shield',    '7b':'surge',      '8':'wall_s6' },
+    bomb:    { '7a':'twin',      '7b':'stun',       '8':'dmg6' },
+    heur:    { '7a':'deep',      '7b':'rapid',      '8':'dmg6' },
+    zap:     { '7a':'sigbreak',  '7b':'battery',    '8':'dmg6' },
+    sandbox: { '7a':'linger',    '7b':'turbo',      '8':'cap6' },
+    boost:   { '7a':'twin',      '7b':'sigbreak',   '8':'buff6' },
+    sys:     { '7a':'surge',     '7b':'fast_proc',  '8':'core3' },
+    cool:    { '7a':'shield',    '7b':'sigbreak',   '8':'dmg6' },
+    rail:    { '7a':'dense_beam','7b':'rapid',      '8':'dmg6' },
+    rollback:{ '7a':'wide_cov',  '7b':'repair',     '8':'buff6' },
+  };
+  for (const k in LATE_ICONS) Object.assign(SKILL_ICON_MAP[k], LATE_ICONS[k]);
 
   function skillIconKey(treeKey, tier, choice, fallbackIc) {
     const slot = String(tier) + (choice || '');
@@ -843,6 +863,55 @@
         g.strokeStyle = GLD; g.lineWidth = 2.5; shieldPath(); g.stroke();
         star(4, 1.6, 4.8, WHT, 0);
         g.restore();
+        break;
+      // ================================================================
+      //  SÜRÜM 6 (9. kademe): Sürüm 5 simgelerinin taçlı son evrimi
+      // ================================================================
+      case 'dmg6':
+        // Sürüm 6 (nihai hasar): camgöbeği yörünge halkası içinde çift katmanlı altın patlama
+        g.strokeStyle = CYN; g.lineWidth = 1.5;
+        for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(0, 0, 11, i * TAU / 6 + .18, (i + 1) * TAU / 6 - .18); g.stroke(); }
+        star(10, 4.6, 9.6, RED);
+        star(10, 3.2, 7, GLD, -Math.PI / 2 + Math.PI / 10);
+        star(5, 1.6, 4, WHT);
+        break;
+      case 'wall_s6':
+        // Sürüm 6: altın kale duvarı + camgöbeği kalkan halesi + beyaz çekirdek alev
+        brickWall(2.4, 8.2, GLD, '#6e5226');
+        g.fillStyle = GLD; for (const bx of [-8.4, -2.8, 2.8, 8.4]) g.fillRect(bx - 1.6, -.4, 3.2, 3);
+        g.strokeStyle = CYN; g.lineWidth = 1.6; g.beginPath(); g.arc(0, -4.6, 6.6, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+        g.save(); g.translate(0, -5.6); star(6, 2, 4.4, WHT); C(0, 0, 1.3, CYN); g.restore();
+        break;
+      case 'cap6':
+        // Sürüm 6: çift katlı altın hazne, dört dolu bölme ve üçlü yükleme şevronu
+        L(GLD, 2.3, -10.4, 1, -10.4, 10, 10.4, 10, 10.4, 1);
+        g.fillStyle = 'rgba(110,226,255,.3)'; g.fillRect(-8.8, 2.8, 17.6, 5.8);
+        g.fillStyle = CYN; for (const bx of [-7.6, -3.6, .4, 4.4]) g.fillRect(bx, 4, 3.2, 3.6);
+        L(GLD, 2, -5, -11, 0, -7.2, 5, -11);
+        L(WHT, 2, -5, -7, 0, -3.2, 5, -7);
+        L(CYN, 2, -5, -3, 0, .8, 5, -3);
+        break;
+      case 'buff6':
+        // Sürüm 6: çift halkalı taç ve dörtlü yükseliş
+        C(0, 0, 11, 'rgba(110,226,255,.16)', true);
+        C(0, 0, 11, CYN, false, 1.5);
+        C(0, 0, 8.6, GLD, false, 1.8);
+        L(WHT, 2, -4.4, -3.6, 0, -7.4, 4.4, -3.6);
+        L(GLD, 2, -4.4, .2, 0, -3.6, 4.4, .2);
+        L(COR, 2, -4.4, 4, 0, .2, 4.4, 4);
+        L(CYN, 2, -4.4, 7.6, 0, 3.8, 4.4, 7.6);
+        break;
+      case 'core3':
+        // Çekirdek zırhı III: işlemci çekirdeğini saran üçlü altın kalkan katmanı
+        g.save(); g.scale(.98, .98);
+        g.fillStyle = 'rgba(255,224,122,.16)'; shieldPath(); g.fill();
+        g.strokeStyle = GLD; g.lineWidth = 2; shieldPath(); g.stroke();
+        g.restore();
+        g.save(); g.scale(.7, .7); g.strokeStyle = AMB; g.lineWidth = 2.2; shieldPath(); g.stroke(); g.restore();
+        g.fillStyle = DRK; g.beginPath(); g.roundRect(-3.6, -4.4, 7.2, 7.2, 1.2); g.fill();
+        g.strokeStyle = CYN; g.lineWidth = 1.3; g.stroke();
+        C(0, -.8, 1.6, CYN);
+        L(WHT, 1.4, -2.4, 6, -2.4, 8); L(WHT, 1.4, 0, 6, 0, 8.6); L(WHT, 1.4, 2.4, 6, 2.4, 8);
         break;
     }
 

@@ -43,7 +43,7 @@
 
     /* --- HUD --- */
     '<div>Sağdan savunma seç, haritaya dokunarak yerleştir. Hazır olunca <b>Başlat</b>.</div>':'<div>Pick a defense on the right, tap the map to place it. When ready, press <b>Start</b>.</div>',
-    '<div>Bir savunmaya <b>dokun: hız aşırt</b> — 4 sn boyunca hızlanır, sonra kısa süre ısınır.</div>':'<div><b>Tap a defense to overclock</b> — it speeds up for 4 s, then overheats briefly.</div>',
+    '<div>Bir savunmaya <b>dokun: hız aşırt</b> — {s} sn boyunca hızlanır, sonra kısa süre ısınır.</div>':'<div><b>Tap a defense to overclock</b> — it speeds up for {s} s, then overheats briefly.</div>',
     'BÜTÜNLÜK':'CORE', 'KALAN':'LEFT', 'SÜRE':'TIME',
 
     /* --- istatistikler --- */

@@ -539,7 +539,7 @@
       <div class="mHead">
         <canvas id="mPrevCv"></canvas>
         <div class="mMeta">
-          <span class="silk">${st.planned ? `TASLAK · ${p.slot || p.label}` : `${T('PARÇA')} 0${p.globalIdx + 1} · ${p.slot || p.label}`}</span>
+          <span class="silk">${st.planned ? `TASLAK · ${p.slot || p.label}` : `${T('PARÇA')} ${String(p.globalIdx + 1).padStart(2, '0')} · ${p.slot || p.label}`}</span>
           <h2>${p.name}</h2>
           <div class="mStat">
             <i class="led${st.planned ? ' on' : st.allDone ? ' on' : st.isCur ? ' on blink' : ''}" style="--c:${st.planned ? '#7ec8e3' : st.allDone ? '#7dff7a' : '#ffb347'}"></i>

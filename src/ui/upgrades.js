@@ -111,6 +111,7 @@
     if (!r) return;
     state.save.pts += r;
     state.save.tree[k] = { l:0, f1:null, f2:null, f3:null, f4:null };
+    forkArm = null;
     sv.store();
     Snd.play('ui');
     upSel = sv.defaultSel(k);
@@ -134,7 +135,7 @@
         b.insertAdjacentHTML('beforeend', `<span class="tProg"><i style="width:${Math.round(lvl / maxLvl * 100)}%"></i></span>`);
       }
       if (sv.canAffordNext(k)) b.insertAdjacentHTML('beforeend', '<span class="dot"></span>');
-      b.onclick = () => { upTab = k; upSel = null; Snd.play('ui'); renderUpgrades(); };
+      b.onclick = () => { upTab = k; upSel = null; forkArm = null; Snd.play('ui'); renderUpgrades(); };
       tabs.appendChild(b);
     }
 
@@ -251,7 +252,8 @@
         inner.append(nodeIcon(skillIconKey(k, tier, choice, o.ic), 32));
         b.append(inner);
 
-        if (/\+1 (yerleştirme )?hak/.test(o.eff)) {
+        // Dile bağlı metin yerine Türkçe asıldan değil, etkideki +1 hak/slot kalıbından bak
+        if (/\+1 ((yerleştirme )?hak|(placement )?slot)/i.test(o.eff)) {
           b.insertAdjacentHTML('beforeend', `<span class="plus">${L('+1 HAK')}</span>`);
         }
         b.onclick = () => {
