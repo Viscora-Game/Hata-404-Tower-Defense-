@@ -82,7 +82,10 @@
     },
   };
 
-  const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  const buzz = ms => {
+    if (state.save.vib === false) return;
+    try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {}
+  };
 
   Object.assign(H404.audio, { Snd, SFX, buzz });
 })(window.H404);

@@ -10,7 +10,7 @@
   const SAVE_KEY = 'antivirus-savunmasi-v3';
 
   function freshSave() {
-    return { v:3, pts:0, tree:{}, cleared:{}, best:{}, muted:false };
+    return { v:3, pts:0, tree:{}, cleared:{}, best:{}, muted:false, vib:true, shake:true };
   }
 
   function loadSave() {

@@ -10,10 +10,17 @@ Tüm modüller tek global kök (`window.H404`) altında toplanır ve katman sır
 
 ```text
 index.html                  — Yalnızca semantik HTML iskeleti ve katmanlı script/CSS bağlantıları
+manifest.webmanifest        — PWA / Play Store (TWA) bildirimi: tam ekran, yatay, simgeler
+sw.js                       — Servis çalışanı: çevrimdışı önbellek (dosya eklerken ASSETS + VERSION güncelle)
+privacy.html                — Herkese açık gizlilik politikası (Play Console URL'si)
+PLAY_STORE.md               — Mağazaya çıkış adımları
+icons/                      — icon.svg (kodla çizilmiş kaynak) ve ondan üretilen PNG simgeler
+store/                      — Mağaza görselleri (512 simge, 1024×500 öne çıkan görsel)
 styles/
   tokens.css                — Tema değişkenleri, reset, mekanik tuş (.key), LED, 7-segment, LCD, PCB kartı
   hud.css                   — Sol/sağ oyun rayları, savunma slotları, bilgi şeridi, toast, kaldır menüsü
   screens.css               — Ana ekran, bölümler, brifing, yetenek ağacı, yazıcı/terminal sonuç, responsive
+  settings.css              — CMOS ayar ekranı: fosfor monitör, DIP anahtarları
 src/
   namespace.js              — window.H404 kök nesnesi, paylaşılan yardımcılar ($, d2, fmtTime, esc) ve state
   data/
@@ -39,6 +46,7 @@ src/
     screens.js              — Ekran yöneticisi, ana işlemci ekranı ve haritalı brifing
     upgrades.js             — Yetenek ağacı arayüzü, PCB bağlantı çizgileri ve canlı birim önizlemesi
     result.js               — Zafer yazıcı raporu (renderWin) ve CRT çekirdek hatası terminali (renderLose)
+    settings.js             — Ayarlar (ses, titreşim, sarsıntı, tam ekran), veri sıfırlama, gizlilik, hakkında; VERSION
   input.js                  — Fare/dokunmatik harita kontrolleri, klavye kısayolları, tam ekran ve pencere olayları
   main.js                   — Sprite ön-hazırlama, ana ekrana giriş ve requestAnimationFrame döngüsü
 ```

@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "HATA 404 · Tower Defense",
+  "short_name": "HATA 404",
+  "description": "Bilgisayarın içinde geçen kule savunma oyunu: antivirüs savunmalarıyla virüsleri çekirdeğe ulaşmadan durdur.",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#06140d",
+  "theme_color": "#0b1d13",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

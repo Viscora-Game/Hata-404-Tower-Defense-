@@ -225,7 +225,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#0f1714'; ctx.fillRect(0, 0, innerWidth, innerHeight);
     let sx = 0, sy = 0;
-    if (G && G.trauma > 0) {
+    if (G && G.trauma > 0 && state.save.shake !== false) {
       const t = G.trauma * G.trauma * 14;
       sx = (Math.random() * 2 - 1) * t;
       sy = (Math.random() * 2 - 1) * t;

@@ -65,6 +65,8 @@
   $('pMenu').onclick   = ui.openHome;
   $('pRetry').onclick  = () => sim.startStage(state.G.idx);
   $('pResume').onclick = sim.resume;
+  $('pSet').onclick    = () => { Snd.play('ui'); ui.openSettings('pause'); };
+  $('bSettings').onclick = () => { Snd.init(); Snd.play('ui'); ui.openSettings('home'); };
 
   $('bAct').onclick = () => {
     const G = state.G;
@@ -171,6 +173,10 @@
 
   // ------------------ klavye ve pencere olayları ------------------
   addEventListener('keydown', ev => {
+    if ($('sSet').classList.contains('show')) {
+      if (ev.key === 'Escape') ui.closeSettings();
+      return;
+    }
     if ($('sPause').classList.contains('show')) {
       if (ev.key === 'Escape') sim.resume();
       return;

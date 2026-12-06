@@ -46,4 +46,9 @@
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+
+  // Çevrimdışı oynama: yalnızca gerçek bir sunucudan (https / localhost dışı) açıldığında
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
 })(window.H404);

@@ -5,10 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0b1d13">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HATA 404">
+<meta name="description" content="Bilgisayarın içinde geçen kule savunma oyunu: antivirüs savunmalarıyla virüsleri çekirdeğe ulaşmadan durdur.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>HATA 404 · Tower Defense</title>
 <link rel="stylesheet" href="styles/tokens.css">
 <link rel="stylesheet" href="styles/hud.css">
 <link rel="stylesheet" href="styles/screens.css">
+<link rel="stylesheet" href="styles/settings.css">
 </head>
 <body>
 <div id="game" class="menu">
@@ -42,7 +50,7 @@
   <!-- ANA EKRAN -->
   <div class="screen show" id="sHome">
     <canvas id="homeCv"></canvas>
-    <div class="hCorner l"><button class="key dark sm ico" id="bSound"></button><button class="key dark sm ico" id="bFull"></button></div>
+    <div class="hCorner l"><button class="key dark sm ico" id="bSettings" title="Ayarlar"></button><button class="key dark sm ico" id="bSound"></button><button class="key dark sm ico" id="bFull"></button></div>
     <div class="hCorner r"><span class="silk">Yama</span><canvas id="hPts" class="disp"></canvas></div>
     <div class="hKeys"><button class="key" id="hStages"></button><button class="key amber" id="hGo"></button><button class="key" id="bUpgrades"></button></div>
   </div>
@@ -120,8 +128,26 @@
       <p class="silk pauseSub">Hazırlıktaysan yetenek ağacına bakmak için menüye dönebilirsin.</p>
       <div class="row" style="justify-content:center">
         <button class="key dark" id="pMenu">Menü</button>
+        <button class="key dark" id="pSet">Ayarlar</button>
         <button class="key" id="pRetry">Baştan</button>
         <button class="key amber" id="pResume">Devam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AYARLAR: CMOS KURULUM EKRANI -->
+  <div class="screen" id="sSet">
+    <div class="board wide setBoard">
+      <div class="setTop">
+        <button class="key dark sm" id="setBack"></button>
+        <h1>CMOS <span>Ayarları</span></h1>
+        <div class="spacer"></div>
+        <span class="silk setVer">Setup Utility</span>
+        <i class="led on"></i>
+      </div>
+      <div class="setBody">
+        <nav id="setTabs"></nav>
+        <div class="setScreen"><div id="setPanel"></div></div>
       </div>
     </div>
   </div>
@@ -154,6 +180,7 @@
 <script defer src="src/ui/screens.js"></script>
 <script defer src="src/ui/upgrades.js"></script>
 <script defer src="src/ui/result.js"></script>
+<script defer src="src/ui/settings.js"></script>
 <script defer src="src/input.js"></script>
 <script defer src="src/main.js"></script>
 </body>

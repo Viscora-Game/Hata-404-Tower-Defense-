@@ -1,0 +1,65 @@
+/* =====================================================================
+ *  SERVİS ÇALIŞANI — ÇEVRİMDIŞI OYNAMA (Play Store / ana ekran uygulaması)
+ *  Dosya eklediğinde ASSETS'e yaz ve VERSION'ı artır; eski önbellek silinir.
+ * ===================================================================== */
+const VERSION = 'h404-v1.0.0';
+const ASSETS = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'privacy.html',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'icons/icon-180.png',
+  'styles/tokens.css',
+  'styles/hud.css',
+  'styles/screens.css',
+  'styles/settings.css',
+  'src/namespace.js',
+  'src/data/enemies.js',
+  'src/data/defenses.js',
+  'src/data/stages.js',
+  'src/core/save.js',
+  'src/core/map.js',
+  'src/core/audio.js',
+  'src/core/view.js',
+  'src/core/simulation.js',
+  'src/render/primitives.js',
+  'src/render/units.js',
+  'src/render/skillIcons.js',
+  'src/render/board.js',
+  'src/render/scene.js',
+  'src/ui/icons.js',
+  'src/ui/hud.js',
+  'src/ui/mobo.js',
+  'src/ui/screens.js',
+  'src/ui/upgrades.js',
+  'src/ui/result.js',
+  'src/ui/settings.js',
+  'src/input.js',
+  'src/main.js',
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+// Önce önbellek; yoksa ağ (ve başarılı yanıtı önbelleğe ekle)
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(
+    caches.match(e.request, { ignoreSearch:true }).then(hit => hit || fetch(e.request).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
+      return res;
+    }).catch(() => caches.match('index.html')))
+  );
+});

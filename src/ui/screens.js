@@ -27,7 +27,9 @@
 
   // Tam ekran: standart + webkit; desteklenmiyorsa tuş gizlenir
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-  const fsOk = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  // Uygulama (Play Store / ana ekrana eklenmiş) modunda zaten tam ekrandayız
+  const appMode = () => !!(matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone);
+  const fsOk = () => !appMode() && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
   function paintFull() {
     const b = $('bFull');
     b.style.display = fsOk() ? '' : 'none';
@@ -183,6 +185,7 @@
     $('hStages').innerHTML = `${ui.ICON.grid}<span>Bölümler</span>`;
     $('bUpgrades').innerHTML = `${ui.ICON.tree}<span>Ağaç</span>`;
     $('bSound').innerHTML = state.save.muted ? `${ui.ICON.sndOff}<span>Ses kapalı</span>` : `${ui.ICON.sndOn}<span>Ses</span>`;
+    $('bSettings').innerHTML = `${ui.ICON.gear}<span>Ayarlar</span>`;
     paintFull();
     const c = $('homeCv');
     state.homeDraw = () => {
@@ -297,7 +300,7 @@
   }
 
   Object.assign(H404.ui, {
-    hideScreens, show, screenOpen, fsEl, fsOk, paintFull,
+    hideScreens, show, screenOpen, fsEl, fsOk, appMode, paintFull,
     openHome, openMenu, openBrief, refreshBriefMap,
   });
 })(window.H404);
