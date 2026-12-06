@@ -60,14 +60,22 @@
     $('resBody').innerHTML = '';
     $('resBody').append(box);
 
+    // Tüm satırlar baştan yerleşir (görünmez), sonra sırayla belirir: kutu hiç büyümez
+    const rows = L.map(([c, t]) => {
+      const el = document.createElement('div');
+      el.className = ((c === 'cur' ? '' : c) + ' wait').trim();
+      el.textContent = t;
+      box.append(el);
+      return [c, el];
+    });
+
     let i = 0;
     const step = () => {
-      if (tok !== state.resToken || i >= L.length) return;
-      const [c, t] = L[i++], el = document.createElement('div');
-      if (c) el.className = c;
-      el.textContent = t;
+      if (tok !== state.resToken || i >= rows.length) return;
+      const [c, el] = rows[i++];
+      el.classList.remove('wait');
       box.querySelector('.cur')?.classList.remove('cur');
-      box.append(el);
+      if (c === 'cur' || i === rows.length) el.classList.add('cur');
       setTimeout(step, i < 3 ? 160 : 75);
     };
     step();
