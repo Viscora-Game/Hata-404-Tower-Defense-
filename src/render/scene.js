@@ -101,7 +101,7 @@
     if (d.ocT > 0) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = 'rgba(255,215,160,.9)'; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.arc(d.x, d.y, rad + 2, -Math.PI / 2, -Math.PI / 2 + TAU * (d.ocT / OC.dur)); ctx.stroke();
+      ctx.beginPath(); ctx.arc(d.x, d.y, rad + 2, -Math.PI / 2, -Math.PI / 2 + TAU * (d.ocT / G.sys.ocDur)); ctx.stroke();
       ctx.restore();
     } else if (d.cool <= 0) {
       ctx.strokeStyle = `rgba(240,170,90,${.35 + .3 * Math.sin(clock * 4)})`; ctx.lineWidth = 1.5;
@@ -129,6 +129,14 @@
       if (hot) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, d.x, d.y, 18 * view.dv, '#e0574a', .45); ctx.restore(); }
       return;
     }
+    if (d.type === 'cool' && G.mode === 'battle' && !sim.disabled(d)) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const rg = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.s.range);
+      rg.addColorStop(0, rgba(DEF.cool.color, d.ocT > 0 ? .2 : .1)); rg.addColorStop(1, rgba(DEF.cool.color, 0));
+      ctx.fillStyle = rg; circ(ctx, d.x, d.y, d.s.range); ctx.fill();
+      ctx.strokeStyle = rgba(DEF.cool.color, .2); ctx.lineWidth = 1; ctx.setLineDash([2, 6]); ctx.lineDashOffset = clock * 8; circ(ctx, d.x, d.y, d.s.range); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+    }
     if (d.type === 'boost' && G.mode === 'battle' && !sim.disabled(d)) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       const ph = (clock * .6 + d.seed) % 1;
@@ -150,7 +158,7 @@
         ctx.strokeStyle = 'rgba(255,170,80,.9)'; ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -clock * 30;
         ctx.beginPath(); ctx.arc(d.x, d.y, R + 5, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
         ctx.strokeStyle = 'rgba(255,215,160,.95)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(d.x, d.y, R + 9, -Math.PI / 2, -Math.PI / 2 + TAU * (d.ocT / OC.dur)); ctx.stroke();
+        ctx.beginPath(); ctx.arc(d.x, d.y, R + 9, -Math.PI / 2, -Math.PI / 2 + TAU * (d.ocT / G.sys.ocDur)); ctx.stroke();
         ctx.restore();
       } else if (d.cool <= 0) {
         const a = .45 + .35 * Math.sin(clock * 4 + d.seed);
@@ -178,7 +186,13 @@
   function drawEnemy(e) {
     const d = e.d, hidden = d.stealth && !e.revealed;
     const spr = SPR[e.type + (e.flash > 0 ? '!' : '')], h = spr.size * (d.boss ? 1 : view.ev);
-    ctx.globalAlpha = hidden ? .16 : 1;
+    ctx.globalAlpha = hidden ? .16 : e.ghost ? .5 : 1;
+    if (!hidden && (e.dashT > 0 || e.chill > 0)) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      if (e.dashT > 0) glow(ctx, e.rx, e.ry, d.r * 3.2, d.color, .8);
+      if (e.chill > 0) glow(ctx, e.rx, e.ry, d.r * 2.2, '#7fd4ff', .35);
+      ctx.restore();
+    }
     const rot = d.dirFx ? e.dir : SPIN[e.type] ? e.rot + state.clock * SPIN[e.type] : 0;
     if (rot) { ctx.save(); ctx.translate(e.rx, e.ry); ctx.rotate(rot); ctx.drawImage(spr.c, -h / 2, -h / 2, h, h); ctx.restore(); }
     else ctx.drawImage(spr.c, e.rx - h / 2, e.ry - h / 2, h, h);

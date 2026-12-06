@@ -144,32 +144,70 @@
                    ['x','d',40],['x','g',40],['e','f',40],['e','g',40],['f','h',44],['g','h',44],['f','k',40],['g','k',40],['h','k',54]] } },
   ];
 
-  // Tasarlanmamış (taslak) donanım bölümleri — Claude tasarımına hazır yuvalar.
-  // Bir parçayı oyuna açmak için PART_META'ya taşıyıp STAGES dizisine alt bölümlerini eklemeniz yeterlidir.
-  const PLANNED_PARTS = [
-    { id:'sound',  name:'Ses Kartı',        label:'SND-DSP',  board:'main', slot:'PCIe ×1',    pos:[244, 104], planned:true, plannedStages:3,
-      desc:'Ses işleme yongası, yalıtılmış analog kanallar ve yankı hatları.' },
-    { id:'bios',   name:'BIOS / CMOS',      label:'UEFI-ROM', board:'main', slot:'SPI ROM',    pos:[396, 278], planned:true, plannedStages:3,
-      desc:'Önyükleme belleği, CMOS pili ve düşük seviye sistem denetimi.' },
-    { id:'psu',    name:'Güç Kaynağı',      label:'PSU-850W', board:'srv',  slot:'ATX 24-PİN', pos:[92, 104],  planned:true, plannedStages:3,
-      desc:'Ana güç dağıtımı, voltaj regülatörleri ve yüksek akım kanalları.' },
-    { id:'router', name:'Ağ Geçidi',        label:'GW-10G',   board:'srv',  slot:'SFP+ 10G',   pos:[244, 278], planned:true, plannedStages:3,
-      desc:'Fiber optik yönlendirici, çoklu port dağıtımı ve dış ağ kalkanı.' },
-    { id:'raid',   name:'Yedekleme Dizisi', label:'NAS-RAID', board:'srv',  slot:'SAS RAID',   pos:[396, 104], planned:true, plannedStages:3,
-      desc:'Sıcak değişimli 4 yuvalı disk dizisi ve yedekleme deposu.' },
-  ];
+  // MB-01 genişlemesi (Ses Kartı, BIOS) ve MB-02 Sunucu Kartı parçaları
+  PART_META.push(
+    { id:'sound',  name:'Ses Kartı',        tint:'#121b24', label:'SND-DSP',  board:'main', slot:'PCIe ×1',    pos:[244, 104],
+      // Sol ve sağ kanal: iç içe dalgalanan iki şerit, iki köprüyle birbirine bağlı
+      map:{ nodes:[{id:'L',x:70,y:250,entry:'L-KANAL'},{id:'R',x:70,y:650,entry:'R-KANAL'},
+                   {id:'a1',x:260,y:250},{id:'a2',x:450,y:140},{id:'a3',x:650,y:330},{id:'a4',x:850,y:140},{id:'a5',x:1050,y:330},
+                   {id:'b1',x:260,y:650},{id:'b2',x:450,y:760},{id:'b3',x:650,y:570},{id:'b4',x:850,y:760},{id:'b5',x:1050,y:570},
+                   {id:'m',x:1250,y:450},{id:'k',x:1470,y:450,core:true}],
+            edges:[['L','a1',54],['a1','a2',44],['a2','a3',44],['a3','a4',44],['a4','a5',44],['a5','m',46],
+                   ['R','b1',54],['b1','b2',44],['b2','b3',44],['b3','b4',44],['b4','b5',44],['b5','m',46],
+                   ['a3','b3',34],['a5','b5',34],['m','k',58]] } },
+    { id:'bios',   name:'BIOS / CMOS',      tint:'#1a1a12', label:'UEFI-ROM', board:'main', slot:'SPI ROM',    pos:[396, 278],
+      // Tek sıra önyükleme zinciri: dolambaçlı, dar ve tek yol
+      map:{ nodes:[{id:'in',x:70,y:160,entry:'SPI'},{id:'a',x:1180,y:160},{id:'b',x:1180,y:450},{id:'c',x:330,y:450},
+                   {id:'d',x:330,y:740},{id:'k',x:1450,y:740,core:true}],
+            edges:[['in','a',42],['a','b',40],['b','c',40],['c','d',40],['d','k',46]] } },
+    { id:'psu',    name:'Güç Kaynağı',      tint:'#1f1510', label:'PSU-850W', board:'srv',  slot:'ATX 24-PİN', pos:[92, 104],
+      // Kalın ana güç hattı ve ondan ayrılıp yeniden bağlanan ince kollar
+      map:{ nodes:[{id:'P',x:70,y:450,entry:'ATX'},{id:'E',x:70,y:170,entry:'EPS'},{id:'u0',x:330,y:170},
+                   {id:'a',x:330,y:450},{id:'b',x:620,y:450},{id:'c',x:910,y:450},{id:'d',x:1200,y:450},
+                   {id:'u1',x:470,y:220},{id:'l1',x:765,y:690},{id:'u2',x:1055,y:220},{id:'k',x:1470,y:450,core:true}],
+            edges:[['P','a',70],['a','b',66],['b','c',66],['c','d',66],['d','k',70],
+                   ['E','u0',46],['u0','u1',38],['a','u1',34],['u1','b',34],['b','l1',34],['l1','c',34],['c','u2',34],['u2','d',34]] } },
+    { id:'router', name:'Ağ Geçidi',        tint:'#0f1a20', label:'GW-10G',   board:'srv',  slot:'SFP+ 10G',   pos:[244, 278],
+      // Beş giriş portu tek bir kapıda toplanır, sonra üç hatta dağılır
+      map:{ nodes:[{id:'E0',x:70,y:140,entry:'WAN'},{id:'E1',x:70,y:295,entry:'SFP1'},{id:'E2',x:70,y:450,entry:'SFP2'},
+                   {id:'E3',x:70,y:605,entry:'SFP3'},{id:'E4',x:70,y:760,entry:'LAN'},
+                   {id:'p0',x:250,y:140},{id:'p1',x:250,y:295},{id:'p2',x:250,y:450},{id:'p3',x:250,y:605},{id:'p4',x:250,y:760},
+                   {id:'G',x:560,y:450},{id:'h1',x:850,y:220},{id:'h2',x:850,y:450},{id:'h3',x:850,y:680},
+                   {id:'i1',x:1160,y:220},{id:'i3',x:1160,y:680},{id:'k',x:1460,y:450,core:true}],
+            edges:[['E0','p0',44],['E1','p1',44],['E2','p2',44],['E3','p3',44],['E4','p4',44],
+                   ['p0','G',38],['p1','G',38],['p2','G',40],['p3','G',38],['p4','G',38],
+                   ['G','h1',46],['G','h2',46],['G','h3',46],['h1','h2',34],['h2','h3',34],
+                   ['h1','i1',44],['h3','i3',44],['i1','k',46],['h2','k',50],['i3','k',46]] } },
+    { id:'raid',   name:'Yedekleme Dizisi', tint:'#131a1a', label:'NAS-RAID', board:'srv',  slot:'SAS RAID',   pos:[396, 104],
+      // Dört paralel disk şeridi, iki denetleyici ve sıcak değişim köprüsü
+      map:{ nodes:[{id:'A',x:70,y:285,entry:'SAS-A'},{id:'B',x:70,y:615,entry:'SAS-B'},{id:'s1',x:260,y:285},{id:'s2',x:260,y:615},
+                   {id:'p1',x:430,y:190},{id:'p2',x:430,y:375},{id:'p3',x:430,y:525},{id:'p4',x:430,y:710},
+                   {id:'q1',x:1000,y:190},{id:'q2',x:1000,y:375},{id:'q3',x:1000,y:525},{id:'q4',x:1000,y:710},
+                   {id:'r1',x:1200,y:285},{id:'r2',x:1200,y:615},{id:'k',x:1460,y:450,core:true}],
+            edges:[['A','s1',54],['B','s2',54],['s1','p1',40],['s1','p2',40],['s2','p3',40],['s2','p4',40],
+                   ['p1','q1',40],['p2','q2',40],['p3','q3',40],['p4','q4',40],['q2','q3',34],
+                   ['q1','r1',42],['q2','r1',42],['q3','r2',42],['q4','r2',42],['r1','k',50],['r2','k',50]] } },
+  );
+  const PLANNED_PARTS = [];
 
   const PART_BY_ID = Object.fromEntries(PART_META.map(p => [p.id, p]));
   const PARTS = PART_META.map(({ id, name, label, board, slot, pos }) => ({ id, name, label, board, slot, pos }));
 
   // Bölüm başına düşman can çarpanı
   const HP_MUL = {
+    // Bot ile dengelendi: her bölüm, oyuncunun o noktaya gelişte biriktirdiği puanla ~2/3 kazanılır.
+    // 4-1…6-3 %5, 7-1 sonrası (yeni parçalar) %8 yumuşatıldı.
     usb:3.2,  usb2:6.5,  usb3:11.0,
     ssd:10.4, ssd2:7.8,  ssd3:11.0,
     net:11.6, net2:9.8,  net3:13.8,
-    gpu:6.2,  gpu2:8.2,  gpu3:6.9,
-    ram:13.8, ram2:19.5, ram3:23.2,
-    cpu:21.9, cpu2:15.5, cpu3:13.0,
+    gpu:6.1,  gpu2:8.8,  gpu3:7.4,
+    ram:24.6, ram2:21.9, ram3:24.1,
+    cpu:28.6, cpu2:27.8, cpu3:26.9,
+    sound:39.7, sound2:35.8, sound3:29.0,
+    bios:39.7,  bios2:47.7,  bios3:49.0,
+    psu:55.8,   psu2:58.8,   psu3:57.3,
+    router:74.5, router2:72.6, router3:76.5,
+    raid:89.5,  raid2:87.1,  raid3:76.5,
   };
 
   const PORTS = {
@@ -179,12 +217,18 @@
     gpu:['PCIe','HDMI','DP'],
     ram:['DDR','DMA','BUS'],
     cpu:['PCIe','SATA','USB-C','DMA'],
+    sound:['L-KANAL','R-KANAL','S/PDIF'],
+    bios:['SPI','LPC','JTAG'],
+    psu:['ATX','EPS','PCIe-8','SATA-G'],
+    router:['WAN','SFP+','LAN','ETH'],
+    raid:['SAS-A','SAS-B','SATA','NVMe'],
   };
 
   // Düşmanlar sırayla tanıtılır: her satır o bölüme kadar açılan tehditleri içerir
   const M = {
     v:['virus',6,0], w:['worm',4,0], t:['trojan',2,.05], s:['spy',2,.12],
     b:['bot',3,.05], l:['lbomb',2,.15], m:['miner',2,.12], r:['rootkit',2,.15],
+    e:['echo',3,0], k:['bootkit',2,0], g:['surge',3,0], d:['ddos',.7,0], p:['replica',2,0],
   };
   const mixOf = (keys, intro) => keys.split('').map(k => {
     const m = [...M[k]];
@@ -212,6 +256,23 @@
     ['cpu','cpu',  'Dört yol, üç girişli çekirdek',2080, 136, 190, mixOf('vwtsblmr'),             [[.3,'c2'],[.6,'ransom'],[.9,'c2']], PART_BY_ID.cpu.map],
     ['cpu','cpu2', 'Boru hattı',                   2240, 142, 215, mixOf('vwtsblmr'),             [[.25,'ransom'],[.5,'c2'],[.75,'ransom'],[.92,'c2']], genMap(61, 3, [3,4,4,3], PORTS.cpu)],
     ['cpu','cpu3', 'Çekirdek: son savunma',        2400, 150, 280, mixOf('vwtsblmr'),             [[.25,'c2'],[.5,'ransom'],[.7,'c2'],[.85,'ransom'],[.95,'c2']], genMap(62, 4, [3,4,3,3], PORTS.cpu)],
+    // MB-01 genişlemesi: her parça yeni bir tehdit tanıtır
+    ['sound','sound', 'Sol ve sağ kanal',          2000, 150, 240, mixOf('vwtsblmre', ['e', .1]),      [[.4,'ransom'],[.8,'c2']], PART_BY_ID.sound.map],
+    ['sound','sound2','Yankı odası',               2080, 152, 250, mixOf('vwtsblmre'),                 [[.35,'c2'],[.7,'ransom'],[.92,'ransom']], genMap(71, 2, [3,3,3,2], PORTS.sound)],
+    ['sound','sound3','Kanal karıştırıcı',         2160, 155, 260, mixOf('vwtsblmre'),                 [[.3,'ransom'],[.6,'c2'],[.9,'c2']], genMap(72, 2, [2,3,4,3], PORTS.sound)],
+    ['bios','bios',   'Önyükleme zinciri',         2240, 158, 270, mixOf('vwtsblmrek', ['k', .1]),     [[.5,'ransom'],[.9,'c2']], PART_BY_ID.bios.map],
+    ['bios','bios2',  'CMOS belleği',              2320, 160, 280, mixOf('vwtsblmrek'),                [[.3,'c2'],[.6,'ransom'],[.9,'ransom']], genMap(81, 1, [2,3,3,2], PORTS.bios)],
+    ['bios','bios3',  'Güvenli önyükleme',         2400, 162, 290, mixOf('vwtsblmrek'),                [[.25,'ransom'],[.5,'c2'],[.75,'ransom'],[.93,'c2']], genMap(82, 2, [3,3,3,3], PORTS.bios)],
+    // MB-02 Sunucu Kartı
+    ['psu','psu',     'Ana güç hattı',             2480, 165, 300, mixOf('vwtsblmrekg', ['g', .1]),    [[.4,'c2'],[.8,'ransom']], PART_BY_ID.psu.map],
+    ['psu','psu2',    'Voltaj regülatörü',         2560, 168, 310, mixOf('vwtsblmrekg'),               [[.3,'ransom'],[.6,'c2'],[.9,'ransom']], genMap(91, 2, [3,4,3,3], PORTS.psu)],
+    ['psu','psu3',    'Yüksek akım',               2640, 170, 320, mixOf('vwtsblmrekg'),               [[.25,'c2'],[.5,'ransom'],[.75,'c2'],[.95,'ransom']], genMap(92, 3, [3,3,4,3], PORTS.psu)],
+    ['router','router', 'Beş port, tek kapı',      2600, 172, 330, mixOf('vwtsblmrekgd', ['d', .1]),   [[.4,'ransom'],[.8,'c2']], PART_BY_ID.router.map],
+    ['router','router2','Yük dengeleyici',         2680, 175, 340, mixOf('vwtsblmrekgd'),              [[.3,'c2'],[.6,'ransom'],[.85,'c2']], genMap(101, 4, [3,4,3,3], PORTS.router)],
+    ['router','router3','Dış ağ kalkanı',          2760, 178, 350, mixOf('vwtsblmrekgd'),              [[.25,'ransom'],[.5,'c2'],[.7,'ransom'],[.9,'c2']], genMap(102, 4, [4,4,3,3], PORTS.router)],
+    ['raid','raid',   'Dört disk şeridi',          2800, 180, 360, mixOf('vwtsblmrekgdp', ['p', .1]),  [[.4,'c2'],[.75,'ransom'],[.95,'c2']], PART_BY_ID.raid.map],
+    ['raid','raid2',  'Eşlik diski',               2900, 182, 380, mixOf('vwtsblmrekgdp'),             [[.3,'ransom'],[.55,'c2'],[.8,'ransom'],[.95,'c2']], genMap(111, 3, [4,4,4,3], PORTS.raid)],
+    ['raid','raid3',  'Sıfırıncı Gün',             3000, 190, 450, mixOf('vwtsblmrekgdp'),             [[.2,'c2'],[.4,'ransom'],[.6,'c2'],[.8,'ransom'],[.97,'zeroday']], genMap(112, 4, [3,4,4,4], PORTS.raid)],
   ].map(([part, id, sub, total, duration, bonus, mix, events, map]) => {
     const meta = PART_BY_ID[part];
     return {

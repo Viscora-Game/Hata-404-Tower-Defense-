@@ -28,7 +28,8 @@ src/
     simulation.js           — Oyun döngüsü mantığı: dalga üretimi, yerleştirme, hız aşırtma, çatışma, fizik, bölüm sonu
   render/
     primitives.js           — Renk/vektör çizim yardımcıları, prosedürel PCB dokusu, 7-segment gösterge motoru
-    units.js                — Savunma çizimleri, ağaç düğüm simgeleri, düşman sprite önbelleği ve donanım kartları
+    units.js                — Savunma çizimleri, düşman sprite önbelleği ve gerçekçi donanım kartları (drawHW)
+    skillIcons.js           — Yetenek ağacı özgün simge haritası (SKILL_ICON_MAP) ve 64+ teknik düğüm simgesi
     board.js                — Bölüm devre kartı (PCB) arka plan ve port üreticisi (önbellekli)
     scene.js                — Ana oyun sahnesi çizimi (veri akışı, çekirdek, savunmalar, düşmanlar, mermi/efektler)
   ui/
@@ -44,7 +45,12 @@ src/
 
 ## Yeni Donanım Parçası veya Kart Ekleme (Ölçeklenme)
 
-1. **Hazır taslak parçaları (`PLANNED_PARTS`) oyuna açmak:** `src/data/stages.js` içindeki `PLANNED_PARTS` dizisinde Claude'un tasarlaması için 5 taslak parça hazırdır (`sound`, `bios`, `psu`, `router`, `raid`) ve her birinin gerçekçi donanım çizimi `src/render/units.js` (`drawHW`) içinde mevcuttur. Bir taslağı oynanabilir yapmak için `PART_META` dizisine taşıyıp `tint`, `map` alanlarını eklemeniz ve `STAGES` dizisine alt bölümlerini tanımlamanız yeterlidir.
+1. **Taslak parça eklemek (`PLANNED_PARTS`):** Yeni bir parçayı önce `PLANNED_PARTS` dizisine (`planned:true`, `plannedStages`, `desc`) ekleyip anakartta "taslak" olarak gösterebilirsiniz; çizimi `drawHW` içine eklenir. Oynanabilir yapmak için `PART_META`'ya taşıyıp `tint`, `map` alanlarını verin ve `STAGES` dizisine alt bölümlerini yazın. Önceki 5 taslak (`sound`, `bios`, `psu`, `router`, `raid`) bu şekilde 7-1…11-3 bölümleri olarak oyuna alındı; dizi şu an boş.
+   - Her yeni parça bir tehdit tanıtır: `echo` (Yankı), `bootkit` (zırh), `surge` (hız patlaması), `ddos` (sürü), `replica` (kopyalanma); son patron `zeroday`. Davranışları `ENEMY` bayraklarıyla (`echo`, `armor`, `dash`, `swarm`, `clone`, `phase`) `simulation.js` içinde işlenir.
+   - Yeni savunmalar: `cool` (Sıvı Soğutma, alan yavaşlatma), `rail` (Manyetik Ray, zırh delici hat atışı), `rollback` (Sistem Geri Yükleme, geri itme). Sağ raf 3 sütundur.
+   - Yetenek ağacı 9 kademedir; 8. kademe Seçim IV (`f4`), 9. kademe Sürüm 6'dır ve `TIER_GATE` ile 7-3 / 9-3 geçilince açılır.
+   - Can-bağımsız etkiler sınırlandırılmıştır: tüm sersemletmeler `stunE()` üzerinden geçer (bittikten sonra kısa bağışıklık, kalıcı kilit yok); Kum Havuzu yalnızca canı `hold × hasar çarpanı` altındaki tehditleri yakalar. Yeni bir anında öldürme / sersemletme etkisi eklerken bu kurala uyun, yoksa `HP_MUL` dengelemesi işe yaramaz.
+   - `HP_MUL` değerleri, oyuncunun her bölüme gelişte biriktirdiği puana göre botla dengelenmiştir; bölüm eklerken aynı yöntemle yeniden dengeleyin.
 2. **Yeni kart / bölge eklemek:** `BOARDS` dizisine yeni bir kart (`id`, `code`, `name`, `rev`, `chip`, `colors`, `zones`, `emptySlots`) ekleyin ve yeni parçaları `board:'...'` ile bağlayın. Üstteki kart seçim sekmeleri (`#moboTabs`) otomatik güncellenir; ekran hiçbir zaman sıkışmaz.
 
 ## Durum Yönetimi Kuralı

@@ -30,7 +30,7 @@
   // Başlangıç kaydını yükle
   state.save = loadSave();
 
-  const T = key => state.save.tree[key] || (state.save.tree[key] = { l:0, f1:null, f2:null, f3:null });
+  const T = key => state.save.tree[key] || (state.save.tree[key] = { l:0, f1:null, f2:null, f3:null, f4:null });
   const tierOpen = tier => !TIER_GATE[tier] || !!state.save.cleared[TIER_GATE[tier]];
   const nodeCost = (key, tier) => Math.round((TREE[key].sys ? SYS_COST : TIER_COST)[tier] * TREE[key].mul);
   const isUnlocked = t => !DEF[t] || !DEF[t].unlock || !!state.save.cleared[DEF[t].unlock];
@@ -43,8 +43,9 @@
   function sysStats() {
     const t = T('sys');
     return {
-      core:    100 + (t.l >= 1 ? 25 : 0) + (t.l >= 5 ? 50 : 0) + (t.l >= 6 && t.f3 === 'a' ? 75 : 0) + (t.l >= 7 ? 60 : 0),
-      charges: 1 + (t.l >= 2 && t.f1 === 'a' ? 1 : 0) + (t.l >= 6 && t.f3 === 'b' ? 1 : 0),
+      core:    100 + (t.l >= 1 ? 25 : 0) + (t.l >= 5 ? 50 : 0) + (t.l >= 6 && t.f3 === 'a' ? 75 : 0) + (t.l >= 7 ? 60 : 0) + (t.l >= 9 ? 80 : 0),
+      charges: 1 + (t.l >= 2 && t.f1 === 'a' ? 1 : 0) + (t.l >= 6 && t.f3 === 'b' ? 1 : 0) + (t.l >= 8 && t.f4 === 'a' ? 1 : 0),
+      ocDur:   t.l >= 8 && t.f4 === 'b' ? 6 : OC.dur,
       loot:    t.l >= 2 && t.f1 === 'b' ? 1.3 : 1,
       ocCool:  OC.cool * (t.l >= 3 ? .75 : 1) * (t.l >= 7 ? .8 : 1),
       noHeat:  t.l >= 4 && t.f2 === 'a',
@@ -59,9 +60,11 @@
     if (t.l >= 3) { dm *= 1.25; s.count = b.count + 1; }
     if (t.l >= 5) { dm *= 1.4; rm *= 1.1; }
     if (t.l >= 7) { dm *= 1.5; s.count = b.count + 2; }
+    if (t.l >= 9) dm *= 1.6;
     s.f1 = t.l >= 2 ? t.f1 : null;
     s.f2 = t.l >= 4 ? t.f2 : null;
     s.f3 = t.l >= 6 ? t.f3 : null;
+    s.f4 = t.l >= 8 ? t.f4 : null;
     if (b.dmg) s.dmg = b.dmg * dm;
     if (b.range) s.range = b.range * rm;
     if (b.hp) s.hp = b.hp * dm;
@@ -76,8 +79,51 @@
       case 'zap':  if (s.f3 === 'a') s.bounces += 3; else s.dmg *= 1.6; break;
     }
 
+    // Seçim IV (MB-02 kademesi)
+    if (s.f4) switch (type) {
+      case 'scan': if (s.f4 === 'a') s.ap = true; else s.rate /= 1.35; break;
+      case 'hunt': if (s.f4 === 'a') s.agents += 2; else s.shock = true; break;
+      case 'wall': if (s.f4 === 'a') s.tough = true; else s.dmg *= 1.8; break;
+      case 'bomb': if (s.f4 === 'a') s.twin = true; else s.stun = .6; break;
+      case 'heur': if (s.f4 === 'a') { s.ap = true; s.dmg *= 1.3; } else s.rate /= 1.5; break;
+      case 'zap':  if (s.f4 === 'a') s.ap = true; else s.dmg *= 1.7; break;
+    }
+
     // Seçim I–II ve özel ölçeklenen birimler
     switch (type) {
+      case 'cool':
+        s.slow = b.slow + (t.l >= 1 ? .05 : 0) + (t.l >= 3 ? .05 : 0) + (t.l >= 5 ? .05 : 0) + (t.l >= 9 ? .05 : 0);
+        if (s.f1 === 'a') s.range *= 1.4;
+        if (s.f1 === 'b') s.slow += .15;
+        if (s.f2 === 'a') s.brittle = true;
+        if (s.f2 === 'b') s.frost = true;
+        if (s.f3 === 'a') s.range *= 1.3;
+        if (s.f3 === 'b') s.dmg *= 2;
+        if (s.f4 === 'a') s.abs0 = true;
+        if (s.f4 === 'b') s.thaw = true;
+        s.slow = Math.min(.8, s.slow);
+        break;
+      case 'rail':
+        if (s.f1 === 'a') { s.dmg *= 1.6; s.rate *= 1.25; }
+        if (s.f1 === 'b') s.twin = true;
+        if (s.f2 === 'a') s.shBreak = true;
+        if (s.f2 === 'b') s.rate *= .7;
+        if (s.f3 === 'a') s.stunR = true;
+        if (s.f3 === 'b') s.bossX = true;
+        if (s.f4 === 'a') s.wide = true;
+        if (s.f4 === 'b') s.rate *= .65;
+        break;
+      case 'rollback':
+        s.push = b.push * (1 + (t.l >= 1 ? .25 : 0) + (t.l >= 3 ? .25 : 0) + (t.l >= 5 ? .3 : 0) + (t.l >= 7 ? .4 : 0) + (t.l >= 9 ? .5 : 0));
+        if (s.f1 === 'a') s.targets += 2;
+        if (s.f1 === 'b') { s.push *= 2; s.targets -= 1; }
+        if (s.f2 === 'a') s.freeze = true;
+        if (s.f2 === 'b') s.rate *= .65;
+        if (s.f3 === 'a') s.bossFull = true;
+        if (s.f3 === 'b') s.dmgPct = .08;
+        if (s.f4 === 'a') s.range *= 1.35;
+        if (s.f4 === 'b') s.purge = true;
+        break;
       case 'scan': if (s.f2 === 'b') s.range *= 1.6; break;
       case 'hunt':
         if (s.f1 === 'a') { s.agents += 2; s.dmg *= .8; }
@@ -95,6 +141,7 @@
         break;
       case 'heur': if (s.f1 === 'a') s.reveal *= 1.5; break;
       case 'sandbox':
+        s.hold = b.hold * dm;
         s.cap = b.cap + (t.l >= 1 ? 2 : 0) + (t.l >= 3 ? 2 : 0) + (t.l >= 5 ? 3 : 0);
         if (t.l >= 5) s.reload *= .8;
         if (s.f1 === 'a') s.deep = true;
@@ -104,6 +151,9 @@
         if (s.f3 === 'a') s.cap += 5;
         if (s.f3 === 'b') s.reload *= .6;
         if (t.l >= 7) s.cap += 4;
+        if (s.f4 === 'a') s.cap += 6;
+        if (s.f4 === 'b') s.reload *= .5;
+        if (t.l >= 9) s.cap += 5;
         break;
       case 'boost':
         s.buff = b.buff + (t.l >= 1 ? .1 : 0) + (t.l >= 3 ? .1 : 0) + (t.l >= 5 ? .15 : 0);
@@ -114,6 +164,9 @@
         if (s.f3 === 'a') s.buff += .2;
         if (s.f3 === 'b') s.range *= 1.4;
         if (t.l >= 7) s.buff += .2;
+        if (s.f4 === 'a') s.buff += .25;
+        if (s.f4 === 'b') s.apB = true;
+        if (t.l >= 9) { s.buff += .2; s.range *= 1.15; }
         break;
       case 'zap':
         if (s.f1 === 'a') s.bounces += 4;
@@ -130,8 +183,8 @@
     if (type === 'sys') {
       const s = sysStats();
       return [
-        { l:'Bütünlük', f:s.core / 310,                 txt:s.core },
-        { l:'Şarj',     f:s.charges / 3,                txt:s.charges },
+        { l:'Bütünlük', f:s.core / 390,                 txt:s.core },
+        { l:'Şarj',     f:s.charges / 4,                txt:s.charges },
         { l:'Aşırtma',  f:s.ocMult / 3.5,               txt:s.ocMult + '×' },
         { l:'Bekleme',  f:(OC.cool / s.ocCool) * .6,    txt:+s.ocCool.toFixed(1) + ' sn' },
       ];
@@ -145,8 +198,22 @@
       );
     } else if (type === 'sandbox') {
       o.push(
+        { l:'Tutma',    f:curve(s.hold, b.hold * 10.5, .55), txt:`${Math.round(s.hold)} can` },
         { l:'Kapasite', f:s.cap / 21,                  txt:s.cap },
         { l:'İşlem',    f:(b.reload / s.reload) / 4.2, txt:`${s.reload.toFixed(1)} sn` },
+      );
+    } else if (type === 'cool') {
+      o.push(
+        { l:'Yavaşlatma', f:s.slow / .8,                        txt:`%${Math.round(s.slow * 100)}` },
+        { l:'Soğutma',    f:curve(s.dmg, b.dmg * 21, .55),       txt:`${s.dmg.toFixed(1)}/sn` },
+        { l:'Alan',       f:s.range / (b.range * 2),             txt:Math.round(s.range) },
+      );
+    } else if (type === 'rollback') {
+      o.push(
+        { l:'İtme',   f:s.push / (b.push * 5.4),       txt:Math.round(s.push) },
+        { l:'Hedef',  f:s.targets / 5,                 txt:s.targets },
+        { l:'Menzil', f:s.range / (b.range * 1.6),     txt:Math.round(s.range) },
+        { l:'Hız',    f:(b.rate / s.rate) / 1.6,       txt:`${s.rate.toFixed(1)} sn` },
       );
     } else if (type === 'boost') {
       o.push(
@@ -155,7 +222,7 @@
       );
     } else {
       o.push(
-        { l:'Hasar',  f:curve(s.dmg, b.dmg * 6.5, .65), txt:+s.dmg.toFixed(1) },
+        { l:'Hasar',  f:curve(s.dmg, b.dmg * 10.5, .65), txt:+s.dmg.toFixed(1) },
         { l:'Menzil', f:s.range / (b.range * 1.8),      txt:Math.round(s.range) },
         { l:'Hız',    f:(b.rate / s.rate) / 3.4,        txt:`${(1 / s.rate).toFixed(1)}/sn` },
       );
@@ -174,7 +241,7 @@
     for (let i = 0; i < t.l; i++) sum += nodeCost(k, i);
     return sum;
   }
-  const forkKey = tier => tier === 1 ? 'f1' : tier === 3 ? 'f2' : tier === 5 ? 'f3' : null;
+  const forkKey = tier => tier === 1 ? 'f1' : tier === 3 ? 'f2' : tier === 5 ? 'f3' : tier === 7 ? 'f4' : null;
   function canAffordNext(k) {
     const t = T(k);
     return t.l < TREE[k].nodes.length && tierOpen(t.l) && isUnlocked(k) && state.save.pts >= nodeCost(k, t.l);

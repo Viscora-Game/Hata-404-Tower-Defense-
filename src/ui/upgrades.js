@@ -1,5 +1,5 @@
 /* =====================================================================
- *  ARAYÜZ — YETENEK AĞACI EKRANI VE DEVRE İZİ BAĞLANTILARI
+ *  ARAYÜZ — YETENEK AĞACI EKRANI, CANLI ÖNİZLEME VE DEVRE İZLERİ
  * ===================================================================== */
 ((H404) => {
   'use strict';
@@ -8,7 +8,7 @@
   const { TAU, $ } = util;
   const { DEF, TREE, TREE_KEYS, TIER_GATE, STAGES, gateCode } = data;
   const { Snd, buzz } = audio;
-  const { circ, paintDisp, iconCanvas, nodeIcon, drawBarrier, drawUnit, drawDrone } = gfx;
+  const { circ, paintDisp, iconCanvas, nodeIcon, skillIconKey, drawBarrier, drawUnit, drawDrone } = gfx;
 
   let upReturn = 'menu';
   let upTab = 'scan';
@@ -16,6 +16,47 @@
 
   const treeName = k => k === 'sys' ? 'Sistem' : DEF[k].name;
   const treeColor = k => k === 'sys' ? '#d19a52' : DEF[k].color;
+
+  // Seçili düğümün istatistik etkisini kaydı bozmadan (salt-okunur) simüle eder
+  function computeDelta(k, tier, choice) {
+    const curTree = sv.T(k);
+    const snap = { ...curTree };
+    const fk = sv.forkKey(tier);
+    let before = [], after = [], isNext = false;
+    try {
+      if (snap.l === tier) {
+        isNext = true;
+        before = sv.statList(k);
+        curTree.l = tier + 1;
+        if (fk) curTree[fk] = choice;
+        after = sv.statList(k);
+      } else if (snap.l < tier) {
+        // Gelecek kademe önizlemesi: o kademeden hemen önceki hâl → sonrası
+        curTree.l = tier;
+        for (const f of ['f1', 'f2', 'f3', 'f4']) if (!curTree[f]) curTree[f] = 'a';
+        before = sv.statList(k);
+        curTree.l = tier + 1;
+        if (fk) curTree[fk] = choice;
+        after = sv.statList(k);
+      } else {
+        return { diffs:[], isNext:false, before:[], after:[] };
+      }
+    } finally {
+      state.save.tree[k] = snap;
+    }
+    const diffs = [];
+    for (let i = 0; i < Math.min(before.length, after.length); i++) {
+      if (before[i].txt !== after[i].txt) {
+        diffs.push({
+          l: before[i].l,
+          from: before[i].txt,
+          to: after[i].txt,
+          up: after[i].f >= before[i].f,
+        });
+      }
+    }
+    return { diffs, isNext, before, after };
+  }
 
   function openUpgrades(from) {
     upReturn = from;
@@ -51,7 +92,7 @@
     const r = sv.spentOn(k);
     if (!r) return;
     state.save.pts += r;
-    state.save.tree[k] = { l:0, f1:null, f2:null, f3:null };
+    state.save.tree[k] = { l:0, f1:null, f2:null, f3:null, f4:null };
     sv.store();
     Snd.play('ui');
     upSel = sv.defaultSel(k);
@@ -62,30 +103,55 @@
     paintDisp($('uPts'), state.save.pts, '#ffb347', 4);
     $('bUpBack').innerHTML = `${ui.ICON.back}<span>Geri</span>`;
 
+    // Üst savunma sekmeleri + seviye ilerleme göstergesi
     const tabs = $('tabs');
     tabs.innerHTML = '';
     for (const k of TREE_KEYS) {
+      const unTab = sv.isUnlocked(k), lvl = sv.T(k).l, maxLvl = TREE[k].nodes.length;
       const b = document.createElement('button');
-      b.className = 'key tab' + (k === upTab ? ' down' : '') + (sv.isUnlocked(k) ? '' : ' locked');
-      b.title = treeName(k);
+      b.className = 'key tab' + (k === upTab ? ' down' : '') + (unTab ? '' : ' locked');
+      b.title = `${treeName(k)} (${lvl}/${maxLvl})`;
       b.appendChild(iconCanvas(k, 28));
+      if (unTab && lvl > 0) {
+        b.insertAdjacentHTML('beforeend', `<span class="tProg"><i style="width:${Math.round(lvl / maxLvl * 100)}%"></i></span>`);
+      }
       if (sv.canAffordNext(k)) b.insertAdjacentHTML('beforeend', '<span class="dot"></span>');
       b.onclick = () => { upTab = k; upSel = null; Snd.play('ui'); renderUpgrades(); };
       tabs.appendChild(b);
     }
 
     const k = upTab, tr = TREE[k], col = treeColor(k);
-    const hero = $('hero'), grid = $('treeGrid'), card = $('card');
+    const hero = $('hero'), colsEl = $('treeCols'), grid = $('treeGrid'), card = $('card');
     const un = sv.isUnlocked(k);
+    const curLvl = sv.T(k).l, maxLvl = tr.nodes.length;
+
+    if (un && (!upSel || upSel.k !== k)) upSel = sv.defaultSel(k);
+    const preview = un ? computeDelta(k, upSel.tier, upSel.choice) : { diffs:[], isNext:false, before:[], after:[] };
+
+    // Üst kahraman bandı + canlı önizlemeli LED çubukları
     const sub = k === 'sys' ? 'Çekirdek · Tam Tarama · hız aşırtma' : `${DEF[k].job} · ${DEF[k].desc}`;
     const refund = sv.spentOn(k);
+    const stats = un ? sv.statList(k) : [];
 
-    hero.innerHTML = `<canvas id="heroCv"></canvas><div class="hInfo"><div class="hTop"><div style="min-width:0"><h2>${treeName(k)}</h2><span class="silk">${sub}</span></div>
+    hero.innerHTML = `<canvas id="heroCv"></canvas><div class="hInfo"><div class="hTop"><div style="min-width:0">
+      <div class="hTitleRow"><h2>${treeName(k)}</h2>${un ? `<span class="lvlBadge">${curLvl}/${maxLvl}</span>` : ''}</div>
+      <span class="silk">${sub}</span></div>
       ${un ? `<button class="key dark sm" id="bRespec" ${refund ? '' : 'disabled'}>${ui.ICON.reset}<span>Sıfırla${refund ? ` +${refund}` : ''}</span></button>` : ''}</div>
-      <div class="bars">${un ? sv.statList(k).map(x => {
+      <div class="bars">${stats.map((x, idx) => {
         const n = 10, f = Math.round(Math.max(.05, Math.min(1, x.f)) * n);
-        return `<div class="bar"><span class="silk">${x.l}</span><span class="tr" style="--hc:${col}">${'<i class="f"></i>'.repeat(f)}${'<i></i>'.repeat(n - f)}</span><span class="v">${x.txt}</span></div>`;
-      }).join('') : ''}</div></div>`;
+        const pf = preview.isNext && preview.after[idx]
+          ? Math.round(Math.max(.05, Math.min(1, preview.after[idx].f)) * n)
+          : f;
+        const pTxt = preview.isNext && preview.after[idx] && preview.after[idx].txt !== x.txt ? preview.after[idx].txt : null;
+        let segs = '';
+        for (let i = 0; i < n; i++) {
+          if (i < Math.min(f, pf)) segs += '<i class="f"></i>';
+          else if (i >= f && i < pf) segs += '<i class="add"></i>';
+          else if (i >= pf && i < f) segs += '<i class="sub"></i>';
+          else segs += '<i></i>';
+        }
+        return `<div class="bar"><span class="silk">${x.l}</span><span class="tr" style="--hc:${col}">${segs}</span><span class="v">${pTxt ? `<em class="pv">${pTxt}</em>` : x.txt}</span></div>`;
+      }).join('')}</div></div>`;
 
     if (un) $('bRespec').onclick = () => resetTree(k);
 
@@ -121,6 +187,7 @@
 
     grid.innerHTML = '';
     if (!un) {
+      colsEl.innerHTML = '';
       const st = STAGES.find(s => s.id === DEF[k].unlock), code = `${st.name} ${gateCode(st.id)}`;
       grid.innerHTML = `<div class="lockMsg">${ui.ICON.lock}<div><b style="color:var(--text)">${code}</b> bölümünü geçince açılır.</div></div>`;
       $('treeSvg').innerHTML = '';
@@ -128,15 +195,29 @@
       return;
     }
 
-    if (!upSel || upSel.k !== k) upSel = sv.defaultSel(k);
+    // 9 sütun başlığı: Kademe / Seçim I-IV ve bölüm kilidi göstergesi
+    colsEl.innerHTML = tr.nodes.map((node, tier) => {
+      const isFork = Array.isArray(node);
+      const gated = !sv.tierOpen(tier);
+      const done = curLvl > tier;
+      const active = curLvl === tier && !gated;
+      const lbl = isFork ? `SEÇİM ${['I', 'II', 'III', 'IV'][(tier - 1) / 2]}` : `KADEME ${tier + 1}`;
+      return `<div class="tCol${isFork ? ' fork' : ''}${done ? ' done' : active ? ' act' : ''}${gated ? ' gated' : ''}">
+        <span>${lbl}</span>
+        ${gated ? `<small>${ui.ICON.lock}${gateCode(TIER_GATE[tier])}</small>` : ''}
+      </div>`;
+    }).join('');
+
+    // Ağaç düğümleri: çok renkli simge + okunur kısa ad + maliyet/durum
     tr.nodes.forEach((node, tier) => {
       const opts = Array.isArray(node) ? node : [node];
       opts.forEach((o, oi) => {
         const choice = Array.isArray(node) ? (oi ? 'b' : 'a') : null;
         const st = sv.nodeState(k, tier, choice), cost = sv.nodeCost(k, tier);
         const sel = upSel.tier === tier && upSel.choice === choice;
+
         const cell = document.createElement('div');
-        cell.className = 'ncell' + (choice ? '' : ' single');
+        cell.className = 'ncell' + (choice ? '' : ' single') + (st.gated ? ' gatedCol' : '');
         cell.style.gridColumn = tier + 1;
         if (choice) cell.style.gridRow = oi + 1;
 
@@ -144,57 +225,121 @@
         b.className = `nd ${choice ? 'fork' : 'round'} ${st.owned ? 'own' : st.excl ? 'excl' : st.next ? 'next' + (st.can ? ' can' : '') : 'lock'}${st.gated ? ' gated' : ''}${sel ? ' sel' : ''}`;
         b.dataset.tier = tier;
         b.dataset.own = st.owned ? 1 : 0;
-        b.title = o.name;
-        b.append(nodeIcon(o.ic, 32, st.owned ? '#3a2408' : st.next ? '#ebe5d6' : '#76827c'));
-        if (/\+1 (yerleştirme )?hak/.test(o.eff)) b.insertAdjacentHTML('beforeend', '<span class="plus">+1</span>');
-        b.onclick = () => { upSel = { k, tier, choice }; Snd.play('ui'); renderUpgrades(); };
+        b.dataset.fork = choice || '';
+        b.title = `${o.name} — ${o.eff}`;
+
+        const inner = document.createElement('span');
+        inner.className = 'ndIn';
+        inner.append(nodeIcon(skillIconKey(k, tier, choice, o.ic), 32));
+        b.append(inner);
+
+        if (/\+1 (yerleştirme )?hak/.test(o.eff)) {
+          b.insertAdjacentHTML('beforeend', '<span class="plus">+1 HAK</span>');
+        }
+        b.onclick = () => {
+          if (sel && st.next && st.can) { buyNode(k, tier, choice); return; }
+          upSel = { k, tier, choice };
+          Snd.play('ui');
+          renderUpgrades();
+        };
         cell.append(b);
 
+        // Kısa düğüm adı (tıklamadan okunabilir)
+        const nm = document.createElement('span');
+        nm.className = 'nname' + (st.owned ? ' own' : sel ? ' sel' : st.excl || st.gated ? ' dim' : '');
+        nm.textContent = o.name;
+        cell.append(nm);
+
+        // Durum / puan rozeti
         cell.insertAdjacentHTML('beforeend',
           st.owned ? `<span class="ncost own">${ui.ICON.check}</span>`
-          : st.excl ? '<span class="ncost dim">—</span>'
+          : st.excl ? '<span class="ncost dim">kapalı</span>'
           : st.gated ? `<span class="ncost dim">${ui.ICON.lock}${gateCode(TIER_GATE[tier])}</span>`
           : `<span class="ncost ${st.next ? '' : 'dim'}"><i class="led${st.can ? ' on' : ''}" style="--c:#ffb347"></i>${cost}</span>`);
         grid.append(cell);
       });
     });
 
-    // Seçili düğüm bilgi kartı
-    const { tier, choice } = upSel, o = sv.nodeOf(k, tier, choice), st = sv.nodeState(k, tier, choice), cost = sv.nodeCost(k, tier);
-    const tag = choice ? `Seçim ${['I', 'II', 'III'][(tier - 1) / 2]} · iki yoldan biri` : `Kademe ${tier + 1}`;
+    // Sağ detay kartı: çok renkli büyük simge + etki + canlı Önce→Sonra farkları + çatal karşılaştırması
+    const { tier, choice } = upSel;
+    const o = sv.nodeOf(k, tier, choice), st = sv.nodeState(k, tier, choice), cost = sv.nodeCost(k, tier);
+    const tag = choice ? `Seçim ${['I', 'II', 'III', 'IV'][(tier - 1) / 2]} · iki yoldan biri` : `Kademe ${tier + 1}`;
+
+    let deltaHTML = '';
+    if (!st.owned && preview.diffs.length) {
+      deltaHTML = `<div class="deltas">
+        <span class="silk">${preview.isNext ? 'Kurulunca değişim' : 'Tahmini değişim'}</span>
+        ${preview.diffs.map(d => `<div class="drow ${d.up ? 'up' : 'down'}"><span>${d.l}</span><b>${d.from} → ${d.to}</b></div>`).join('')}
+      </div>`;
+    } else if (!st.owned && choice) {
+      deltaHTML = '<div class="specTag">Özel davranış yükseltmesi</div>';
+    }
+
+    // Çatal seçiliyse alternatif yolu tek tıkla karşılaştırma şeridi
+    let altHTML = '';
+    if (choice) {
+      const otherChoice = choice === 'a' ? 'b' : 'a';
+      const otherNode = sv.nodeOf(k, tier, otherChoice);
+      altHTML = `<button type="button" class="altBox" id="bAltFork">
+        <span class="silk">Diğer seçenek ⇄</span>
+        <b>${otherNode.name}</b>
+        <small>${otherNode.eff}</small>
+      </button>`;
+    }
+
     let action;
     if (st.owned) {
       action = `<div class="state ok">${ui.ICON.check} Kurulu</div>`;
     } else if (st.excl) {
-      action = '<div class="state">Diğer yol seçildi. Dalı sıfırlayıp değiştirebilirsin.</div>';
+      action = '<div class="state">Diğer yol seçildi. Yukarıdan sıfırlayıp değiştirebilirsin.</div>';
     } else if (st.next) {
-      action = `<button class="key amber" id="bBuy" ${st.can ? '' : 'disabled'}>Kur · ${cost} puan</button>` + (st.can ? '' : `<div class="state">${cost - state.save.pts} puan eksik</div>`);
+      action = `<button class="key amber" id="bBuy" ${st.can ? '' : 'disabled'}>Kur · ${cost} puan</button>` +
+        (st.can ? '' : `<div class="state">${cost - state.save.pts} puan eksik</div>`);
     } else if (st.gated) {
       const gateSt = STAGES.find(x => x.id === TIER_GATE[tier]);
-      action = `<div class="state">${ui.ICON.lock} ${gateSt.name} ${gateCode(gateSt.id)} bölümünü geçince açılır · ${cost} puan</div>`;
+      action = `<div class="state">${ui.ICON.lock} ${gateSt.name} ${gateCode(gateSt.id)} geçilince açılır · ${cost} P</div>`;
     } else {
       action = `<div class="state">${ui.ICON.lock} Önce önceki kademe · ${cost} puan</div>`;
     }
 
-    card.innerHTML = `<div class="ch"></div><div class="eff">${o.eff}</div>${action}`;
-    card.querySelector('.ch').append(nodeIcon(o.ic, 46, st.owned ? '#ffd796' : col));
+    card.innerHTML = `<div class="ch"></div><div class="eff">${o.eff}</div>${deltaHTML}${altHTML}<div class="cAct">${action}</div>`;
+    card.querySelector('.ch').append(nodeIcon(skillIconKey(k, tier, choice, o.ic), 48));
     card.querySelector('.ch').insertAdjacentHTML('beforeend', `<div><span class="silk">${tag}</span><h3>${o.name}</h3></div>`);
+
+    if (choice) {
+      $('bAltFork').onclick = () => {
+        upSel = { k, tier, choice: choice === 'a' ? 'b' : 'a' };
+        Snd.play('ui');
+        renderUpgrades();
+      };
+    }
     if (st.next && st.can) $('bBuy').onclick = () => buyNode(k, tier, choice);
     requestAnimationFrame(drawTreeLines);
   }
 
-  // Devre izi bağlantıları: yatay → 45° → yatay
+  // Devre izi bağlantıları (yatay → 45° → yatay) + çatal sütunlarında 'VEYA' ayırıcısı
   function drawTreeLines() {
     const area = $('treeArea'), svg = $('treeSvg');
     if (!area || !svg || !$('sUp').classList.contains('show')) return;
     const ar = area.getBoundingClientRect();
     svg.setAttribute('viewBox', `0 0 ${ar.width} ${ar.height}`);
+
     const cols = [];
     area.querySelectorAll('.nd').forEach(b => {
       const r = b.getBoundingClientRect();
-      (cols[+b.dataset.tier] ||= []).push({ x1:r.left - ar.left, x2:r.right - ar.left, y:r.top + r.height / 2 - ar.top, own:b.dataset.own === '1' });
+      const cr = b.closest('.ncell').getBoundingClientRect();
+      (cols[+b.dataset.tier] ||= []).push({
+        cx: r.left + r.width / 2 - ar.left,
+        x1: r.left - ar.left,
+        x2: r.right - ar.left,
+        y: r.top + r.height / 2 - ar.top,
+        cellTop: cr.top - ar.top,
+        cellBot: cr.bottom - ar.top,
+        own: b.dataset.own === '1',
+      });
     });
-    let base = '', on = '';
+
+    let base = '', on = '', forks = '';
     for (let i = 0; i < cols.length - 1; i++) {
       for (const a of cols[i] || []) {
         for (const b of cols[i + 1] || []) {
@@ -206,7 +351,19 @@
         }
       }
     }
-    svg.innerHTML = `<path class="tr" d="${base}"/><path class="tr on" d="${on}"/><path class="tr flow" d="${on}"/>`;
+
+    // Çatal sütunlarında üst hücre altı ile alt hücre üstü arasındaki boşluğa 'VEYA' rozeti
+    for (const col of cols) {
+      if (!col || col.length !== 2) continue;
+      const top = col[0], bot = col[1];
+      const cx = (top.cx + bot.cx) / 2;
+      const midY = (top.cellBot + bot.cellTop) / 2;
+      forks += `<line class="forkSep" x1="${cx - 24}" y1="${midY}" x2="${cx + 24}" y2="${midY}"/>` +
+        `<rect class="forkPill" x="${cx - 17}" y="${midY - 7}" width="34" height="14" rx="3"/>` +
+        `<text class="forkTxt" x="${cx}" y="${midY + .5}" text-anchor="middle" dominant-baseline="middle">VEYA</text>`;
+    }
+
+    svg.innerHTML = `<path class="tr" d="${base}"/><path class="tr on" d="${on}"/><path class="tr flow" d="${on}"/>${forks}`;
   }
 
   Object.assign(H404.ui, { openUpgrades, closeUpgrades, buyNode, resetTree, renderUpgrades, drawTreeLines });

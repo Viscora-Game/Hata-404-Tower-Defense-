@@ -16,10 +16,17 @@
     lbomb:   { name:'Mantık Bombası',  hp:14,   speed:60, r:6,  dmg:4,  color:'#ff7a3d', emp:true },
     c2:      { name:'Komuta Sunucusu', hp:1300, speed:17, r:17, dmg:30, color:'#8d6bd1', boss:true, heavy:true, spawner:true },
     ransom:  { name:'Fidye Yazılımı',  hp:900,  speed:22, r:15, dmg:25, color:'#d1345b', boss:true, heavy:true },
+    // MB-01 / MB-02 genişleme tehditleri
+    echo:    { name:'Yankı',           hp:16,   speed:58, r:6,  dmg:2,  color:'#5fc9e8', echo:true },
+    bootkit: { name:'Bootkit',         hp:30,   speed:38, r:7,  dmg:3,  color:'#8c9db3', dirFx:true, heavy:true, armor:3 },
+    surge:   { name:'Aşırı Gerilim',   hp:14,   speed:50, r:6,  dmg:2,  color:'#ffe14d', dash:true },
+    ddos:    { name:'DDoS Paketi',     hp:3,    speed:72, r:3.5,dmg:1,  color:'#ff5f9e', swarm:5 },
+    replica: { name:'Kopyalayıcı',     hp:22,   speed:44, r:6,  dmg:2,  color:'#4fd1a5', clone:true },
+    zeroday: { name:'Sıfırıncı Gün',   hp:2400, speed:15, r:18, dmg:40, color:'#e8ecef', boss:true, heavy:true, armor:6, phase:true },
   };
 
   // Sprite kendi ekseni etrafında dönen düşmanlar (rad/sn)
-  const SPIN = { virus:.9, bot:1.8, mini:2.4, ransom:.35, miner:1.4 };
+  const SPIN = { virus:.9, bot:1.8, mini:2.4, ransom:.35, miner:1.4, echo:.6, surge:1.1, ddos:3, replica:.8, zeroday:.25 };
 
   // Brifing ekranında düşman ikonuna dokununca gösterilen kısa özetler
   const ENEMY_INFO = {
@@ -34,6 +41,12 @@
     lbomb:   'Yok edildiği yerde yakındaki savunmaları 2 sn bozar.',
     c2:      'Patron: ilerlerken sürekli küçük bot üretir. Çekirdeğe 30 hasar verir.',
     ransom:  'Patron: yüksek dayanıklılık. Çekirdeğe ulaşırsa 25 bütünlük götürür.',
+    echo:    'Yok edilince bir kez yarı canla yankısı olarak geri döner.',
+    bootkit: 'Zırhlı: her vuruştan sabit hasar düşer. Az sayıda güçlü vuruş, çok sayıda zayıf vuruştan iyidir.',
+    surge:   'Ara ara ani hız patlaması yapar. Yavaşlatıcılar ve geri itme etkilidir.',
+    ddos:    'Tek tek zayıf ama beşli sıkışık sürüler hâlinde gelir. Alan hasarı şart.',
+    replica: 'Hızla öldürülmezse arkasına kendi kopyasını bırakır.',
+    zeroday: 'Son patron: zırhlı; canı üçte bir azaldıkça kalkan kazanır ve yakındaki savunmaları bozar.',
   };
 
   const LEAK_TIP = {
@@ -48,6 +61,12 @@
     lbomb:   () => `Mantık bombası ölünce yakındaki savunmaları ısıtır: onu savunmalardan uzakta karşıla.`,
     ransom:  () => `Patron yaklaşırken Tam Tarama sakla ve en güçlü savunmalarını hız aşırt.`,
     c2:      () => `Komuta sunucusu bot basar: ${H404.data.DEF.sandbox.name} ile küçükleri yut, patrona odaklan.`,
+    echo:    () => `Yankılar iki kez ölür: ${H404.data.DEF.zap.name} zinciri ve ${H404.data.DEF.cool.name} ile ikinci dalgayı da karşıla.`,
+    bootkit: () => `Bootkit zırhlı: ${H404.data.DEF.rail.name} zırhı yok sayar; ağaçta "zırh delici" seçimlerini dene.`,
+    surge:   () => `Aşırı gerilim fırlar: ${H404.data.DEF.cool.name} ile soğut, ${H404.data.DEF.rollback.name} ile geri at.`,
+    ddos:    () => `DDoS sürüleri: ${H404.data.DEF.bomb.name}, ${H404.data.DEF.zap.name} ve ${H404.data.DEF.sandbox.name} sürüyü tek seferde siler.`,
+    replica: () => `Kopyalayıcıyı girişte öldür; ${H404.data.DEF.rollback.name} "kopya silici" seçimi kopyaları yok eder.`,
+    zeroday: () => `Sıfırıncı Gün evre değiştirirken savunmaları bozar: güçlü birimlerini yoldan biraz uzağa kur, Tam Taramayı sona sakla.`,
   };
 
   Object.assign(H404.data, { ENEMY, SPIN, ENEMY_INFO, LEAK_TIP });

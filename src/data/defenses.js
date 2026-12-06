@@ -18,12 +18,18 @@
     zap:     { key:'6', name:'Kısa Devre',          job:'Zincir',      color:'#a3d9c9', place:'free', unlock:'ssd3',
                desc:'Elektrik atlaması tehditten tehdide sıçrar.',                    base:{ count:1, dmg:16, range:170, rate:1.1, bounces:5 } },
     sandbox: { key:'7', name:'Kum Havuzu',          job:'Tuzak',       color:'#b9d66a', place:'channel', unlock:'net3',
-               desc:'Kanala kurulur. Üstünden geçen hafif tehditleri hapseder; dolunca işler ve boşalır.', base:{ count:1, cap:5, reload:4 } },
+               desc:'Kanala kurulur. Üstünden geçen hafif tehditleri hapseder; yalnızca canı tutma sınırının altında olanları alır. Dolunca işler ve boşalır.', base:{ count:1, cap:5, reload:4, hold:250 } },
     boost:   { key:'8', name:'Güncelleme Sunucusu', job:'Destek',      color:'#ff9a76', place:'free', unlock:'gpu3',
                desc:'Çevresindeki savunmaların atış hızını artırır.',                 base:{ count:1, range:125, buff:.3 } },
+    cool:     { key:'9', name:'Sıvı Soğutma',        job:'Soğutma',     color:'#7fd4ff', place:'free', unlock:'cpu3',
+               desc:'Çevresindeki tüm tehditleri soğutur: yavaşlatır ve sürekli az hasar verir.', base:{ count:1, range:115, slow:.3, dmg:4 } },
+    rail:     { key:'0', name:'Manyetik Ray',        job:'Delici',      color:'#e9e2ff', place:'free', unlock:'sound3',
+               desc:'Yavaş dolar; en dayanıklı tehdide hattaki herkesi delen, zırhı yok sayan bir atış yapar.', base:{ count:1, dmg:70, range:400, rate:3.4 } },
+    rollback: { key:'-', name:'Sistem Geri Yükleme', job:'Geri itme',   color:'#e59cff', place:'free', unlock:'bios3',
+               desc:'Çekirdeğe en yakın tehditleri geldikleri yola geri sarar.', base:{ count:1, range:170, rate:5.5, push:100, targets:3 } },
   };
 
-  // Yetenek ağacı: her dal 7 kademe; 2., 4. ve 6. kademeler iki seçenekli çataldır.
+  // Yetenek ağacı: her dal 9 kademe; 2., 4., 6. ve 8. kademeler iki seçenekli çataldır.
   // Sürüm kademeleri sayısal artış sağlar, çatallar davranış değiştirir.
   const TREE = {
     scan: { mul:1, nodes:[
@@ -127,11 +133,77 @@
       { ic:'shield2', name:'Tam koruma', eff:'+60 bütünlük · hız aşırtma bekleme süresi %20 kısalır' } ] },
   };
 
-  const TREE_KEYS = ['scan', 'hunt', 'wall', 'bomb', 'heur', 'zap', 'sandbox', 'boost', 'sys'];
-  const TIER_COST = [10, 25, 40, 60, 90, 140, 200];
-  const SYS_COST  = [30, 40, 55, 75, 100, 150, 210];
+  // MB-01 genişlemesiyle gelen üç yeni savunmanın dalları
+  Object.assign(TREE, {
+    cool: { mul:1.3, nodes:[
+      { ic:'freeze', name:'Sürüm 2', eff:'+%25 soğutma hasarı · +5 puan yavaşlatma' },
+      [ { ic:'wide',   name:'Geniş radyatör', eff:'+%40 soğutma alanı' },
+        { ic:'freeze', name:'Derin soğuk',    eff:'+15 puan yavaşlatma' } ],
+      { ic:'freeze', name:'Sürüm 3', eff:'+%25 hasar · +5 puan yavaşlatma · +1 yerleştirme hakkı' },
+      [ { ic:'mark', name:'Kırılgan buz',   eff:'Soğuyan tehditler her kaynaktan %20 fazla hasar alır' },
+        { ic:'stun', name:'Buz patlaması',  eff:'3 sn\'de bir alandaki tehditleri 0,5 sn dondurur' } ],
+      { ic:'dmgrng', name:'Sürüm 4', eff:'+%40 hasar · +%10 alan · +5 puan yavaşlatma' },
+      [ { ic:'wideband', name:'Çift pompa',  eff:'+%30 soğutma alanı' },
+        { ic:'fire',     name:'Kriyojenik',  eff:'2× soğutma hasarı' } ],
+      { ic:'dmgbig', name:'Sürüm 5', eff:'+%50 hasar · +1 yerleştirme hakkı' } ] },
+    rail: { mul:1.4, nodes:[
+      { ic:'dmg', name:'Sürüm 2', eff:'+%25 hasar' },
+      [ { ic:'heavy', name:'Aşırı yük', eff:'+%60 hasar, %25 daha yavaş dolum' },
+        { ic:'twin',  name:'Çift ray',  eff:'Her atışın ardından %50 güçte ikinci atış' } ],
+      { ic:'dmg', name:'Sürüm 3', eff:'+%25 hasar · +1 yerleştirme hakkı' },
+      [ { ic:'sigbreak', name:'Kalkan kırıcı',    eff:'Kalkanlara 3× hasar' },
+        { ic:'rapid',    name:'Hızlı kondansatör', eff:'%30 daha hızlı dolum' } ],
+      { ic:'dmgrng', name:'Sürüm 4', eff:'+%40 hasar · +%10 menzil' },
+      [ { ic:'stun', name:'Sersemletici',  eff:'Vurulan tehditler 0,5 sn durur' },
+        { ic:'prey', name:'Patron avcısı', eff:'Patronlara 2× hasar' } ],
+      { ic:'dmgbig', name:'Sürüm 5', eff:'+%50 hasar · +1 yerleştirme hakkı' } ] },
+    rollback: { mul:1.4, nodes:[
+      { ic:'buff', name:'Sürüm 2', eff:'+%25 geri itme mesafesi' },
+      [ { ic:'multi', name:'Çoklu geri alma', eff:'+2 hedef' },
+        { ic:'heavy', name:'Derin geri alma', eff:'2× itme mesafesi, 1 hedef eksik' } ],
+      { ic:'buff3', name:'Sürüm 3', eff:'+%25 itme · +1 yerleştirme hakkı' },
+      [ { ic:'freeze', name:'Donmuş an',      eff:'Geri itilenler 1 sn durur' },
+        { ic:'rapid',  name:'Hızlı geri alma', eff:'%35 daha sık geri sarar' } ],
+      { ic:'buff4', name:'Sürüm 4', eff:'+%30 itme · +%10 menzil' },
+      [ { ic:'prey', name:'Patron geri alma', eff:'Patronları da tam mesafe iter' },
+        { ic:'fire', name:'Bozuk geri alma',  eff:'Geri itilenler canlarının %8\'i kadar hasar alır' } ],
+      { ic:'buff5', name:'Sürüm 5', eff:'+%40 itme · +1 yerleştirme hakkı' } ] },
+  });
+
+  // MB-02 ile tüm dallara iki kademe daha: Seçim IV ve Sürüm 6
+  const LATE = {
+    scan:    [[{ ic:'pierce',   name:'Zırh delici',     eff:'Atışlar zırhı yok sayar' },
+               { ic:'rapid',    name:'Hızlı hedefleme', eff:'%35 daha hızlı atış' }], { ic:'dmgbig', name:'Sürüm 6', eff:'+%60 hasar' }],
+    hunt:    [[{ ic:'swarm',    name:'Ajan filosu',     eff:'+2 ajan' },
+               { ic:'stun',     name:'Şok ajanı',       eff:'Ajan vuruşları tehdidi 0,3 sn durdurur' }], { ic:'dmgbig', name:'Sürüm 6', eff:'+%60 hasar' }],
+    wall:    [[{ ic:'thick',    name:'Yansıtıcı kaplama', eff:'Duvar 2× daha yavaş aşınır' },
+               { ic:'fire',     name:'Plazma',          eff:'+%80 yakma hasarı' }], { ic:'wall_s5', name:'Sürüm 6', eff:'+%60 yakma ve dayanıklılık' }],
+    bomb:    [[{ ic:'cluster',  name:'İkiz paket',      eff:'Her atışta ikinci bir paket (%60 güç) fırlatır' },
+               { ic:'stun',     name:'EMP paketi',      eff:'Patlama tehditleri 0,6 sn sersemletir' }], { ic:'dmgbig', name:'Sürüm 6', eff:'+%60 hasar' }],
+    heur:    [[{ ic:'sigbreak', name:'Zırh analizi',    eff:'Işın zırhı yok sayar, +%30 hasar' },
+               { ic:'rapid',    name:'Hızlı tarama',    eff:'%50 daha hızlı atış' }], { ic:'dmgbig', name:'Sürüm 6', eff:'+%60 hasar' }],
+    zap:     [[{ ic:'longchain',name:'Topraklama',      eff:'Zincir zırhı yok sayar' },
+               { ic:'high_volt',name:'Kondansatör',     eff:'+%70 hasar' }], { ic:'dmgbig', name:'Sürüm 6', eff:'+%60 hasar' }],
+    sandbox: [[{ ic:'mega_pool',name:'Dev havuz',       eff:'+6 kapasite' },
+               { ic:'instant_proc', name:'Turbo işlem', eff:'İşleme süresi yarıya iner' }], { ic:'cap5', name:'Sürüm 6', eff:'+5 kapasite' }],
+    boost:   [[{ ic:'strong_sig', name:'Çift kanal',    eff:'+%25 destek' },
+               { ic:'dmgpatch', name:'Zırh yaması',     eff:'Desteklenen savunmalar zırhı yok sayar' }], { ic:'buff5', name:'Sürüm 6', eff:'+%20 destek · +%15 alan' }],
+    sys:     [[{ ic:'battery',  name:'Yedek şarj III',  eff:'+1 Tam Tarama şarjı' },
+               { ic:'turbo',    name:'Uzun aşırtma',    eff:'Hız aşırtma 4 yerine 6 sn sürer' }], { ic:'full_guard', name:'Çekirdek zırhı III', eff:'+80 bütünlük' }],
+    cool:    [[{ ic:'shield',   name:'Mutlak sıfır',    eff:'Kalkanlı tehditleri de yavaşlatır' },
+               { ic:'meltdown', name:'Termal şok',      eff:'Soğuyan tehditlerin zırhı yarıya iner' }], { ic:'dmgbig', name:'Sürüm 6', eff:'+%60 hasar · +5 puan yavaşlatma' }],
+    rail:    [[{ ic:'ray',      name:'Geniş ray',       eff:'Atış hattı 2× kalın' },
+               { ic:'rapid',    name:'Süper iletken',   eff:'%35 daha hızlı dolum' }], { ic:'dmgbig', name:'Sürüm 6', eff:'+%60 hasar' }],
+    rollback:[[{ ic:'wide_cov', name:'Geniş zaman alanı', eff:'+%35 menzil' },
+               { ic:'repair',   name:'Kopya silici',    eff:'Geri itilen yankı ve kopyalar anında silinir' }], { ic:'buff5', name:'Sürüm 6', eff:'+%50 itme' }],
+  };
+  for (const k in LATE) TREE[k].nodes.push(...LATE[k]);
+
+  const TREE_KEYS = ['scan', 'hunt', 'wall', 'bomb', 'heur', 'zap', 'sandbox', 'boost', 'cool', 'rail', 'rollback', 'sys'];
+  const TIER_COST = [10, 25, 40, 60, 90, 140, 200, 280, 380];
+  const SYS_COST  = [30, 40, 55, 75, 100, 150, 210, 290, 400];
   // Ağaç bölümlerle büyür: bu kademeler ilgili bölüm temizlenince açılır
-  const TIER_GATE = [null, null, null, 'usb3', 'ssd3', 'net3', 'gpu3'];
+  const TIER_GATE = [null, null, null, 'usb3', 'ssd3', 'net3', 'gpu3', 'sound3', 'psu3'];
   // Hız aşırtma: süre, aşırı ısınma, bekleme (sn)
   const OC = { dur:4, heat:3, cool:10 };
 

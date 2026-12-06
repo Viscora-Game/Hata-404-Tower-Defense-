@@ -232,6 +232,62 @@
         lens(g, 0, 1.5, 1.8, col);
         break;
       }
+      case 'cool': {
+        // Radyatör: kanatçıklı plaka, ortada dönen fan, mavi soğutucu halkası
+        plate(g, 4, 15, TAU / 8, col); screws(g, 4, 12.2, TAU / 8);
+        g.fillStyle = '#0a1418'; g.beginPath(); g.roundRect(-10.5, -10.5, 21, 21, 3); g.fill();
+        g.fillStyle = '#2c3b42';
+        for (let i = -4; i <= 4; i++) g.fillRect(i * 2.3 - .6, -10, 1.2, 20);
+        g.save(); g.globalCompositeOperation = 'lighter';
+        glow(g, 0, 0, 13, col, .35 + .25 * Math.sin(t * 3) + (st.oc ? .5 : 0)); g.restore();
+        g.strokeStyle = rgba(col, .9); g.lineWidth = 1.6; circ(g, 0, 0, 8.2); g.stroke();
+        g.fillStyle = metal(g, -6, -6, 6, 6, '#4f6a75', '#121c21'); circ(g, 0, 0, 7); g.fill();
+        g.save(); g.rotate(t * (st.oc ? 14 : 5));
+        g.fillStyle = '#b9e8ff';
+        for (let i = 0; i < 5; i++) { g.rotate(TAU / 5); g.beginPath(); g.ellipse(3.4, 0, 3.1, 1.3, .5, 0, TAU); g.fill(); }
+        g.restore();
+        g.fillStyle = '#1b2a31'; circ(g, 0, 0, 1.8); g.fill();
+        g.fillStyle = col; circ(g, 0, 0, .9); g.fill();
+        break;
+      }
+      case 'rail': {
+        // Çift paralel ray, arka tarafta şarj kondansatörü
+        plate(g, 6, 15, 0, '#b9b1d6'); screws(g, 3, 12.3, Math.PI / 6);
+        g.fillStyle = '#0b0d12'; circ(g, 0, 0, 9.6); g.fill();
+        g.rotate(ang);
+        const rc = kick * 3.6, charge = st.icon ? .8 : 1 - kick;
+        for (const sy of [-3.4, 3.4]) {
+          g.fillStyle = metal(g, 0, sy - 1.6, 0, sy + 1.6, '#c9c4dc', '#3a3850'); g.fillRect(-3 - rc, sy - 1.6, 22, 3.2);
+          g.strokeStyle = '#08090c'; g.lineWidth = .7; g.strokeRect(-3 - rc, sy - 1.6, 22, 3.2);
+        }
+        g.save(); g.globalCompositeOperation = 'lighter';
+        const lg = g.createLinearGradient(-2, 0, 19, 0); lg.addColorStop(0, rgba(col, 0)); lg.addColorStop(1, rgba(col, .9 * charge));
+        g.fillStyle = lg; g.fillRect(-2 - rc, -1.4, 21, 2.8);
+        if (kick > .4) glow(g, 21 - rc, 0, 10 * kick, '#ffffff', 1.4);
+        g.restore();
+        g.fillStyle = metal(g, -9, -6, -2, 6, '#5d5a74', '#16151f'); g.beginPath(); g.roundRect(-10, -6.5, 9, 13, 2.5); g.fill();
+        g.strokeStyle = '#060608'; g.lineWidth = .8; g.stroke();
+        for (let i = 0; i < 3; i++) { g.fillStyle = i < Math.round(charge * 3) ? col : '#2a2838'; g.fillRect(-8.6, -4.6 + i * 3.4, 6, 2.2); }
+        break;
+      }
+      case 'rollback': {
+        // Saat kadranı ve geri yönde dönen ibre
+        plate(g, 8, 14.5, TAU / 16, col); screws(g, 4, 11.6, TAU / 8);
+        g.fillStyle = '#0f0a13'; circ(g, 0, 0, 9.8); g.fill();
+        g.strokeStyle = rgba(col, .85); g.lineWidth = 1.4; circ(g, 0, 0, 9.8); g.stroke();
+        g.fillStyle = rgba(col, .8);
+        for (let i = 0; i < 12; i++) { const a = i * TAU / 12; g.fillRect(Math.cos(a) * 8 - .5, Math.sin(a) * 8 - .5, 1, 1); }
+        const back = -(t * (st.oc ? 6 : 1.6)) - kick * 2;
+        g.save(); g.globalCompositeOperation = 'lighter';
+        g.strokeStyle = rgba(col, .55 + .4 * kick); g.lineWidth = 2;
+        g.beginPath(); g.arc(0, 0, 6, back, back + 2.2); g.stroke();
+        g.fillStyle = rgba(col, .8); const ax = Math.cos(back) * 6, ay = Math.sin(back) * 6;
+        g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + Math.cos(back + 2) * 3, ay + Math.sin(back + 2) * 3); g.lineTo(ax + Math.cos(back - .9) * 3, ay + Math.sin(back - .9) * 3); g.closePath(); g.fill();
+        g.restore();
+        g.strokeStyle = '#f4e9ff'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(back * .5) * 5.5, Math.sin(back * .5) * 5.5); g.stroke();
+        g.fillStyle = col; circ(g, 0, 0, 1.4); g.fill();
+        break;
+      }
       case 'wall': {
         g.rotate(st.icon ? -0.55 : 0);
         drawBarrier(g, 24, t, st.oc, false);
@@ -259,149 +315,9 @@
     g.restore();
   }
 
-  // ------------------ Yetenek ağacı düğüm simgeleri (24×24 kutu) ------------------
-  function drawIcon(g, name, x, y, size, col) {
-    g.save();
-    g.translate(x, y);
-    g.scale(size / 24, size / 24);
-    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2; g.lineCap = 'round'; g.lineJoin = 'round';
-    const L = (...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
-    const C = (cx, cy, r, fill) => { circ(g, cx, cy, r); fill ? g.fill() : g.stroke(); };
-    const dart = (dx, dy, s) => {
-      g.beginPath(); g.moveTo(dx + s, dy); g.lineTo(dx - s * .75, dy - s * .8); g.lineTo(dx - s * .3, dy); g.lineTo(dx - s * .75, dy + s * .8); g.closePath(); g.fill();
-    };
-    const shield = () => {
-      g.beginPath(); g.moveTo(0, -11); g.lineTo(9, -7.5); g.lineTo(8.4, 2);
-      g.quadraticCurveTo(6, 8.5, 0, 11); g.quadraticCurveTo(-6, 8.5, -8.4, 2); g.lineTo(-9, -7.5); g.closePath(); g.stroke();
-    };
-    const arrowArc = (r, a0, a1) => {
-      g.beginPath(); g.arc(0, 0, r, a0, a1); g.stroke();
-      const ex = Math.cos(a1) * r, ey = Math.sin(a1) * r, ta = a1 + Math.PI / 2;
-      g.beginPath();
-      g.moveTo(ex + Math.cos(ta) * 3.2, ey + Math.sin(ta) * 3.2);
-      g.lineTo(ex + Math.cos(ta - 2.2) * 3.6, ey + Math.sin(ta - 2.2) * 3.6);
-      g.lineTo(ex + Math.cos(ta + 2.2) * 3.6, ey + Math.sin(ta + 2.2) * 3.6);
-      g.closePath(); g.fill();
-    };
-
-    switch (name) {
-      case 'dmg': {
-        g.beginPath();
-        for (let i = 0; i < 16; i++) { const r = i % 2 ? 4.3 : 10.5, a = i * Math.PI / 8 - Math.PI / 2; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-        g.closePath(); g.fill(); break;
-      }
-      case 'dmgrng': {
-        g.beginPath();
-        for (let i = 0; i < 16; i++) { const r = i % 2 ? 2.8 : 6.5, a = i * Math.PI / 8 - Math.PI / 2; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-        g.closePath(); g.fill();
-        g.lineWidth = 2;
-        for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(0, 0, 10.5, i * Math.PI / 2 + .25, i * Math.PI / 2 + Math.PI / 2 - .25); g.stroke(); }
-        break;
-      }
-      case 'dmgbig': {
-        g.beginPath();
-        for (let i = 0; i < 16; i++) { const r = i % 2 ? 4.8 : 11.5, a = i * Math.PI / 8 - Math.PI / 2; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-        g.closePath(); g.lineWidth = 2; g.stroke();
-        g.beginPath();
-        for (let i = 0; i < 12; i++) { const r = i % 2 ? 2.4 : 5.6, a = i * Math.PI / 6 - Math.PI / 2; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-        g.closePath(); g.fill(); break;
-      }
-      case 'wallup':
-        g.lineWidth = 1.8; g.strokeRect(-10, 1, 20, 9);
-        L(-10, 5.5, 10, 5.5); L(0, 1, 0, 5.5); L(-5, 5.5, -5, 10); L(5, 5.5, 5, 10);
-        g.beginPath(); g.moveTo(0, -2); g.bezierCurveTo(-6, -4, -4, -9, -1, -12);
-        g.bezierCurveTo(0, -8, 5, -8, 4, -4); g.bezierCurveTo(4, -2, 2, -2, 0, -2); g.fill(); break;
-      case 'cap':     g.lineWidth = 2.2; L(-10, -1, -10, 10, 10, 10, 10, -1); L(0, -12, 0, 4); L(-5, -1, 0, 4, 5, -1); break;
-      case 'capfast': g.lineWidth = 2.2; L(-10, -1, -10, 10, 10, 10, 10, -1); L(-4, -12, -4, 4); L(4, -12, 4, 4); L(-8, 0, -4, 4, 0, 0); L(0, 0, 4, 4, 8, 0); break;
-      case 'buff':    g.lineWidth = 2.2; C(0, 0, 10.5); L(0, 6, 0, -6); L(-5, -1, 0, -6, 5, -1); break;
-      case 'pierce':  C(-2, 0, 3.6); C(5.5, 0, 3.6); g.lineWidth = 2.4; L(-11, 0, 9, 0); L(5.5, -4, 10.5, 0, 5.5, 4); break;
-      case 'twin':    g.lineWidth = 2.8; L(-6, -4.5, 8, -4.5); L(-6, 4.5, 8, 4.5); C(10, -4.5, 1.7, 1); C(10, 4.5, 1.7, 1); g.lineWidth = 2; g.strokeRect(-11, -8, 6, 16); break;
-      case 'mark':    C(0, 0, 7.5); L(0, -11.5, 0, -4.5); L(0, 4.5, 0, 11.5); L(-11.5, 0, -4.5, 0); L(4.5, 0, 11.5, 0); C(0, 0, 1.9, 1); break;
-      case 'snipe':   C(4, 0, 6.5); L(4, -3, 4, 3); L(1, 0, 7, 0); L(-11.5, 0, -2.5, 0); L(-11.5, -3.5, -11.5, 3.5); break;
-      case 'swarm':   dart(-5, -6, 3.4); dart(6, -6, 3.4); dart(.5, 0, 3.4); dart(-5, 6, 3.4); dart(6, 6, 3.4); break;
-      case 'heavy':   dart(1, 0, 10); break;
-      case 'prey':    poly(g, 6, 10, 0); g.stroke(); g.lineWidth = 2.2; L(-4, 5, 1, -6); L(0, 6.5, 5, -4.5); L(-7.5, 2, -3, -7); break;
-      case 'patrol':  g.lineWidth = 2.2; arrowArc(8.5, -.4, Math.PI * 1.55); C(0, 0, 2.4, 1); break;
-      case 'thick':   g.strokeRect(-10.5, -7.5, 21, 15); L(-10.5, 0, 10.5, 0); L(-3, -7.5, -3, 0); L(5, -7.5, 5, 0); L(1, 0, 1, 7.5); L(-7, 0, -7, 7.5); break;
-      case 'fire':
-        g.beginPath(); g.moveTo(0, -11.5); g.bezierCurveTo(7, -4, 10, 2, 6.5, 7.5); g.bezierCurveTo(4, 11.5, -4, 11.5, -6.5, 7.5);
-        g.bezierCurveTo(-9.5, 2.5, -5.5, -2, -3, -5.5); g.bezierCurveTo(-2.5, -1.5, -.5, 0, 1, -2); g.bezierCurveTo(2, -5, 1, -8.5, 0, -11.5); g.fill();
-        g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.moveTo(.5, 1); g.bezierCurveTo(4, 4, 4, 9, 0, 9.5); g.bezierCurveTo(-3.5, 9.5, -4, 5, -1.5, 3); g.fill(); break;
-      case 'repair':  g.lineWidth = 2.2; arrowArc(8.5, -.2, Math.PI * 1.6); g.lineWidth = 2.6; L(-3.5, 0, 3.5, 0); L(0, -3.5, 0, 3.5); break;
-      case 'freeze':
-        for (let i = 0; i < 3; i++) {
-          const a = i * Math.PI / 3 + Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
-          L(-c * 10.5, -s * 10.5, c * 10.5, s * 10.5);
-          for (const sg of [-1, 1]) {
-            const bx = sg * c * 7, by = sg * s * 7;
-            L(bx + (-s) * 3 + sg * c * 2.5, by + c * 3 + sg * s * 2.5, bx, by, bx - (-s) * 3 + sg * c * 2.5, by - c * 3 + sg * s * 2.5);
-          }
-        }
-        break;
-      case 'wide':    C(0, 0, 3, 1); C(0, 0, 6.8); g.setLineDash([2.5, 3]); C(0, 0, 10.6); g.setLineDash([]); break;
-      case 'cluster': g.lineWidth = 1.4; L(0, 0, -8, -6.5); L(0, 0, 8, -6.5); L(0, 0, 0, 9.5); C(0, 0, 4.6, 1); C(-8, -6.5, 2.6, 1); C(8, -6.5, 2.6, 1); C(0, 9.5, 2.6, 1); break;
-      case 'linger':
-        g.globalAlpha = .35; g.beginPath(); g.ellipse(0, 6.5, 10.5, 4.2, 0, 0, TAU); g.fill();
-        g.globalAlpha = 1; g.beginPath(); g.ellipse(0, 6.5, 10.5, 4.2, 0, 0, TAU); g.stroke();
-        for (const wx of [-5, 0, 5]) { g.beginPath(); g.moveTo(wx, 3); g.bezierCurveTo(wx - 3, 0, wx + 3, -3, wx, -6); g.bezierCurveTo(wx - 2, -8, wx + 1, -10, wx, -11); g.stroke(); }
-        break;
-      case 'rapid':    g.lineWidth = 2.6; L(-10, -7, -3.5, 0, -10, 7); L(-2, -7, 4.5, 0, -2, 7); g.globalAlpha = .5; L(6, -7, 11.5, 0, 6, 7); break;
-      case 'wideeye':
-        g.beginPath(); g.moveTo(-8, 0); g.quadraticCurveTo(0, -7.5, 8, 0); g.quadraticCurveTo(0, 7.5, -8, 0); g.stroke(); C(0, 0, 2.5, 1);
-        L(-11.5, -6, -11.5, -11.5, -6, -11.5); L(6, -11.5, 11.5, -11.5, 11.5, -6); L(11.5, 6, 11.5, 11.5, 6, 11.5); L(-6, 11.5, -11.5, 11.5, -11.5, 6); break;
-      case 'sigbreak': shield(); g.lineWidth = 2.2; L(-1, -11, 2, -4, -2, 0, 2.5, 5, 0, 11); break;
-      case 'ray':      C(-8.5, 0, 3, 1); g.lineWidth = 2.6; L(-5, 0, 11.5, 0); g.lineWidth = 1.8; C(1, 0, 3.2); C(7.5, 0, 3.2); break;
-      case 'multi':    C(-8, 0, 3, 1); g.lineWidth = 1.8; L(-8, 0, 7, -8); L(-8, 0, 8.5, 0); L(-8, 0, 7, 8); C(8, -8.5, 2.6); C(9.5, 0, 2.6); C(8, 8.5, 2.6); break;
-      case 'longchain':for (let i = -1; i <= 1; i++) { g.beginPath(); g.ellipse(i * 7, 0, 4.8, 2.9, 0, 0, TAU); g.stroke(); } break;
-      case 'surge':    g.beginPath(); g.moveTo(2.5, -11.5); g.lineTo(-7.5, 1.5); g.lineTo(-1, 1.5); g.lineTo(-3, 11.5); g.lineTo(7.5, -2); g.lineTo(1, -2); g.closePath(); g.fill(); break;
-      case 'stun':     C(0, 0, 9.5); g.lineWidth = 3; L(-3, -4.5, -3, 4.5); L(3, -4.5, 3, 4.5); break;
-      case 'stack':    g.fillRect(-10, 3, 5, 7); g.fillRect(-2.5, -2, 5, 12); g.fillRect(5, -8, 5, 18); g.lineWidth = 1.8; L(-10, -4, -3, -9); L(-6.5, -9.5, -3, -9, -3.5, -5.5); break;
-      case 'shield':   shield(); g.lineWidth = 2.4; L(-4, 0, 4, 0); L(0, -4, 0, 4); break;
-      case 'shield2':  shield(); g.lineWidth = 2.2; L(-4, -1, 0, -4.5, 4, -1); L(-4, 4, 0, .5, 4, 4); break;
-      case 'battery':  g.strokeRect(-11, -6, 19, 12); g.fillRect(8, -2.6, 3, 5.2); g.fillRect(-8.5, -3.5, 4, 7); g.fillRect(-3.5, -3.5, 4, 7); g.globalAlpha = .3; g.fillRect(1.5, -3.5, 4, 7); break;
-      case 'coins':    poly(g, 6, 9.5, Math.PI / 6); g.stroke(); g.lineWidth = 2.4; L(-3.5, 0, 3.5, 0); L(0, -3.5, 0, 3.5); g.lineWidth = 1.6; L(9, -11, 9, -6); L(6.5, -8.5, 11.5, -8.5); break;
-      case 'fan':
-        C(0, 0, 10.5);
-        for (let i = 0; i < 3; i++) { g.save(); g.rotate(i * TAU / 3); g.beginPath(); g.moveTo(0, -1.5); g.quadraticCurveTo(5, -8.5, 1, -8.5); g.quadraticCurveTo(-2.5, -6, 0, -1.5); g.fill(); g.restore(); }
-        C(0, 0, 2.2, 1); break;
-      case 'sink':     g.fillRect(-11, 5, 22, 4); for (let fx = -9; fx <= 9; fx += 4.5) L(fx, 5, fx, -9); break;
-      case 'deep':     C(-2, -2, 7); g.lineWidth = 3; L(3.5, 3.5, 10, 10); g.lineWidth = 2; g.strokeRect(-5, -5, 6, 6); break;
-      case 'sticky':
-        g.beginPath(); g.moveTo(0, -11); g.bezierCurveTo(7, -2, 8, 3, 8, 5); g.arc(0, 5, 8, 0, Math.PI); g.bezierCurveTo(-8, 3, -7, -2, 0, -11); g.fill();
-        g.fillStyle = 'rgba(0,0,0,.4)'; circ(g, -3, 4, 2.2); g.fill(); break;
-      case 'burst':    for (let i = 0; i < 8; i++) { const a = i * TAU / 8; L(Math.cos(a) * 5.5, Math.sin(a) * 5.5, Math.cos(a) * 11, Math.sin(a) * 11); } C(0, 0, 3.6, 1); break;
-      case 'wideband':
-        L(0, -4, 0, 11); L(-4, 11, 4, 11); C(0, -5, 2, 1);
-        g.beginPath(); g.arc(0, -5, 6, -2.4, -.74); g.stroke();
-        g.beginPath(); g.arc(0, -5, 10.5, -2.5, -.64); g.stroke();
-        g.beginPath(); g.arc(0, -5, 6, .74, 2.4); g.stroke(); break;
-      case 'focus':
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          L(dx * 11, dy * 11, dx * 4.5, dy * 4.5);
-          L(dx * 4.5 + dy * 3 + dx * 3, dy * 4.5 + dx * 3 + dy * 3, dx * 4.5, dy * 4.5, dx * 4.5 - dy * 3 + dx * 3, dy * 4.5 - dx * 3 + dy * 3);
-        }
-        C(0, 0, 1.8, 1); break;
-      case 'dmgpatch':
-        g.save(); g.rotate(-Math.PI / 4); g.beginPath(); g.roundRect(-11, -4.5, 22, 9, 4.5); g.stroke(); g.fillRect(-3.5, -3.5, 7, 7); g.restore();
-        g.fillStyle = 'rgba(0,0,0,.55)'; circ(g, 0, 0, 1); g.fill(); break;
-      case 'turbo':
-        g.beginPath(); g.arc(0, 4, 10, Math.PI, TAU); g.stroke();
-        g.lineWidth = 1.6;
-        for (let i = 0; i < 5; i++) { const a = Math.PI + i * Math.PI / 4; L(Math.cos(a) * 10, 4 + Math.sin(a) * 10, Math.cos(a) * 7.5, 4 + Math.sin(a) * 7.5); }
-        g.lineWidth = 2.6; L(0, 4, 7, -3); C(0, 4, 2.2, 1); break;
-    }
-    g.restore();
-  }
-
   function iconCanvas(type, size = 36) {
     const [c, g] = mkCanvas(size);
     drawUnit(g, type, size / 2, size / 2 - .5, size * .4, { icon:true, s: type === 'sys' ? {} : sv.dstats(type) });
-    return c;
-  }
-
-  function nodeIcon(ic, size, col) {
-    const [c, g] = mkCanvas(size);
-    drawIcon(g, ic, size / 2, size / 2, size * .8, col);
     return c;
   }
 
@@ -510,12 +426,69 @@
         g.fillStyle = metal(g, 0, -1, 0, 7, '#f5d88c', '#a77a26'); g.beginPath(); g.roundRect(-5.2, -.5, 10.4, 8, 1.5); g.fill();
         g.fillStyle = '#3a2608'; circ(g, 0, 2.6, 1.2); g.fill(); g.fillRect(-.5, 2.6, 1, 2.8);
         break;
+      case 'echo': {
+        // Hoparlör zarı ve çevresine yayılan ses halkaları
+        g.strokeStyle = rgba(col, .55); g.lineWidth = 1;
+        for (const rr of [r + 1.6, r + 3.4]) { g.beginPath(); g.arc(0, 0, rr, -.8, .8); g.stroke(); g.beginPath(); g.arc(0, 0, rr, Math.PI - .8, Math.PI + .8); g.stroke(); }
+        g.fillStyle = bodyGrad(g, r, col); circ(g, 0, 0, r * .95); g.fill(); g.strokeStyle = dark; g.lineWidth = .8; g.stroke();
+        g.fillStyle = shade(col, -.55); circ(g, 0, 0, r * .62); g.fill();
+        g.fillStyle = shade(col, .25); circ(g, 0, 0, r * .3); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(-r * .35, -r * .42, r * .25, r * .13, -.6, 0, TAU); g.fill();
+        break;
+      }
+      case 'bootkit': {
+        // Perçinli zırh plakası: kalkan biçimli gövde
+        g.fillStyle = metal(g, -r, -r, r, r, '#c7d0db', '#3d4654');
+        g.beginPath(); g.moveTo(r + 2, 0); g.lineTo(r * .3, -r); g.lineTo(-r, -r * .8); g.lineTo(-r * .7, 0); g.lineTo(-r, r * .8); g.lineTo(r * .3, r); g.closePath(); g.fill();
+        g.strokeStyle = '#1b2029'; g.lineWidth = 1; g.stroke();
+        g.strokeStyle = 'rgba(20,25,32,.6)'; g.lineWidth = .8; g.beginPath(); g.moveTo(r * .3, -r * .9); g.lineTo(r * .3, r * .9); g.stroke();
+        g.fillStyle = '#dfe5ec'; for (const [px, py] of [[-.6, -.55], [-.6, .55], [.05, -.55], [.05, .55]]) { circ(g, px * r, py * r, .9); g.fill(); }
+        g.fillStyle = '#ff6d54'; g.fillRect(r * .5, -r * .18, r * .6, r * .36);
+        break;
+      }
+      case 'surge': {
+        // Altıgen gövdede şimşek
+        g.fillStyle = bodyGrad(g, r * 1.1, col); poly(g, 6, r, TAU / 12); g.fill(); g.strokeStyle = shade(col, -.6); g.lineWidth = .9; g.stroke();
+        g.fillStyle = '#2b2205';
+        g.beginPath(); g.moveTo(r * .2, -r * .8); g.lineTo(-r * .45, r * .12); g.lineTo(-r * .02, r * .12); g.lineTo(-r * .2, r * .8); g.lineTo(r * .48, -r * .15); g.lineTo(r * .05, -r * .15); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(-r * .35, -r * .45, r * .25, r * .12, -.6, 0, TAU); g.fill();
+        break;
+      }
+      case 'ddos': {
+        // Küçük veri paketi
+        g.fillStyle = bodyGrad(g, r * 1.2, col); g.beginPath(); g.roundRect(-r, -r, 2 * r, 2 * r, 1); g.fill();
+        g.strokeStyle = shade(col, -.6); g.lineWidth = .6; g.stroke();
+        g.fillStyle = shade(col, -.55); g.fillRect(-r * .55, -r * .2, r * 1.1, r * .4);
+        break;
+      }
+      case 'replica': {
+        // Bölünen hücre: iki iç içe çekirdek
+        g.fillStyle = bodyGrad(g, r, col, -r * .25, 0); g.beginPath(); g.ellipse(-r * .2, 0, r * .95, r * .8, 0, 0, TAU); g.fill();
+        g.strokeStyle = dark; g.lineWidth = .8; g.stroke();
+        g.fillStyle = bodyGrad(g, r * .7, shade(col, .15), r * .45, 0); circ(g, r * .5, 0, r * .62); g.fill(); g.stroke();
+        g.fillStyle = shade(col, -.6); circ(g, -r * .45, 0, r * .28); g.fill(); circ(g, r * .5, 0, r * .22); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = .7; g.beginPath(); g.moveTo(-r * .1, -r * .55); g.lineTo(r * .05, r * .55); g.stroke();
+        break;
+      }
+      case 'zeroday': {
+        // Son patron: dönen, cam kaplı siyah-beyaz elmas ve "0" çekirdek
+        g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.moveTo(2, -r + 3); g.lineTo(r + 2, 3); g.lineTo(2, r + 3); g.lineTo(-r + 2, 3); g.closePath(); g.fill();
+        g.fillStyle = metal(g, -r, -r, r, r, '#ffffff', '#5a6268');
+        g.beginPath(); g.moveTo(0, -r); g.lineTo(r, 0); g.lineTo(0, r); g.lineTo(-r, 0); g.closePath(); g.fill();
+        g.strokeStyle = '#0c0f11'; g.lineWidth = 1.4; g.stroke();
+        g.fillStyle = '#0c0f11'; g.beginPath(); g.moveTo(0, -r * .7); g.lineTo(r * .7, 0); g.lineTo(0, r * .7); g.lineTo(-r * .7, 0); g.closePath(); g.fill();
+        g.strokeStyle = '#7fe0ff'; g.lineWidth = 1; g.stroke();
+        for (let i = 0; i < 4; i++) { const a = i * TAU / 4; g.fillStyle = i % 2 ? '#ff4f6d' : '#7fe0ff'; circ(g, Math.cos(a) * r * .86, Math.sin(a) * r * .86, 1.6); g.fill(); }
+        g.fillStyle = '#e8ecef'; g.font = `800 ${r * .95}px monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('0', 0, r * .05);
+        g.fillStyle = 'rgba(255,79,109,.8)'; g.fillRect(-r * .55, -r * .16, r * .22, 1.3); g.fillRect(r * .3, r * .22, r * .28, 1.3);
+        break;
+      }
     }
   }
 
   function buildSprites() {
     for (const [type, d] of Object.entries(ENEMY)) {
-      const pad = type === 'worm' ? 14 : type === 'lbomb' ? 9 : type === 'c2' ? 9 : 6;
+      const pad = type === 'worm' ? 14 : type === 'lbomb' ? 9 : type === 'c2' ? 9 : type === 'echo' ? 8 : 6;
       const size = Math.ceil((d.r + pad) * 2), k = 3;
       for (const flash of [false, true]) {
         const c = document.createElement('canvas');
@@ -1013,7 +986,7 @@
   }
 
   Object.assign(H404.gfx, {
-    drawDrone, drawBarrier, drawUnit, drawIcon, iconCanvas, nodeIcon,
+    drawDrone, drawBarrier, drawUnit, iconCanvas,
     SPR, buildSprites, drawHW,
   });
 })(window.H404);

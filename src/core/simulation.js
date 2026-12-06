@@ -174,7 +174,7 @@
   function overclock(d) {
     const G = state.G;
     if (d.cool > 0) { Snd.play('deny'); d.pop = .15; return; }
-    d.ocT = OC.dur;
+    d.ocT = state.G.sys.ocDur;
     d.cool = G.sys.ocCool;
     d.pop = .3;
     fxRing(d.x, d.y, 34, '#f0a04b');
@@ -202,7 +202,7 @@
       sh:(d.shield || 0) * hpScale, shMax:(d.shield || 0) * hpScale,
       from, to, e:edge, t, f:(Math.random() * 2 - 1) * .75,
       spd:.9 + Math.random() * .2, rot:Math.random() * TAU,
-      slow:1, revealed:false, flash:0, mark:0, stun:0,
+      slow:1, revealed:false, flash:0, mark:0, stun:0, stunImm:0, chill:0, brit:0, thaw:0, dashT:0, gen:0,
       x:0, y:0, rx:0, ry:0, dir:0, dc:0, sa:0,
     };
     placeEnemy(e);
@@ -213,9 +213,14 @@
   }
 
   function spawnEnemy(type, entry, hpScale) {
-    const G = state.G, nx = mp.chooseNext(entry);
-    makeEnemy(type, entry, nx.n, nx.e, 0, hpScale);
+    const G = state.G, nx = mp.chooseNext(entry), n = ENEMY[type].swarm || 1;
+    for (let i = 0; i < n; i++) makeEnemy(type, entry, nx.n, nx.e, i * 5, hpScale);
     if (!G.seen[type]) {
+      if (type === 'echo')    H404.ui.toast('Yankı: yok edilince bir kez yarı canla geri döner.');
+      if (type === 'bootkit') H404.ui.toast('Bootkit: zırhlı. Zayıf vuruşlar az işler; Manyetik Ray zırhı deler.');
+      if (type === 'surge')   H404.ui.toast('Aşırı gerilim: ara ara ani hız patlaması yapar.');
+      if (type === 'ddos')    H404.ui.toast('DDoS: beşli sıkışık sürüler. Alan hasarı kullan.');
+      if (type === 'replica') H404.ui.toast('Kopyalayıcı: çabuk öldürülmezse kendini çoğaltır.');
       G.seen[type] = true;
       if (type === 'spy')     H404.ui.toast('Casus yazılım: görünmez. Sezgisel Analiz ya da Tam Tarama ile ortaya çıkar.');
       if (type === 'bot')     H404.ui.toast('Bot ağı: yok edilince 3 küçük bota bölünür.');
@@ -232,13 +237,24 @@
       H404.ui.toast('Fidye yazılımı geldi. Çekirdeğe ulaşırsa 25 bütünlük götürür.');
       G.trauma = Math.min(1, G.trauma + .25);
     }
+    if (type === 'zeroday') {
+      H404.ui.toast('SIFIRINCI GÜN geldi: zırhlı, evre değiştirdikçe kalkanlanır ve yakındaki savunmaları bozar.');
+      G.trauma = Math.min(1, G.trauma + .5);
+      Snd.play('boss');
+    }
   }
 
   const visible = e => !e.d.stealth || e.revealed;
 
-  function hurt(e, dmg, dot) {
+  function hurt(e, dmg, dot, ap) {
     if (e.dead) return;
     if (e.mark > 0) dmg *= 1.25;
+    if (e.brit > 0) dmg *= 1.2;
+    // Zırh: her doğrudan vuruştan sabit miktar düşer (en çok %75); sürekli hasar ve zırh delici atışlar etkilenmez
+    if (e.d.armor && !dot && !ap) {
+      const a = e.d.armor * Math.sqrt(e.hs) * (e.thaw > 0 ? .5 : 1);
+      dmg = Math.max(dmg * .25, dmg - a);
+    }
     if (e.sh > 0) {
       const a = Math.min(e.sh, dmg);
       e.sh -= a;
@@ -250,7 +266,38 @@
     }
     e.hp -= dmg;
     if (!dot) e.flash = .07;
-    if (e.hp <= 0) kill(e);
+    if (e.hp <= 0) { kill(e); return; }
+    if (e.d.phase && e.hp < e.max * (1 - ((e.ph || 0) + 1) / 3)) phaseShift(e);
+  }
+
+  // Sıfırıncı Gün: canının her üçte biri gittiğinde kalkan kazanır ve çevresindeki savunmaları bozar
+  function phaseShift(e) {
+    const G = state.G;
+    e.ph = (e.ph || 0) + 1;
+    e.sh = e.shMax = e.max * .16;
+    const r2 = 175 * 175;
+    for (const d of G.defs) {
+      if (d.type !== 'wall' && d.type !== 'sandbox' && d2(d, e) < r2) { d.heatT = Math.max(d.heatT, 2.5); d.pop = .2; }
+    }
+    fxRing(e.x, e.y, 175, '#e8ecef');
+    G.fx.push({ kind:'ring', x:e.x, y:e.y, r:110, t:0, life:.6, color:'#7fe0ff' });
+    G.trauma = Math.min(1, G.trauma + .5);
+    G.hitstop = .08;
+    Snd.play('boss');
+    H404.ui.toast(`Sıfırıncı Gün evre ${e.ph + 1}: kalkan açıldı, yakındaki savunmalar bozuldu.`);
+  }
+
+  // Tehdidi geldiği yola geri sarar (bir önceki kenara kadar)
+  function pushBack(e, px) {
+    e.t -= px;
+    while (e.t < 0 && e.back) {
+      const b = e.back;
+      e.back = null;
+      e.from = b.from; e.to = b.to; e.e = b.e;
+      e.t += e.e.len;
+    }
+    if (e.t < 0) e.t = 0;
+    placeEnemy(e);
   }
 
   function kill(e) {
@@ -258,6 +305,12 @@
     e.dead = true;
     G.kills++;
     if (e.d.emp) emp(e);
+    if (e.d.echo && !e.ghost) {
+      const g = makeEnemy(e.type, e.from, e.to, e.e, e.t, e.hs * .5);
+      g.ghost = true;
+      g.back = e.back;
+      if (G.fx.length < 600) G.fx.push({ kind:'ring', x:e.x, y:e.y, r:22, t:0, life:.45, color:e.d.color });
+    }
     if (e.d.split) {
       for (let i = 0; i < e.d.split; i++) {
         makeEnemy('mini', e.from, e.to, e.e, Math.max(0, e.t - i * 6), G.st.hpMul);
@@ -332,7 +385,7 @@
     G.revealT = 6;
     G.hitstop = .06;
     G.trauma = Math.min(1, G.trauma + .4);
-    for (const e of G.enemies) if (!e.dead) hurt(e, e.d.boss ? e.max * .15 : e.max * .75);
+    for (const e of G.enemies) if (!e.dead) hurt(e, e.d.boss ? e.max * .15 : e.max * .75, false, true);
     G.fx.push({ kind:'sweep', t:0, life:.7 });
     Snd.play('sweep');
     buzz(30);
@@ -403,7 +456,8 @@
       }
       if (a.tgt && L < 10 + a.tgt.d.r && a.cd <= 0) {
         a.cd = s.rate;
-        hurt(a.tgt, s.dmg * dmul(d) * (s.f2 === 'a' && a.tgt.d.heavy ? 2 : 1));
+        hurt(a.tgt, s.dmg * dmul(d) * (s.f2 === 'a' && a.tgt.d.heavy ? 2 : 1), false, !!d.aB);
+        if (s.shock && !a.tgt.dead) stunE(a.tgt, a.tgt.d.boss ? .1 : .3);
       }
     }
   }
@@ -411,7 +465,7 @@
   function boltHit(p) {
     const t = p.tgt;
     if (!t || t.dead) return;
-    hurt(t, p.dmg);
+    hurt(t, p.dmg, false, p.ap);
     if (p.mark) t.mark = 2;
     if (p.pierce) {
       const others = state.G.enemies
@@ -419,15 +473,27 @@
         .sort((a, b) => d2(a, t) - d2(b, t))
         .slice(0, 2);
       for (const o of others) {
-        hurt(o, p.dmg * .6);
+        hurt(o, p.dmg * .6, false, p.ap);
         if (p.mark) o.mark = 2;
       }
     }
   }
 
-  function blast(x, y, radius, dmg, color, big) {
+  // Sersemletme: bir sersemletme bittikten sonra kısa bağışıklık; üst üste binen
+  // etkiler düşmanı kalıcı kilitleyemez (en fazla ~%45 süre).
+  function stunE(e, dur) {
+    if (e.stun > 0 || e.stunImm > 0) return;
+    e.stun = dur;
+    e.stunImm = dur * 2.2 + .25;
+  }
+
+  function blast(x, y, radius, dmg, color, big, stun, ap) {
     const G = state.G, r2 = radius * radius, c = { x, y };
-    for (const e of G.enemies) if (!e.dead && d2(e, c) < r2) hurt(e, dmg);
+    for (const e of G.enemies) {
+      if (e.dead || d2(e, c) >= r2) continue;
+      hurt(e, dmg, false, ap);
+      if (stun && !e.dead) stunE(e, e.d.boss ? stun * .25 : stun);
+    }
     fxRing(x, y, radius, color);
     if (big) {
       G.trauma = Math.min(1, G.trauma + .1);
@@ -450,7 +516,7 @@
     const E = G.enemies;
     G.revealT = Math.max(0, G.revealT - dt);
     for (const e of E) { e.slow = 1; e.revealed = G.revealT > 0; }
-    for (const d of G.defs) { d.rB = 0; d.dB = 0; d.cB = 0; }
+    for (const d of G.defs) { d.rB = 0; d.dB = 0; d.cB = 0; d.aB = false; }
 
     // Destek sunucuları
     for (const b of G.defs) {
@@ -461,6 +527,7 @@
         d.rB = Math.max(d.rB, b.s.buff * m);
         if (b.s.dmgB) d.dB = Math.max(d.dB, b.s.dmgB);
         if (b.s.coolB) d.cB = 1;
+        if (b.s.apB) d.aB = true;
       }
     }
 
@@ -510,11 +577,61 @@
     }
     G.zones = G.zones.filter(z => z.t < z.life);
 
+    // Sıvı soğutma alanları
+    for (const d of G.defs) {
+      if (d.type !== 'cool' || disabled(d)) continue;
+      const s = d.s, oc = d.ocT > 0, r2 = s.range * s.range;
+      let burst = false;
+      if (s.frost) {
+        d.ft = (d.ft ?? 3) - dt * rateM(d);
+        if (d.ft <= 0) { d.ft = 3; burst = true; fxRing(d.x, d.y, s.range, '#bfe9ff'); }
+      }
+      for (const e of E) {
+        if (e.dead || d2(d, e) > r2) continue;
+        if (!(e.sh > 0) || s.abs0) {
+          const sl = (oc ? Math.max(.85, s.slow) : s.slow) * (e.d.boss ? .5 : 1);
+          e.slow = Math.min(e.slow, 1 - sl);
+        }
+        e.chill = .25;
+        if (s.brittle) e.brit = .25;
+        if (s.thaw) e.thaw = .25;
+        if (burst) stunE(e, e.d.boss ? .12 : .5);
+        hurt(e, s.dmg * (oc ? 2 : 1) * (1 + d.rB) * dmul(d) * dt, true);
+      }
+    }
+
     // Düşman hareketi, tuzaklar ve duvarlar
     for (const e of E) {
       if (e.dead) continue;
       e.mark -= dt;
       e.stun -= dt;
+      e.stunImm -= dt;
+      e.chill -= dt;
+      e.brit -= dt;
+      e.thaw -= dt;
+
+      if (e.d.dash) {
+        e.dt = (e.dt ?? 1 + Math.random() * 2) - dt;
+        e.dashT = (e.dashT || 0) - dt;
+        if (e.dt <= 0) {
+          e.dt = 2.4 + Math.random() * 1.4;
+          e.dashT = .6;
+          if (G.fx.length < 600) G.fx.push({ kind:'ring', x:e.x, y:e.y, r:16, t:0, life:.25, color:e.d.color });
+        }
+      }
+      if (e.d.clone && !e.gen) {
+        e.ct = (e.ct ?? 3.5) - dt;
+        if (e.ct <= 0) {
+          e.ct = 4.5;
+          if (E.length < 180) {
+            const c = makeEnemy(e.type, e.from, e.to, e.e, Math.max(0, e.t - 12), e.hs);
+            c.gen = 1;
+            c.ct = 4.5;
+            c.back = e.back;
+            if (G.fx.length < 600) G.fx.push({ kind:'ring', x:e.x, y:e.y, r:14, t:0, life:.35, color:e.d.color });
+          }
+        }
+      }
 
       if (e.d.heal) {
         e.ht = (e.ht ?? .6) - dt;
@@ -544,7 +661,7 @@
         const p = traps[i];
         if (Math.abs(p.sa - e.sa) >= 9 + e.d.r) continue;
         const busy = p.n >= p.s.cap || p.proc > 0 || disabled(p);
-        if (!busy && !e.d.boss && (!e.d.heavy || p.s.deep)) capture(p, e);
+        if (!busy && !e.d.boss && (!e.d.heavy || p.s.deep) && e.hp + (e.sh || 0) <= p.s.hold * dmul(p)) capture(p, e);
         else if (p.s.sticky) e.slow = Math.min(e.slow, .5);
       }
       if (e.dead) continue;
@@ -557,7 +674,7 @@
           const oc = w.ocT > 0;
           if (!(e.sh > 0)) e.slow = Math.min(e.slow, 1 - (oc ? Math.max(.95, w.s.slow) : w.s.slow));
           hurt(e, w.s.dmg * (oc ? 2 : 1) * (1 + w.rB) * dmul(w) * dt, true);
-          w.hp -= dt * (e.d.boss ? 40 : 3);
+          w.hp -= dt * (e.d.boss ? 40 : 3) * (w.s.tough ? .5 : 1);
           if (w.hp <= 0) {
             w.hp = 0;
             fxRing(w.x, w.y, 30, '#8b968f');
@@ -568,7 +685,7 @@
       }
       if (e.dead) continue;
 
-      if (e.stun <= 0) e.t += e.d.speed * e.spd * e.slow * dt;
+      if (e.stun <= 0) e.t += e.d.speed * e.spd * e.slow * (e.dashT > 0 ? 3 : 1) * dt;
       e.f += (Math.random() - .5) * dt * 1.2;
       if (e.f > .8) e.f = .8;
       if (e.f < -.8) e.f = -.8;
@@ -578,6 +695,7 @@
         const node = e.to;
         if (node.core) { coreHit(e); break; }
         const nx = mp.chooseNext(node);
+        e.back = { from:e.from, to:node, e:e.e };
         e.from = node;
         e.to = nx.n;
         e.e = nx.e;
@@ -597,7 +715,7 @@
       const s = d.s;
       d.pop = Math.max(0, d.pop - dt);
       d.kick = Math.max(0, (d.kick || 0) - dt * 5);
-      if (d.type === 'wall' || d.type === 'sandbox' || d.type === 'boost') continue;
+      if (d.type === 'wall' || d.type === 'sandbox' || d.type === 'boost' || d.type === 'cool') continue;
       if (d.type === 'hunt') { updateHunt(d, dt); continue; }
       if (disabled(d)) continue;
       d.cd -= dt * rateM(d);
@@ -621,8 +739,15 @@
         G.proj.push({
           kind:'shell', x:d.x, y:d.y, sx:d.x, sy:d.y, tx:best.x, ty:best.y, t:0, T:Tt, h:0,
           dmg:s.dmg * dmul(d), radius:s.radius, color:DEF.bomb.color,
-          cluster:s.f1 === 'b', zone:s.f2 === 'a', big:true,
+          cluster:s.f1 === 'b', zone:s.f2 === 'a', big:true, stun:s.stun, ap:d.aB,
         });
+        if (s.twin && inR.length > 1) {
+          const o = inR[Math.floor(Math.random() * inR.length)];
+          G.proj.push({
+            kind:'shell', x:d.x, y:d.y, sx:d.x, sy:d.y, tx:o.x, ty:o.y, t:0, T:Math.max(.35, Math.hypot(o.x - d.x, o.y - d.y) / 420), h:0,
+            dmg:s.dmg * dmul(d) * .6, radius:s.radius * .8, color:DEF.bomb.color, big:true, stun:s.stun, ap:d.aB,
+          });
+        }
         continue;
       }
 
@@ -637,7 +762,7 @@
           G.proj.push({
             kind:'bolt', x:d.x + Math.cos(a) * 15, y:d.y + Math.sin(a) * 15, px:d.x, py:d.y,
             tgt:tg, tx:tg.x, ty:tg.y, spd:760, dmg:s.dmg * dmul(d),
-            color:DEF.scan.color, pierce:s.f1 === 'a', mark:s.f2 === 'a',
+            color:DEF.scan.color, pierce:s.f1 === 'a', mark:s.f2 === 'a', ap:!!(s.ap || d.aB),
           });
         }
         Snd.play('shot');
@@ -659,15 +784,58 @@
               if (e.dead || !visible(e)) continue;
               const px = e.x - d.x, py = e.y - d.y, along = px * ux + py * uy;
               if (along < 0 || along > s.range) continue;
-              if (Math.abs(px * uy - py * ux) < 9 + e.d.r) hurt(e, s.dmg * mult(e));
+              if (Math.abs(px * uy - py * ux) < 9 + e.d.r) hurt(e, s.dmg * mult(e), false, !!(s.ap || d.aB));
             }
             G.fx.push({ kind:'beam', x:d.x, y:d.y, x2:ex, y2:ey, t:0, life:.2, color:DEF.heur.color, w:3 });
           } else {
-            hurt(tg, s.dmg * mult(tg));
+            hurt(tg, s.dmg * mult(tg), false, !!(s.ap || d.aB));
             G.fx.push({ kind:'beam', x:d.x, y:d.y, x2:tg.x, y2:tg.y, t:0, life:.18, color:DEF.heur.color, w:2 });
           }
         }
         Snd.play('beam');
+        continue;
+      }
+
+      if (d.type === 'rail') {
+        const tg = toughest(d, s.range);
+        if (!tg) continue;
+        const second = s.twin && d.tw;
+        d.tw = s.twin && !second;
+        d.cd = d.tw ? .32 : s.rate;
+        d.ang = Math.atan2(tg.y - d.y, tg.x - d.x);
+        d.kick = 1;
+        const ux = Math.cos(d.ang), uy = Math.sin(d.ang), half = s.wide ? 20 : 10, L = s.range * 1.15;
+        const base = s.dmg * dmul(d) * (second ? .5 : 1);
+        for (const e of G.enemies) {
+          if (e.dead || !visible(e)) continue;
+          const px = e.x - d.x, py = e.y - d.y, along = px * ux + py * uy;
+          if (along < 0 || along > L || Math.abs(px * uy - py * ux) > half + e.d.r) continue;
+          let dm = base * (s.bossX && e.d.boss ? 2 : 1);
+          if (s.shBreak && e.sh > 0) dm *= 3;
+          hurt(e, dm, false, true);
+          if (s.stunR && !e.dead) stunE(e, e.d.boss ? .15 : .5);
+        }
+        G.fx.push({ kind:'beam', x:d.x, y:d.y, x2:d.x + ux * L, y2:d.y + uy * L, t:0, life:.3, color:DEF.rail.color, w:s.wide ? 7 : 4 });
+        G.trauma = Math.min(1, G.trauma + .05);
+        Snd.play('beam');
+        continue;
+      }
+
+      if (d.type === 'rollback') {
+        const list = inRange(d, s.range).sort((a, b) => a.dc - b.dc).slice(0, s.targets);
+        if (!list.length) continue;
+        d.cd = s.rate;
+        d.kick = 1;
+        for (const e of list) {
+          G.fx.push({ kind:'beam', x:d.x, y:d.y, x2:e.x, y2:e.y, t:0, life:.25, color:DEF.rollback.color, w:2 });
+          if (s.purge && (e.ghost || e.gen > 0)) { kill(e); continue; }
+          pushBack(e, s.push * (e.d.boss && !s.bossFull ? .3 : 1));
+          if (s.freeze) stunE(e, e.d.boss ? .3 : 1);
+          if (s.dmgPct) hurt(e, e.max * (e.d.boss ? .02 : s.dmgPct), false, true);
+          if (G.fx.length < 600) G.fx.push({ kind:'ring', x:e.x, y:e.y, r:e.d.r + 10, t:0, life:.35, color:DEF.rollback.color });
+        }
+        fxRing(d.x, d.y, 30, DEF.rollback.color);
+        Snd.play('sweep');
         continue;
       }
 
@@ -679,10 +847,10 @@
         const pts = [{ x:d.x, y:d.y }], hit = new Set();
         let cur = tgt, dmg = s.dmg * dmul(d);
         for (let b = 0; b <= s.bounces && cur; b++) {
-          hurt(cur, dmg);
+          hurt(cur, dmg, false, !!(s.ap || d.aB));
           hit.add(cur);
           pts.push({ x:cur.x, y:cur.y });
-          if (s.f2 === 'a') cur.stun = cur.d.boss ? .15 : .4;
+          if (s.f2 === 'a') stunE(cur, cur.d.boss ? .15 : .4);
           if (s.f2 === 'b') dmg *= 1.15;
           let nb = null, nd = 95 * 95;
           for (const o of G.enemies) {
@@ -714,7 +882,7 @@
         p.h = Math.sin(k * Math.PI) * (p.big ? 42 : 14);
         if (k >= 1) {
           p.done = true;
-          blast(p.tx, p.ty, p.radius, p.dmg, p.color, p.big);
+          blast(p.tx, p.ty, p.radius, p.dmg, p.color, p.big, p.stun, p.ap);
           if (p.zone) G.zones.push({ x:p.tx, y:p.ty, r:p.radius * .9, t:0, life:3, dps:p.dmg * .5 });
           if (p.cluster) {
             for (let i = 0; i < 3; i++) {
@@ -803,7 +971,7 @@
   Object.assign(H404.sim, {
     makeSpawns, startStage, leaveGame, countOf, placeCheck, placeDef, removeDef, defAt,
     selectBuild, beginBattle, overclock, ocMult, disabled, visible,
-    placeEnemy, makeEnemy, spawnEnemy, hurt, kill, emp, capture, coreHit, useAbility, fxRing,
+    placeEnemy, makeEnemy, spawnEnemy, hurt, kill, emp, capture, coreHit, useAbility, fxRing, pushBack,
     update, updateFx, endStage, pauseGame, resume,
   });
 })(window.H404);

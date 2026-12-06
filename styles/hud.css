@@ -53,20 +53,20 @@
 .keys .key{width:100%;padding:0}
 
 /* --- Savunma slotları --- */
-#defs{display:grid;grid-template-columns:repeat(2,52px);gap:8px 7px}
-.dkey{width:52px;height:52px;padding:0;flex-direction:column;gap:2px}
-.dkey canvas{width:32px;height:32px;margin-top:2px}
-.dkey .k{position:absolute;top:5px;left:7px;font:700 9px/1 var(--ui);color:#7a705b}
-.dkey .leds{display:flex;gap:3px;height:5px}
-.dkey .leds i{width:5px;height:5px;border-radius:50%;background:#2a7d2a;box-shadow:0 0 4px #7dff7a}
+#defs{display:grid;grid-template-columns:repeat(3,36px);gap:6px 5px}
+.dkey{width:36px;height:38px;padding:0;flex-direction:column;gap:1px}
+.dkey canvas{width:25px;height:25px;margin-top:1px}
+.dkey .k{position:absolute;top:3px;left:4px;font:700 7.5px/1 var(--ui);color:#7a705b}
+.dkey .leds{display:flex;gap:2px;height:4px}
+.dkey .leds i{width:4px;height:4px;border-radius:50%;background:#2a7d2a;box-shadow:0 0 4px #7dff7a}
 .dkey .leds i.u{background:#9a917a;box-shadow:none}
 .dkey.down::after{
   content:'';
   position:absolute;
-  top:5px;
-  right:6px;
-  width:6px;
-  height:6px;
+  top:3px;
+  right:4px;
+  width:5px;
+  height:5px;
   border-radius:50%;
   background:var(--amber);
   box-shadow:0 0 7px var(--amber);

@@ -61,11 +61,11 @@
       <div class="mTop">
         <button class="key dark sm" id="mBack"></button>
         <h1 id="mBoardTitle">ANAKART</h1>
-        <div id="moboTabs" class="moboTabs"></div>
         <div class="spacer"></div>
         <span class="silk mProg" id="mProg"></span>
         <div class="ptsBox" style="flex-direction:row;align-items:center;gap:8px;margin-right:6px"><span class="silk">Yama</span><canvas id="mPts" class="disp"></canvas></div>
       </div>
+      <div id="moboTabs" class="moboTabs"></div>
       <div class="moboBody">
         <div class="moboStage"><canvas id="moboCv"></canvas></div>
         <div class="moboInfo" id="moboInfo"></div>
@@ -81,7 +81,7 @@
 
   <!-- YETENEK AĞACI -->
   <div class="screen" id="sUp">
-    <div class="board wide" style="max-width:980px">
+    <div class="board wide upBoard">
       <div class="upHead">
         <div id="tabs"></div>
         <div class="spacer"></div>
@@ -91,6 +91,7 @@
       <div class="upBody">
         <div id="upMain">
           <div id="hero"></div>
+          <div id="treeCols"></div>
           <div id="treeArea"><svg id="treeSvg"></svg><div id="treeGrid"></div></div>
         </div>
         <div id="card"></div>
@@ -144,6 +145,7 @@
 <script defer src="src/core/simulation.js"></script>
 <script defer src="src/render/primitives.js"></script>
 <script defer src="src/render/units.js"></script>
+<script defer src="src/render/skillIcons.js"></script>
 <script defer src="src/render/board.js"></script>
 <script defer src="src/render/scene.js"></script>
 <script defer src="src/ui/icons.js"></script>
