@@ -34,6 +34,7 @@
     ui.hudTick(dt);
 
     if (state.heroDraw && $('sUp').classList.contains('show')) state.heroDraw();
+    if (state.moboDraw && $('sMenu').classList.contains('show')) state.moboDraw();
     if (state.homeDraw) state.homeDraw();
 
     const pop = $('pop');

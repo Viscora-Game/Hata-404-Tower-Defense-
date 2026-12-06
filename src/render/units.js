@@ -535,114 +535,480 @@
     }
   }
 
-  // ------------------ Menüdeki donanım illüstrasyonları ------------------
+  // ------------------ Donanım illüstrasyonları (116×52 kanonik ölçekli, gerçekçi) ------------------
   function drawHW(g, id, w, h) {
-    const cx = w / 2, cy = h / 2;
-    const pcb = (x, y, ww, hh, r = 3) => {
-      g.fillStyle = metal(g, x, y, x, y + hh, '#2c7a4c', '#165233');
+    const t = state.clock;
+    const sc = Math.min(w / 116, h / 52);
+
+    const pcb = (x, y, ww, hh, r = 2.5, c0 = '#226540', c1 = '#103b24') => {
+      g.fillStyle = 'rgba(0,0,0,.42)'; g.beginPath(); g.roundRect(x + 1.4, y + 2.2, ww, hh, r); g.fill();
+      g.fillStyle = metal(g, x, y, x, y + hh, c0, c1);
       g.beginPath(); g.roundRect(x, y, ww, hh, r); g.fill();
-      g.strokeStyle = '#0a2416'; g.lineWidth = 1; g.stroke();
+      g.strokeStyle = '#081b11'; g.lineWidth = .9; g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = .6; g.beginPath(); g.moveTo(x + 2, y + .9); g.lineTo(x + ww - 2, y + .9); g.stroke();
     };
-    const fingers = (x, y, ww, n, hh = 6) => {
+    const bracket = (x, y, hh) => {
+      g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x + 1.5, y + 2, 7.5, hh);
+      g.fillStyle = metal(g, x, 0, x + 7.5, 0, '#e3e8e9', '#6c7478');
+      g.beginPath(); g.roundRect(x, y, 7.5, hh, [1.5, 1, 1, 1.5]); g.fill();
+      g.strokeStyle = '#1b2022'; g.lineWidth = .7; g.stroke();
+      // Üst vida tırnağı
+      g.fillStyle = metal(g, x - 3, y, x + 7.5, y + 4, '#eef2f2', '#8a9396');
+      g.fillRect(x - 3, y, 10.5, 3.2);
+      g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(x + 1.2, y + 3.5, 1.2, hh - 6);
+    };
+    const fingers = (x, y, ww, n, hh = 5.5, notch = -1) => {
       const s = ww / n;
+      g.fillStyle = '#0d2618'; g.fillRect(x - .5, y - .5, ww + 1, hh + .5);
       for (let i = 0; i < n; i++) {
-        g.fillStyle = metal(g, 0, y, 0, y + hh, '#ffd98a', '#b8862f');
-        g.fillRect(x + i * s + s * .18, y, s * .64, hh);
+        if (i === notch) { g.fillStyle = '#06110b'; g.fillRect(x + i * s - .3, y - .5, s + .6, hh + 1.5); continue; }
+        g.fillStyle = metal(g, 0, y, 0, y + hh, '#ffe199', '#a87624');
+        g.fillRect(x + i * s + s * .16, y, Math.max(.9, s * .68), hh);
       }
     };
-    const chip = (x, y, ww, hh) => {
-      g.fillStyle = metal(g, x, y, x, y + hh, '#2a2d2c', '#0d0f0e'); g.fillRect(x, y, ww, hh);
-      g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + 1.5, y + 1.5, 2, 2);
+    const ic = (x, y, ww, hh, pins = 0, txt = '') => {
+      if (pins > 0) {
+        g.fillStyle = '#cfd5d1';
+        for (let i = 0; i < pins; i++) {
+          const px = x + 2 + i * (ww - 4) / Math.max(1, pins - 1);
+          g.fillRect(px - .6, y - 2, 1.2, 2);
+          g.fillRect(px - .6, y + hh, 1.2, 2);
+        }
+      }
+      g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(x + 1, y + 1.5, ww, hh);
+      g.fillStyle = metal(g, x, y, x + ww, y + hh, '#323638', '#101214');
+      g.beginPath(); g.roundRect(x, y, ww, hh, 1.2); g.fill();
+      g.strokeStyle = '#060708'; g.lineWidth = .6; g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.2)'; circ(g, x + 2.4, y + 2.4, .9); g.fill();
+      if (txt) {
+        g.fillStyle = 'rgba(225,228,220,.45)'; g.font = `700 4.8px ${UIF}`;
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x + ww / 2, y + hh / 2 + .3);
+      }
     };
-    const trace = pts => {
-      g.strokeStyle = 'rgba(201,163,90,.55)'; g.lineWidth = .9;
+    const smdRow = (x, y, count, vert = false) => {
+      for (let i = 0; i < count; i++) {
+        const sx = vert ? x : x + i * 4.4, sy = vert ? y + i * 4.4 : y;
+        g.fillStyle = i % 2 ? '#b39068' : '#1b1d1c';
+        g.fillRect(sx, sy, vert ? 2.4 : 3.2, vert ? 3.2 : 2.4);
+        g.fillStyle = '#d4d9d5';
+        if (vert) { g.fillRect(sx, sy, 2.4, .7); g.fillRect(sx, sy + 2.5, 2.4, .7); }
+        else { g.fillRect(sx, sy, .7, 2.4); g.fillRect(sx + 2.5, sy, .7, 2.4); }
+      }
+    };
+    const cap = (x, y, r, gold = false) => {
+      g.fillStyle = 'rgba(0,0,0,.45)'; circ(g, x + .8, y + 1.2, r); g.fill();
+      const cg = g.createRadialGradient(x - r * .3, y - r * .35, r * .1, x, y, r);
+      if (gold) { cg.addColorStop(0, '#ffe8a8'); cg.addColorStop(.55, '#c9973b'); cg.addColorStop(1, '#5e4011'); }
+      else { cg.addColorStop(0, '#eef2f0'); cg.addColorStop(.65, '#8c9691'); cg.addColorStop(1, '#39403d'); }
+      g.fillStyle = cg; circ(g, x, y, r); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = .5; g.stroke();
+      g.strokeStyle = gold ? 'rgba(60,35,5,.45)' : 'rgba(30,36,34,.45)'; g.lineWidth = .6;
+      g.beginPath(); g.moveTo(x - r * .45, y); g.lineTo(x + r * .45, y); g.moveTo(x, y - r * .45); g.lineTo(x, y + r * .45); g.stroke();
+    };
+    const trace = (pts, col = 'rgba(209,168,92,.55)', lw = .85) => {
+      g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round';
       g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+    };
+    const screw = (x, y, r = 2) => {
+      g.fillStyle = metal(g, x - r, y - r, x + r, y + r, '#dce2e0', '#5b6360'); circ(g, x, y, r); g.fill();
+      g.strokeStyle = '#1b201e'; g.lineWidth = .55;
+      g.beginPath(); g.moveTo(x - r * .55, y); g.lineTo(x + r * .55, y); g.moveTo(x, y - r * .55); g.lineTo(x, y + r * .55); g.stroke();
     };
 
     g.save();
-    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(cx, h - 5, w * .36, 4, 0, 0, TAU); g.fill();
+    g.translate(w / 2, h / 2);
+    g.scale(sc, sc);
+    // Yumuşak zemin gölgesi
+    g.fillStyle = 'rgba(0,0,0,.32)'; g.beginPath(); g.ellipse(0, 21.5, 44, 3.6, 0, 0, TAU); g.fill();
+
     if (id === 'usb') {
-      const bw = Math.min(w * .62, 96), bh = 28, x = cx - bw / 2 - 8, y = cy - bh / 2 - 2;
-      g.fillStyle = metal(g, 0, y + 4, 0, y + bh - 4, '#e8ecec', '#8a9294'); g.fillRect(x + bw - 2, y + 4, 26, bh - 8);
-      g.fillStyle = '#1a1c1c'; g.fillRect(x + bw + 9, y + 8, 5, 4); g.fillRect(x + bw + 9, y + bh - 12, 5, 4);
-      g.fillStyle = metal(g, 0, y, 0, y + bh, '#3a3f44', '#15181b'); g.beginPath(); g.roundRect(x, y, bw, bh, [8, 3, 3, 8]); g.fill();
-      g.strokeStyle = '#08090a'; g.stroke();
-      g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x + 6, y + 3, bw - 14, 3);
-      g.fillStyle = '#d9cfb3'; g.fillRect(x + 16, y + 9, bw * .5, bh - 18);
-      g.fillStyle = '#5a5140'; g.font = `700 7px ${UIF}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('8 GB', x + 19, y + bh / 2 + .5);
-      g.fillStyle = '#ff6a3d'; g.shadowColor = '#ff6a3d'; g.shadowBlur = 5; g.beginPath(); g.arc(x + 8, y + bh / 2, 2, 0, TAU); g.fill(); g.shadowBlur = 0;
-      g.strokeStyle = '#08090a'; g.lineWidth = 2; g.beginPath(); g.arc(x - 2, y + bh / 2, 5, 0, TAU); g.stroke();
-    } else if (id === 'net') {
-      const bw = Math.min(w * .7, 104), bh = 40, x = cx - bw / 2 + 6, y = cy - bh / 2 - 4;
-      g.fillStyle = metal(g, x - 10, 0, x, 0, '#d5d9da', '#7d8486'); g.fillRect(x - 10, y - 8, 9, bh + 12);
-      pcb(x, y, bw, bh);
-      fingers(x + bw * .32, y + bh, bw * .56, 12);
-      g.fillStyle = metal(g, 0, y + 6, 0, y + 28, '#c9ced0', '#7a8183'); g.fillRect(x - 2, y + 6, 22, 22);
-      g.fillStyle = '#111'; g.fillRect(x + 2, y + 10, 14, 13);
-      g.fillStyle = '#7dff7a'; g.fillRect(x + 1, y + 24, 4, 2.5); g.fillStyle = '#ffb347'; g.fillRect(x + 13, y + 24, 4, 2.5);
-      chip(x + bw * .45, y + 9, 20, 20);
-      chip(x + bw * .78, y + 8, 10, 7); chip(x + bw * .78, y + 20, 10, 7);
-      trace([[x + 22, y + 14], [x + bw * .45, y + 14]]);
-      trace([[x + 22, y + 20], [x + bw * .4, y + 20], [x + bw * .45, y + 24]]);
-      trace([[x + bw * .45 + 20, y + 18], [x + bw * .78, y + 12]]);
-    } else if (id === 'ram') {
-      const bw = Math.min(w * .86, 132), bh = 30, x = cx - bw / 2, y = cy - bh / 2 - 4;
-      pcb(x, y, bw, bh, 2);
-      for (let i = 0; i < 8; i++) chip(x + 6 + i * (bw - 12) / 8 + 1, y + 6, (bw - 12) / 8 - 3, 14);
-      fingers(x + 2, y + bh, bw - 4, 30, 5);
-      g.fillStyle = '#08120c'; g.fillRect(x + bw * .42, y + bh - 2, 4, 8);
-      g.fillStyle = 'rgba(255,255,255,.5)'; g.font = `600 5.5px ${UIF}`; g.textAlign = 'left'; g.fillText('DDR5 · 16G', x + 6, y + bh - 3.5);
+      // Metal USB-A fiş ucu (sağ)
+      g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(19, -8.5, 29, 20);
+      g.fillStyle = metal(g, 0, -9.5, 0, 9.5, '#eef2f3', '#7a8387');
+      g.beginPath(); g.roundRect(18, -9.5, 29, 19, [0, 2, 2, 0]); g.fill();
+      g.strokeStyle = '#202628'; g.lineWidth = .7; g.stroke();
+      // Mavi USB 3.0 iç dil + 4 altın kontak pini
+      g.fillStyle = '#1d5cc2'; g.fillRect(39, -7.2, 7.2, 14.4);
+      g.fillStyle = '#f2c864';
+      for (let i = 0; i < 4; i++) g.fillRect(40.2, -5.8 + i * 3.4, 5.2, 1.8);
+      // Metal delikler ve dikiş çizgisi
+      g.fillStyle = '#15191b'; g.fillRect(26, -6.2, 6, 4); g.fillRect(26, 2.2, 6, 4);
+      g.strokeStyle = 'rgba(40,46,50,.45)'; g.lineWidth = .6;
+      g.beginPath(); g.moveTo(19, 0); g.lineTo(25, 0); g.lineTo(25, -1.5); g.lineTo(35, -1.5); g.stroke();
+      // Askı halkası (sol)
+      g.strokeStyle = '#9aa3a6'; g.lineWidth = 2; circ(g, -46, 0, 4.5); g.stroke();
+      // Anodize alüminyum gövde
+      g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.roundRect(-43, -12, 65, 27, [7, 2.5, 2.5, 7]); g.fill();
+      g.fillStyle = metal(g, 0, -13.5, 0, 13.5, '#464d54', '#161a1e');
+      g.beginPath(); g.roundRect(-44, -13.5, 65, 27, [7, 2.5, 2.5, 7]); g.fill();
+      g.strokeStyle = '#0a0c0e'; g.lineWidth = .9; g.stroke();
+      // Üst parlama bandı ve tırtıklı tutma çizgileri
+      g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(-38, -11.8, 56, 2.5);
+      g.fillStyle = 'rgba(0,0,0,.35)';
+      for (let rx = 7; rx <= 16; rx += 3) { g.fillRect(rx, -10.5, 1.4, 4); g.fillRect(rx, 6.5, 1.4, 4); }
+      // Metal kapasite plakası
+      g.fillStyle = metal(g, -27, -6.5, 4, 6.5, '#ebe2c8', '#b8ab8b');
+      g.beginPath(); g.roundRect(-27, -6.5, 31, 13, 1.6); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = .6; g.stroke();
+      g.fillStyle = '#2d271c'; g.font = `800 6.5px ${UIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('32 GB', -11.5, -1.2);
+      g.fillStyle = '#1f57a8'; g.font = `700 4.5px ${UIF}`; g.fillText('USB 3.0', -11.5, 4.2);
+      // Aktivite LED'i
+      const ledOn = .65 + .35 * Math.sin(t * 5);
+      g.save(); g.globalCompositeOperation = 'lighter'; glow(g, -35, 0, 7, '#ff6a3d', ledOn); g.restore();
+      g.fillStyle = '#ff7847'; circ(g, -35, 0, 2.1); g.fill();
+      g.fillStyle = '#fff3df'; circ(g, -35.6, -.6, .7); g.fill();
+
     } else if (id === 'ssd') {
-      const bw = Math.min(w * .84, 128), bh = Math.min(h * .6, 24), x = cx - bw / 2, y = cy - bh / 2 - 2;
-      pcb(x, y, bw, bh, 2);
-      g.fillStyle = metal(g, 0, y, 0, y + bh, '#ffd98a', '#b8862f');
-      for (let i = 0; i < 7; i++) g.fillRect(x - 6, y + 2 + i * (bh - 4) / 7, 6, (bh - 4) / 7 - 1);
-      g.fillStyle = '#08120c'; g.fillRect(x - 6, y + bh * .62, 6, 2.5);
-      g.fillStyle = '#c9a35a'; g.beginPath(); g.arc(x + bw, y + bh / 2, 3.5, -Math.PI / 2, Math.PI / 2); g.fill();
-      chip(x + 6, y + 4, bw * .2, bh - 8);
-      chip(x + bw * .32, y + 3, bw * .26, bh - 6);
-      chip(x + bw * .62, y + 3, bw * .26, bh - 6);
-      g.fillStyle = 'rgba(255,255,255,.55)'; g.font = `600 4.5px ${UIF}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('1TB', x + bw * .35, y + bh / 2);
+      // M.2 NVMe 2280 PCB
+      pcb(-46, -13, 94, 26, 2, '#1d3228', '#0d1914');
+      // Sol M-key altın kenar konnektör pinleri
+      for (let i = 0; i < 10; i++) {
+        if (i === 7) { g.fillStyle = '#07120c'; g.fillRect(-52, -11.2 + i * 2.3, 6.5, 2.2); continue; }
+        g.fillStyle = metal(g, -52, 0, -46, 0, '#ffe199', '#a87624');
+        g.fillRect(-51.5, -11 + i * 2.3, 5.5, 1.4);
+      }
+      // Sağ vida yuvası + pirinç vida
+      g.fillStyle = '#07120c'; circ(g, 48, 0, 3.6); g.fill();
+      g.strokeStyle = '#c9a35a'; g.lineWidth = 1.2; g.beginPath(); g.arc(48, 0, 3.8, Math.PI / 2, Math.PI * 1.5); g.stroke();
+      screw(46.8, 0, 2.2);
+      // Bakır sinyal izleri & mikro SMD kondansatörler
+      trace([[-42, -5], [-36, -5]], 'rgba(201,163,90,.4)', .7);
+      trace([[-42, 5], [-36, 5]], 'rgba(201,163,90,.4)', .7);
+      trace([[-19, 0], [-14, 0]], 'rgba(201,163,90,.45)', .8);
+      smdRow(-43, -10.5, 4); smdRow(-43, 8, 4);
+      // Metal kaplı NVMe Denetleyici + DRAM + 2× NAND Flash
+      g.fillStyle = metal(g, -36, -8, -20, 8, '#cfd6d3', '#66706c');
+      g.beginPath(); g.roundRect(-36, -8, 16, 16, 1.2); g.fill();
+      g.strokeStyle = '#1b2220'; g.lineWidth = .6; g.stroke();
+      g.fillStyle = '#232b28'; g.font = `700 4.4px ${UIF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CTRL', -28, 0);
+      ic(-16, -7, 10, 14, 0, 'DRAM');
+      ic(-2, -9.5, 20, 19, 0, 'NAND');
+      ic(22, -9.5, 20, 19, 0, 'NAND');
+      // İnce bakır ısı dağıtıcı etiket şeridi
+      g.fillStyle = 'rgba(201,163,90,.85)'; g.fillRect(-1, -11.5, 42, 3.2);
+      g.fillStyle = '#1e1406'; g.font = `800 3.5px ${UIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('NVMe · PCIe 4.0 · 1TB', 20, -9.8);
+
+    } else if (id === 'net') {
+      bracket(-49, -20, 41);
+      pcb(-41.5, -16, 89, 32, 2.5, '#256c44', '#113f26');
+      fingers(-18, 16, 46, 14, 5, 4);
+      // EMI kalkanlı metal RJ45 portu
+      g.fillStyle = metal(g, -43, -11, -21, 9, '#dfe5e6', '#6b7376');
+      g.beginPath(); g.roundRect(-43, -11, 22, 20, 1.5); g.fill();
+      g.strokeStyle = '#1b2022'; g.lineWidth = .7; g.stroke();
+      g.fillStyle = '#090c0b'; g.fillRect(-39.5, -7.5, 14, 12);
+      g.fillStyle = '#f2c864'; for (let i = 0; i < 6; i++) g.fillRect(-38.2 + i * 2, -6.8, 1.1, 4);
+      // RJ45 link & aktivite LED'leri
+      const blink = Math.sin(t * 7) > 0;
+      g.fillStyle = '#7dff7a'; g.shadowColor = '#7dff7a'; g.shadowBlur = 4; g.fillRect(-40, 6, 4, 2); g.shadowBlur = 0;
+      g.fillStyle = blink ? '#ffb347' : '#573b14'; g.fillRect(-28, 6, 4, 2);
+      // Bakır diferansiyel izler
+      trace([[-21, -4], [-14, -4]]); trace([[-21, 1], [-14, 1]]);
+      trace([[2, -2], [11, -2]]); trace([[2, 3], [11, 3]]);
+      trace([[30, -3], [38, -8]]); trace([[30, 4], [38, 8]]);
+      // Magnetics trafosu + QFN NIC yongası + kristal + kondansatörler
+      ic(-14, -9, 16, 17, 4, 'PULSE');
+      ic(11, -8, 19, 17, 5, 'NIC-G');
+      // 25MHz kristal osilatör
+      g.fillStyle = metal(g, 35, -11, 43, -5, '#f0f3f2', '#828b88');
+      g.beginPath(); g.roundRect(35, -11.5, 9, 5, 2); g.fill();
+      cap(39.5, 6.5, 4.2, false);
+      smdRow(-14, 11, 5);
+
     } else if (id === 'gpu') {
-      const bw = Math.min(w * .86, 150), bh = Math.min(h * .66, 46), x = cx - bw / 2 + 4, y = cy - bh / 2 - 4;
-      g.fillStyle = metal(g, x - 9, 0, x, 0, '#d5d9da', '#7d8486'); g.fillRect(x - 9, y - 4, 8, bh + 8);
-      g.fillStyle = '#1a1c1c'; g.fillRect(x - 7, y + 6, 4, 9); g.fillRect(x - 7, y + 20, 4, 6);
-      pcb(x, y + bh * .55, bw, bh * .45, 2);
-      fingers(x + bw * .2, y + bh, bw * .55, 18, 5);
-      g.fillStyle = metal(g, 0, y, 0, y + bh * .8, '#4a5054', '#1c1f22'); g.beginPath(); g.roundRect(x + 2, y, bw - 4, bh * .82, 5); g.fill();
-      g.strokeStyle = '#08090a'; g.lineWidth = 1; g.stroke();
-      g.fillStyle = '#ff7a3d'; g.fillRect(x + 6, y + 3, bw * .3, 1.6);
-      const fr = bh * .32;
-      for (const fx of [x + bw * .3, x + bw * .7]) {
-        const fy = y + bh * .41;
-        g.fillStyle = '#0d0f10'; circ(g, fx, fy, fr); g.fill();
-        g.strokeStyle = '#5d666a'; g.lineWidth = 1.4;
-        for (let k = 0; k < 7; k++) {
-          const a = k * TAU / 7 + state.clock * 2;
+      bracket(-53, -21, 42);
+      // Port yuvaları braket üstünde (HDMI / DP)
+      g.fillStyle = '#121517'; g.fillRect(-51.2, -13, 3.6, 8); g.fillRect(-51.2, -2, 3.6, 7); g.fillRect(-51.2, 8, 3.6, 6);
+      // Alt PCB + uzun PCIe ×16 altın kontaklar + kilit tırnağı
+      pcb(-45.5, -12, 95, 29, 2, '#1c2422', '#0d1210');
+      fingers(-34, 17, 68, 26, 4.8, 5);
+      // 8-pin güç girişi (sağ üst)
+      g.fillStyle = '#141718'; g.fillRect(30, -20, 14, 4.5);
+      g.fillStyle = '#c9a35a'; for (let i = 0; i < 4; i++) g.fillRect(32 + i * 3, -18.5, 1.4, 1.8);
+      // Arkada görünen alüminyum soğutucu kanatçıkları & bakır ısı borusu
+      g.fillStyle = '#737d82';
+      for (let fx = -41; fx <= 45; fx += 3) g.fillRect(fx, -17.5, 1.3, 32);
+      g.strokeStyle = '#c87c4a'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(-36, -15.5); g.lineTo(42, -15.5); g.stroke();
+      // Köşeli koyu titanyum fan gövdesi (shroud)
+      g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.roundRect(-43, -16, 92, 33, 4); g.fill();
+      g.fillStyle = metal(g, -44, -17, 48, 16, '#4c545b', '#191d21');
+      g.beginPath();
+      g.moveTo(-44, -13); g.lineTo(-39, -17); g.lineTo(44, -17); g.lineTo(49, -12);
+      g.lineTo(49, 13); g.lineTo(44, 16); g.lineTo(-44, 16); g.closePath(); g.fill();
+      g.strokeStyle = '#090b0d'; g.lineWidth = .9; g.stroke();
+      // Metalik pah ve parlayan turuncu/amber şerit
+      g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = .8;
+      g.beginPath(); g.moveTo(-38, -15.8); g.lineTo(43, -15.8); g.stroke();
+      g.fillStyle = '#ff7a3d'; g.shadowColor = '#ff7a3d'; g.shadowBlur = 4; g.fillRect(-35, -14.8, 26, 1.6); g.shadowBlur = 0;
+      g.fillStyle = 'rgba(235,238,240,.55)'; g.font = `700 4.2px ${UIF}`; g.textAlign = 'right'; g.textBaseline = 'middle';
+      g.fillText('GE-404 · X16', 44, -13.6);
+      // İki gerçekçi 9 kanatlı aksiyel fan
+      const fr = 13.4;
+      for (const fx of [-20, 21]) {
+        const fy = 1;
+        g.fillStyle = '#090b0d'; circ(g, fx, fy, fr); g.fill();
+        g.strokeStyle = '#68737a'; g.lineWidth = 1; circ(g, fx, fy, fr); g.stroke();
+        g.save();
+        g.beginPath(); g.arc(fx, fy, fr - .6, 0, TAU); g.clip();
+        for (let k = 0; k < 9; k++) {
+          const a = k * TAU / 9 + t * 2.6;
+          g.fillStyle = k % 2 ? '#424a50' : '#31373c';
           g.beginPath();
-          g.moveTo(fx + Math.cos(a) * fr * .25, fy + Math.sin(a) * fr * .25);
-          g.quadraticCurveTo(fx + Math.cos(a + .5) * fr * .7, fy + Math.sin(a + .5) * fr * .7, fx + Math.cos(a + .9) * fr * .92, fy + Math.sin(a + .9) * fr * .92);
-          g.stroke();
+          g.moveTo(fx + Math.cos(a) * 3.5, fy + Math.sin(a) * 3.5);
+          g.quadraticCurveTo(fx + Math.cos(a + .35) * fr * .65, fy + Math.sin(a + .35) * fr * .65, fx + Math.cos(a + .7) * fr, fy + Math.sin(a + .7) * fr);
+          g.lineTo(fx + Math.cos(a + .92) * fr, fy + Math.sin(a + .92) * fr);
+          g.quadraticCurveTo(fx + Math.cos(a + .55) * fr * .6, fy + Math.sin(a + .55) * fr * .6, fx + Math.cos(a + .22) * 3.5, fy + Math.sin(a + .22) * 3.5);
+          g.closePath(); g.fill();
         }
-        g.fillStyle = '#2a2f31'; circ(g, fx, fy, fr * .22); g.fill();
+        g.restore();
+        g.fillStyle = metal(g, fx - 4, fy - 4, fx + 4, fy + 4, '#6d777e', '#1c2024'); circ(g, fx, fy, 4); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = .6; circ(g, fx, fy, 2.3); g.stroke();
       }
+
+    } else if (id === 'ram') {
+      // Alt yeşil/koyu PCB kenarı + 34 ince DDR5 altın pin + orta çentik
+      pcb(-51, -8, 102, 23, 1.5, '#194a30', '#0c2718');
+      fingers(-49, 15, 98, 34, 5, 16);
+      // Yan kilit çentikleri
+      g.fillStyle = '#07120c'; g.fillRect(-52, 1, 3, 4); g.fillRect(49, 1, 3, 4);
+      // Alt PCB üzerinde mikroskobik SMD dizisi
+      smdRow(-46, 10.5, 20);
+      // Üst ince amber RGB/ışık difüzör şeridi
+      g.fillStyle = 'rgba(255,195,95,.85)'; g.shadowColor = '#ffb347'; g.shadowBlur = 4;
+      g.beginPath(); g.roundRect(-48, -17.5, 96, 2.8, 1.2); g.fill(); g.shadowBlur = 0;
+      // Tırtıklı alüminyum soğutucu gövde (heatspreader)
+      g.fillStyle = metal(g, 0, -15.5, 0, 9.5, '#464e54', '#181c20');
+      g.beginPath(); g.roundRect(-50, -15.5, 100, 24.5, 2.5); g.fill();
+      g.strokeStyle = '#090b0d'; g.lineWidth = .8; g.stroke();
+      // Üst soğutucu kesik kanatları
+      g.fillStyle = '#111417';
+      for (let fx = -44; fx <= 40; fx += 9) g.fillRect(fx, -15.5, 3, 5);
+      // Bakır-altın şerit ve lazer etiket
+      g.fillStyle = metal(g, -46, 0, 46, 0, '#c9973b', '#f2cf7e');
+      g.fillRect(-46, -5, 92, 1.6);
+      g.fillStyle = '#0c1012'; g.beginPath(); g.roundRect(-24, -1.5, 48, 8.5, 1.4); g.fill();
+      g.fillStyle = '#e6e1d3'; g.font = `700 5.4px ${UIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('DDR5 · 32GB · 6000', 0, 2.8);
+
     } else if (id === 'cpu') {
-      const s = Math.min(h * .82, 60), x = cx - s / 2, y = cy - s / 2 - 3;
-      g.fillStyle = metal(g, x, y, x + s, y + s, '#2f6a47', '#163b27'); g.beginPath(); g.roundRect(x, y, s, s, 3); g.fill();
-      g.fillStyle = '#c9a35a';
-      for (let i = 0; i < 9; i++) {
-        const o = x + 5 + i * (s - 10) / 8;
-        g.fillRect(o - .8, y + 1.5, 1.6, 2.2); g.fillRect(o - .8, y + s - 3.7, 1.6, 2.2);
-        g.fillRect(x + 1.5, o - .8, 2.2, 1.6); g.fillRect(x + s - 3.7, o - .8, 2.2, 1.6);
+      const s = 44, x0 = -s / 2, y0 = -s / 2 - 1;
+      // LGA çok katmanlı yeşil fiberglas taban + hizalama çentikleri
+      pcb(x0, y0, s, s, 2.5, '#276b45', '#113a23');
+      g.fillStyle = '#07120c';
+      g.fillRect(x0 - .8, y0 + 11, 2.2, 4); g.fillRect(x0 + s - 1.4, y0 + 11, 2.2, 4);
+      // Çevre MLCC altın dekuplaj kondansatörleri
+      g.fillStyle = '#d4aa57';
+      for (let i = 0; i < 8; i++) {
+        const o = x0 + 6 + i * (s - 12) / 7;
+        g.fillRect(o - .7, y0 + 1.4, 1.4, 2.1); g.fillRect(o - .7, y0 + s - 3.5, 1.4, 2.1);
+        g.fillRect(x0 + 1.4, o - .7, 2.1, 1.4); g.fillRect(x0 + s - 3.5, o - .7, 2.1, 1.4);
       }
-      const m = s * .16;
-      g.fillStyle = metal(g, x + m, y + m, x + s - m, y + s - m, '#eef1f1', '#8f9799');
-      g.beginPath(); g.roundRect(x + m, y + m, s - 2 * m, s - 2 * m, 4); g.fill();
-      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.stroke();
-      g.fillStyle = 'rgba(40,46,48,.55)'; g.font = `700 8px ${UIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('SYS-X', cx, cy - 6); g.font = `600 5.5px ${UIF}`; g.fillText('8C · 4.2GHz', cx, cy + 3);
-      g.fillStyle = '#c9a35a'; g.beginPath(); g.moveTo(x + 3, y + s - 3); g.lineTo(x + 9, y + s - 3); g.lineTo(x + 3, y + s - 9); g.fill();
+      // Nikel kaplı kademeli IHS ısı dağıtıcı (kanatçıklı gerçek CPU profili)
+      g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.roundRect(-15, -15, 32, 31, 3); g.fill();
+      g.fillStyle = metal(g, -17, -17, 17, 17, '#f2f5f5', '#879194');
+      g.beginPath();
+      g.roundRect(-15.5, -16.5, 31, 31, 3.2); g.fill();
+      g.fillRect(-17.8, -6.5, 35.6, 11);
+      g.strokeStyle = 'rgba(20,26,28,.45)'; g.lineWidth = .8;
+      g.beginPath(); g.roundRect(-15.5, -16.5, 31, 31, 3.2); g.stroke();
+      // Çapraz metalik parlama
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(-12, -14.5); g.lineTo(12, -14.5); g.stroke();
+      // Kazıma yazılar
+      g.fillStyle = 'rgba(35,42,45,.72)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `700 4.4px ${UIF}`; g.fillText('HATA-404', 0, -9.5);
+      g.font = `800 6.8px ${UIF}`; g.fillText('SYS-X9', 0, -2);
+      g.font = `600 4.6px ${UIF}`; g.fillText('8C · 4.2GHz', 0, 5.5);
+      // 1. pin altın üçgeni
+      g.fillStyle = '#f0c869';
+      g.beginPath(); g.moveTo(x0 + 2.5, y0 + s - 2.5); g.lineTo(x0 + 8.5, y0 + s - 2.5); g.lineTo(x0 + 2.5, y0 + s - 8.5); g.closePath(); g.fill();
+
+    } else if (id === 'sound') {
+      bracket(-49, -20, 41);
+      // 4 renk kodlu 3.5mm altın halkalı ses jakı + optik S/PDIF
+      const jacks = [[-13, '#7dff7a'], [-5.5, '#ff7a9a'], [2, '#5fb8ff'], [9.5, '#ffb347']];
+      for (const [jy, jc] of jacks) {
+        g.fillStyle = '#151918'; g.fillRect(-43, jy - 2.6, 11, 5.2);
+        g.fillStyle = '#d9b059'; circ(g, -43.5, jy, 2.7); g.fill();
+        g.fillStyle = jc; circ(g, -43.5, jy, 2); g.fill();
+        g.fillStyle = '#070908'; circ(g, -43.5, jy, 1); g.fill();
+      }
+      pcb(-41.5, -16, 89, 32, 2.5, '#1b2420', '#0c1310');
+      fingers(-16, 16, 38, 11, 5, 4);
+      // Parlayan yalıtılmış analog ses hattı (hi-fi anakart stili)
+      trace([[-38, 12], [-20, 12], [-15, -13], [44, -13]], 'rgba(255,179,71,.48)', 1.2);
+      // Fırçalanmış alüminyum EMI Ses DSP kalkanı
+      g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.roundRect(-24, -10.5, 34, 23, 2.2); g.fill();
+      g.fillStyle = metal(g, -25, -11.5, 9, 11.5, '#6c7672', '#262d2b');
+      g.beginPath(); g.roundRect(-25, -11.5, 34, 23, 2.2); g.fill();
+      g.strokeStyle = '#d9b059'; g.lineWidth = .9; g.stroke();
+      g.fillStyle = '#f2d38a'; g.font = `800 5.6px ${UIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('HI-FI DSP', -8, -2);
+      g.fillStyle = 'rgba(230,238,224,.55)'; g.font = `600 4px ${UIF}`; g.fillText('24-BIT · 192kHz', -8, 4.5);
+      // 6 adet altın audiophile Nichicon kondansatörü + op-amp
+      for (let i = 0; i < 6; i++) {
+        cap(17 + (i % 3) * 11, -6.5 + Math.floor(i / 3) * 13, 4.1, true);
+      }
+      ic(-36, -6, 8, 12, 3);
+
+    } else if (id === 'bios') {
+      // UEFI BIOS / CMOS modül kartı
+      pcb(-42, -19, 84, 38, 3, '#1f5e3b', '#0e331f');
+      // 4 köşe altın test pedi
+      for (const [px, py] of [[-37, -14], [37, -14], [-37, 14], [37, 14]]) {
+        g.fillStyle = '#d8b062'; circ(g, px, py, 2.2); g.fill();
+        g.fillStyle = '#07120c'; circ(g, px, py, 1); g.fill();
+      }
+      // Siyah CMOS pil yuvası + gerçekçi fırçalanmış gümüş CR2032 pil
+      g.fillStyle = '#141816'; circ(g, -17, 0, 14.5); g.fill();
+      g.strokeStyle = '#38423e'; g.lineWidth = .8; g.stroke();
+      const bg = g.createRadialGradient(-22, -5, 1.5, -17, 0, 13);
+      bg.addColorStop(0, '#ffffff'); bg.addColorStop(.35, '#d6dcde'); bg.addColorStop(.85, '#959fa3'); bg.addColorStop(1, '#586266');
+      g.fillStyle = bg; circ(g, -17, 0, 12.2); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = .7; g.stroke();
+      // Pil tutucu yay tırnağı (üstte)
+      g.fillStyle = metal(g, -22, -15, -12, -10, '#cfd6d8', '#687175');
+      g.fillRect(-21, -14.8, 8, 4);
+      g.fillStyle = 'rgba(38,44,48,.75)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `800 5.5px ${UIF}`; g.fillText('+', -17, -6.5);
+      g.font = `700 4.6px ${UIF}`; g.fillText('CR2032', -17, .5);
+      g.font = `600 4px ${UIF}`; g.fillText('3V LİTYUM', -17, 6.2);
+      // SPI BIOS Flash yongası (sağ üst) + bakır veri hatları
+      trace([[-2, -6], [10, -6]]); trace([[-2, -2], [10, -2]]); trace([[-2, 2], [10, 2]]);
+      ic(10, -12, 24, 15, 5, 'UEFI-ROM');
+      // 3-pin CLR_CMOS jumper bloğu (sağ alt)
+      g.fillStyle = '#090e0b'; g.fillRect(11, 8, 18, 6.5);
+      g.fillStyle = '#e5bd67'; for (let i = 0; i < 3; i++) g.fillRect(13.5 + i * 5.5, 10.2, 2, 2);
+      g.fillStyle = '#ff9a3d'; g.fillRect(12.2, 8.6, 9.5, 5.2); // jumper şapkası
+      g.fillStyle = 'rgba(230,238,224,.5)'; g.font = `600 4px ${UIF}`; g.textAlign = 'left';
+      g.fillText('CLR_CMOS', 10, 17.5);
+
+    } else if (id === 'psu') {
+      // Modüler Sunucu Güç Kaynağı (850W)
+      g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.roundRect(-47, -17.5, 96, 38, 3); g.fill();
+      g.fillStyle = metal(g, -48, -19, 48, 19, '#3a4046', '#15181c');
+      g.beginPath(); g.roundRect(-48, -19, 96, 38, 3); g.fill();
+      g.strokeStyle = '#0a0c0e'; g.lineWidth = .9; g.stroke();
+      for (const [sx, sy] of [[-44, -15], [44, -15], [-44, 15], [44, 15]]) screw(sx, sy, 1.7);
+      // Sol: tel ızgaralı 120mm dönen güç fanı
+      const fx = -23, fy = 0, fr = 15;
+      g.fillStyle = '#080a0c'; circ(g, fx, fy, fr); g.fill();
+      g.save();
+      g.beginPath(); g.arc(fx, fy, fr - .5, 0, TAU); g.clip();
+      for (let k = 0; k < 7; k++) {
+        const a = k * TAU / 7 + t * 1.8;
+        g.strokeStyle = '#3c434a'; g.lineWidth = 3.2;
+        g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + Math.cos(a) * fr, fy + Math.sin(a) * fr); g.stroke();
+      }
+      g.restore();
+      g.strokeStyle = '#758088'; g.lineWidth = .75;
+      for (const rr of [5, 9.5, 14]) { circ(g, fx, fy, rr); g.stroke(); }
+      g.beginPath(); g.moveTo(fx - fr, fy); g.lineTo(fx + fr, fy); g.moveTo(fx, fy - fr); g.lineTo(fx, fy + fr); g.stroke();
+      g.fillStyle = '#c9a35a'; circ(g, fx, fy, 3); g.fill();
+      // Sağ üst: 80+ GOLD spec plakası + kırmızı I/O anahtarı
+      g.fillStyle = '#111418'; g.beginPath(); g.roundRect(0, -15, 29, 13, 1.5); g.fill();
+      g.strokeStyle = '#c9a35a'; g.lineWidth = .8; g.stroke();
+      g.fillStyle = '#f2cf7e'; g.font = `800 5.8px ${UIF}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('850W', 14.5, -10.5);
+      g.fillStyle = '#d4aa57'; g.font = `700 4.2px ${UIF}`; g.fillText('80+ GOLD', 14.5, -5);
+      // Kırmızı şalter
+      g.fillStyle = '#c9382e'; g.beginPath(); g.roundRect(33, -14, 9, 11, 1.2); g.fill();
+      g.strokeStyle = '#5c1410'; g.lineWidth = .7; g.stroke();
+      g.fillStyle = '#ffd5cf'; g.font = `700 4.5px ${UIF}`; g.fillText('I/O', 37.5, -8.5);
+      // Sağ alt: modüler güç soketleri (24P / CPU / PCIe)
+      for (const [bx, bw, cols] of [[0, 18, 5], [21, 10, 3], [33, 9, 2]]) {
+        g.fillStyle = '#090b0d'; g.fillRect(bx, 3, bw, 11);
+        g.strokeStyle = '#586269'; g.lineWidth = .6; g.strokeRect(bx, 3, bw, 11);
+        g.fillStyle = '#e5bd67';
+        for (let ci = 0; ci < cols; ci++) {
+          g.fillRect(bx + 2 + ci * 3.1, 5.2, 1.6, 2);
+          g.fillRect(bx + 2 + ci * 3.1, 9.2, 1.6, 2);
+        }
+      }
+
+    } else if (id === 'router') {
+      // 1U Rackmount 10G Fiber Ağ Geçidi
+      g.fillStyle = 'rgba(0,0,0,.48)'; g.beginPath(); g.roundRect(-51, -13.5, 104, 30, 2); g.fill();
+      // Rack kulakları
+      g.fillStyle = metal(g, 0, -15, 0, 15, '#9ea8ad', '#485054');
+      g.fillRect(-54, -14.5, 5, 29); g.fillRect(49, -14.5, 5, 29);
+      g.fillStyle = '#07120c';
+      for (const rx of [-52.5, 50.5]) { g.fillRect(rx, -10, 2, 4); g.fillRect(rx, 6, 2, 4); }
+      // Kasa ön paneli
+      g.fillStyle = metal(g, 0, -15, 0, 15, '#3b444b', '#171c20');
+      g.beginPath(); g.roundRect(-49, -15, 98, 30, 2); g.fill();
+      g.strokeStyle = '#0a0e11'; g.lineWidth = .9; g.stroke();
+      // Sol OLED durum ekranı
+      g.fillStyle = '#06140d'; g.fillRect(-44, -9, 19, 18);
+      g.strokeStyle = '#2d5a43'; g.lineWidth = .7; g.strokeRect(-44, -9, 19, 18);
+      g.fillStyle = '#7dff7a'; g.font = `700 4.8px ${UIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('10G-GW', -34.5, -2.5);
+      g.fillStyle = '#ffb347'; g.font = `600 3.8px ${UIF}`; g.fillText('AKTİF', -34.5, 4);
+      // 4× RJ45 Gigabit portu + canlı LED'ler
+      for (let i = 0; i < 4; i++) {
+        const px = -20 + i * 11;
+        g.fillStyle = '#78848b'; g.fillRect(px, -4, 9, 12);
+        g.fillStyle = '#080b0d'; g.fillRect(px + 1.2, -2, 6.6, 8);
+        g.fillStyle = '#e5bd67'; g.fillRect(px + 2, -1.5, 5, 1.5);
+        const on = Math.sin(t * 5 + i * 1.9) > -.2;
+        g.fillStyle = on ? '#7dff7a' : '#1b3824'; circ(g, px + 2.5, -7.5, 1.3); g.fill();
+        g.fillStyle = i % 2 ? '#ffb347' : '#3a2b14'; circ(g, px + 6.5, -7.5, 1.3); g.fill();
+      }
+      // 2× SFP+ Fiber optik kafesleri
+      for (let i = 0; i < 2; i++) {
+        const px = 26 + i * 11;
+        g.fillStyle = metal(g, px, -5, px + 9, 8, '#c8d1d6', '#5a6369'); g.fillRect(px, -5, 9, 13);
+        g.fillStyle = '#070b0d'; g.fillRect(px + 1.4, -3, 6.2, 9);
+        g.fillStyle = i === 0 ? '#5fb8ff' : '#ffb347'; g.fillRect(px + 2.4, 1.5, 4.2, 2.5);
+        g.fillStyle = '#5fb8ff'; circ(g, px + 4.5, -8, 1.3); g.fill();
+      }
+
+    } else if (id === 'raid') {
+      // 4 Yuvalı Sıcak Değişimli (Hot-Swap) SAS RAID Dizisi
+      g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.roundRect(-49, -18, 100, 39, 3); g.fill();
+      g.fillStyle = metal(g, -50, -19, 50, 19, '#394148', '#151a1e');
+      g.beginPath(); g.roundRect(-50, -19, 100, 38, 3); g.fill();
+      g.strokeStyle = '#090c0e'; g.lineWidth = .9; g.stroke();
+      // Üst RAID başlık şeridi
+      g.fillStyle = '#11161a'; g.fillRect(-46, -16.5, 92, 5.5);
+      g.fillStyle = '#e9c77e'; g.font = `700 4.3px ${UIF}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('SAS RAID-5 · HOT-SWAP', -43, -13.6);
+      // 4 dikey disk kızağı
+      for (let i = 0; i < 4; i++) {
+        const dx = -45 + i * 23, dy = -9, dw = 20.5, dh = 25;
+        g.fillStyle = metal(g, dx, dy, dx + dw, dy + dh, '#4c555c', '#1e2429');
+        g.beginPath(); g.roundRect(dx, dy, dw, dh, 1.8); g.fill();
+        g.strokeStyle = '#0b0e11'; g.lineWidth = .7; g.stroke();
+        // Delikli havalandırma ızgarası
+        g.fillStyle = '#0e1215';
+        for (let gy = dy + 3; gy <= dy + 13; gy += 3) {
+          for (let gx = dx + 3; gx <= dx + dw - 4; gx += 3.2) g.fillRect(gx, gy, 1.8, 1.6);
+        }
+        // Turuncu kilit mandalı (release latch)
+        g.fillStyle = metal(g, dx + 2, dy + 17, dx + dw - 2, dy + 22, '#e89b3c', '#8c5316');
+        g.beginPath(); g.roundRect(dx + 2.5, dy + 17.5, dw - 5, 4.5, 1); g.fill();
+        // Güç (yeşil) + Disk aktivite (mavi) LED'leri
+        g.fillStyle = '#7dff7a'; circ(g, dx + 4.5, dy + 23.4, 1.1); g.fill();
+        const act = Math.sin(t * 9 + i * 2.3) > .1;
+        g.fillStyle = act ? '#5fb8ff' : '#172b3a';
+        if (act) { g.shadowColor = '#5fb8ff'; g.shadowBlur = 4; }
+        circ(g, dx + 8.5, dy + 23.4, 1.1); g.fill();
+        g.shadowBlur = 0;
+      }
+
+    } else {
+      // Gelecekte eklenecek özel donanımlar için varsayılan PCIe kartı
+      bracket(-49, -20, 41);
+      pcb(-41.5, -16, 89, 32, 2.5, '#256c44', '#113f26');
+      fingers(-20, 16, 52, 16, 5, 5);
+      ic(-16, -9, 24, 18, 5, 'DEV');
+      ic(18, -7, 14, 14, 4);
+      trace([[-34, 0], [-16, 0]]); trace([[8, 0], [18, 0]]);
+      cap(-32, -8, 3.6, true); cap(-32, 8, 3.6, false);
     }
+
     g.restore();
   }
 

@@ -47,7 +47,7 @@
     <div class="hKeys"><button class="key" id="hStages"></button><button class="key amber" id="hGo"></button><button class="key" id="bUpgrades"></button></div>
   </div>
 
-  <!-- BRİFİNG -->
+  <!-- BÖLÜM ÖZETİ -->
   <div class="screen" id="sBrief">
     <div class="board wide briefB">
       <div class="bMap"><canvas id="bMapCv"></canvas></div>
@@ -55,18 +55,24 @@
     </div>
   </div>
 
-  <!-- BÖLÜMLER -->
+  <!-- BÖLÜMLER: ETKİLEŞİMLİ ANAKART HARİTASI -->
   <div class="screen" id="sMenu">
-    <div class="board wide">
+    <div class="board wide moboBoard">
       <div class="mTop">
         <button class="key dark sm" id="mBack"></button>
-        <h1>BÖLÜMLER</h1>
+        <h1 id="mBoardTitle">ANAKART</h1>
+        <div id="moboTabs" class="moboTabs"></div>
         <div class="spacer"></div>
-        <div class="ptsBox" style="margin-right:14px"><span class="silk">Yama</span><canvas id="mPts" class="disp"></canvas></div>
+        <span class="silk mProg" id="mProg"></span>
+        <div class="ptsBox" style="flex-direction:row;align-items:center;gap:8px;margin-right:6px"><span class="silk">Yama</span><canvas id="mPts" class="disp"></canvas></div>
       </div>
-      <div class="parts" id="mStages"></div>
+      <div class="moboBody">
+        <div class="moboStage"><canvas id="moboCv"></canvas></div>
+        <div class="moboInfo" id="moboInfo"></div>
+      </div>
       <div class="mKeys">
         <button class="key amber" id="mUp"></button>
+        <span class="silk mHint">Parçaya dokun · alt bölümleri sağdan seç</span>
         <span class="spacer"></span>
         <button class="linkbtn" id="bReset">İlerlemeyi sıfırla</button>
       </div>
@@ -142,6 +148,7 @@
 <script defer src="src/render/scene.js"></script>
 <script defer src="src/ui/icons.js"></script>
 <script defer src="src/ui/hud.js"></script>
+<script defer src="src/ui/mobo.js"></script>
 <script defer src="src/ui/screens.js"></script>
 <script defer src="src/ui/upgrades.js"></script>
 <script defer src="src/ui/result.js"></script>

@@ -63,69 +63,171 @@
 #hGo{height:56px;min-width:190px;font-size:17px;letter-spacing:.1em;text-transform:uppercase}
 #hGo small{font:700 11px/1 var(--ui);opacity:.6;letter-spacing:.06em;margin-left:2px}
 
-/* --- Bölümler: yatay kayan donanım kartları --- */
-.parts{
+/* --- Bölümler: etkileşimli anakart haritası + parça inceleme paneli --- */
+.moboBoard{max-width:960px !important}
+.moboBoard .mTop{gap:10px}
+#mBoardTitle{font-size:21px;white-space:nowrap;flex:none}
+.moboTabs{display:none;gap:6px;flex-wrap:nowrap;margin-left:2px;overflow-x:auto;scrollbar-width:none}
+.moboTabs::-webkit-scrollbar{display:none}
+.bTab{padding:0 9px;font-size:11.5px;gap:5px;flex:none}
+.bTab small{
+  font:700 9.5px/1 var(--ui);
+  padding:2px 4px;
+  border-radius:3px;
+  background:rgba(0,0,0,.35);
+  color:var(--gold2);
+}
+.bTab.draft small{color:#8dd7f0}
+.bTab.down{--kf:#5d6660;--kf2:#434a46;--ks:#1d211f}
+.bTab.down::after{
+  content:'';
+  position:absolute;
+  top:4px;
+  right:4px;
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:var(--amber);
+  box-shadow:0 0 6px var(--amber);
+}
+.mProg{color:var(--gold2);opacity:.9;white-space:nowrap}
+.mHint{opacity:.5;text-transform:none;letter-spacing:.03em;font-size:11px}
+.moboBody{
+  display:flex;
+  gap:14px;
+  align-items:stretch;
+  margin-top:12px;
+}
+.moboStage{
+  flex:1;
+  min-width:0;
   display:flex;
   align-items:center;
-  overflow-x:auto;
-  overflow-y:hidden;
-  touch-action:pan-x;
-  scroll-snap-type:x proximity;
-  padding:12px 4px 10px;
-  margin:8px -4px 0;
+  justify-content:center;
+}
+#moboCv{
+  width:100%;
+  aspect-ratio:640 / 380;
+  max-height:420px;
+  display:block;
+  border-radius:8px;
+  box-shadow:0 0 0 1px #2e5d42,0 8px 20px rgba(0,0,0,.55);
+}
+.moboInfo{
+  width:264px;
+  flex:none;
+  padding:11px 12px;
+  border:1.5px solid rgba(230,238,224,.26);
+  border-radius:8px;
+  background:rgba(0,0,0,.3);
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  max-height:420px;
+}
+.mHead{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding-bottom:8px;
+  border-bottom:1px solid rgba(230,238,224,.14);
+}
+#mPrevCv{
+  width:74px;
+  height:48px;
+  flex:none;
+  border-radius:5px;
+  background:#07130c;
+  box-shadow:inset 0 0 0 1px #27513a;
+}
+.mMeta{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.mMeta .silk{opacity:.6;font-size:9px}
+.mStat{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-top:1px}
+.subList{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  overflow-y:auto;
+  padding-right:2px;
+  flex:1;
   scrollbar-width:thin;
   scrollbar-color:#3f7a56 transparent;
 }
-.part{
-  flex:0 0 148px;
-  scroll-snap-align:center;
-  position:relative;
+.subRow{
   display:flex;
-  flex-direction:column;
   align-items:center;
-  gap:5px;
-  padding:9px 8px 10px;
-  border:1.5px dashed rgba(230,238,224,.3);
-  border-radius:7px;
-  background:rgba(0,0,0,.22);
-  cursor:pointer;
-  transition:border-color .14s,background .14s,transform .1s;
+  gap:8px;
+  width:100%;
+  text-align:left;
+  padding:7px 8px;
+  border-radius:6px;
+  background:rgba(10,26,17,.75);
+  border:1px solid #264d37;
+  transition:border-color .12s,background .12s,transform .08s;
 }
 @media (hover:hover){
-  .part:not(.locked):hover{background:rgba(255,255,255,.04);border-color:rgba(233,199,126,.65)}
+  .subRow:not(:disabled):hover{border-color:var(--gold2);background:rgba(24,58,38,.78)}
 }
-.part.cur{border-style:solid;border-color:var(--amber);box-shadow:0 0 18px rgba(255,179,71,.18)}
-.part.ok{border-color:rgba(125,255,122,.45)}
-.part.locked{cursor:default}
-.part.locked canvas{opacity:.28;filter:grayscale(.8)}
-.part.locked .nm{opacity:.45}
-.part .ref{position:absolute;top:6px;left:8px;font:700 11px/1 var(--ui);color:rgba(230,238,224,.6)}
-.part .prog{position:absolute;top:6px;right:8px;font:700 10px/1 var(--ui);color:rgba(230,238,224,.55)}
-.part canvas{width:128px;height:58px}
-.part .nm{font:700 13.5px/1 var(--ui);color:var(--silk)}
-.lvls{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-width:132px}
-.lv{
-  width:24px;
+.subRow:not(:disabled):active{transform:translateY(1px)}
+.subRow.cur{border-color:var(--amber);box-shadow:inset 0 0 12px rgba(255,179,71,.12)}
+.subRow.ok{border-color:rgba(125,255,122,.4)}
+.subRow:disabled{opacity:.42;cursor:default}
+.subCode{
+  flex:none;
+  min-width:30px;
   height:24px;
+  padding:0 5px;
   border-radius:4px;
+  display:grid;
+  place-items:center;
   font:700 11px/1 var(--ui);
+  background:#07130c;
   color:#d8cfb8;
-  background:#0a1a10;
-  box-shadow:inset 0 0 0 1.5px #2f5a41;
-  transition:transform .08s,filter .12s;
+  box-shadow:inset 0 0 0 1px #2f5a41;
 }
-@media (hover:hover){
-  .lv:not(:disabled):hover{filter:brightness(1.2)}
+.subRow.ok .subCode{background:radial-gradient(circle at 50% 35%,#ffe3a1,#c9a35a);color:#2b1a05;box-shadow:none}
+.subRow.cur .subCode{color:var(--amber);box-shadow:inset 0 0 0 1.5px var(--amber)}
+.subMid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.subMid b{font-size:12px;color:var(--silk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subMid small{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.subTag{
+  flex:none;
+  font:700 10px/1 var(--ui);
+  letter-spacing:.04em;
+  color:var(--muted);
+  display:flex;
+  align-items:center;
 }
-.lv:not(:disabled):active{transform:scale(.94)}
-.lv.ok{
-  background:radial-gradient(circle at 50% 40%,#ffe3a1,#c9a35a);
-  color:#2b1a05;
-  box-shadow:inset 0 0 0 1.5px #f0c77c;
+.subTag svg.i{width:13px;height:13px}
+.subRow.ok .subTag{color:var(--green)}
+.subRow.cur .subTag{color:var(--amber)}
+.subRow.draft{
+  border-style:dashed;
+  border-color:rgba(126,200,227,.32);
+  background:rgba(9,25,34,.55);
+  cursor:default;
 }
-.lv.cur{box-shadow:inset 0 0 0 2px var(--amber),0 0 8px rgba(255,179,71,.5);color:var(--amber)}
-.lv:disabled{opacity:.35;cursor:default}
-.parts .link{flex:0 0 22px}
+.subRow.draft .subCode{color:#8dd7f0;box-shadow:inset 0 0 0 1px rgba(126,200,227,.35)}
+.subRow.draft .subTag{color:#8dd7f0;font-size:9px;letter-spacing:.06em}
+.draftNote{
+  font-size:11.5px;
+  line-height:1.35;
+  color:#a9c7d3;
+  background:rgba(11,30,38,.65);
+  border:1px solid rgba(126,200,227,.22);
+  border-radius:5px;
+  padding:6px 8px;
+}
+.draftState{display:block;font-size:11px;line-height:1.4;color:#8bb3c2}
+.draftState code{
+  font:700 10.5px/1 var(--mono);
+  color:#bce8f7;
+  background:rgba(0,0,0,.35);
+  padding:1px 4px;
+  border-radius:3px;
+}
+.mAct{margin-top:auto}
+.mAct .key{width:100%}
 
 /* --- Bölüm brifingi --- */
 .briefB{display:flex;gap:16px;max-width:900px;align-items:stretch}
@@ -434,8 +536,14 @@
   #hGo{height:50px}
   .hKeys .key{height:40px}
   .hKeys{bottom:12px}
-  .part canvas{height:50px}
-  .parts{padding-top:8px}
+  .moboBody{margin-top:8px;gap:10px}
+  .moboInfo{width:232px;padding:8px 9px;gap:6px;max-height:256px}
+  #moboCv{max-height:256px}
+  #mPrevCv{width:58px;height:38px}
+  .mHead{padding-bottom:6px;gap:8px}
+  .subRow{padding:5px 6px}
+  .subMid b{font-size:11px}
+  .mHint{display:none}
   .rail{gap:6px;padding-top:7px;padding-bottom:9px}
   #hud{height:150px}
   .keys{gap:8px}

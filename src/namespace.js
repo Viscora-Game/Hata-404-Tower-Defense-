@@ -44,6 +44,7 @@
       resToken: 0,
       heroDraw: null,
       homeDraw: null,
+      moboDraw: null,
     },
   };
 })();

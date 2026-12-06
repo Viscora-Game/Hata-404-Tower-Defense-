@@ -83,31 +83,60 @@
     return { nodes, edges };
   }
 
-  // Her donanım parçasının ortak görsel teması ve ana haritası
+  // Anakart / donanım kartları: 2+ kartta parça (oynanabilir veya taslak) olduğunda
+  // üstteki kart sekmeleri otomatik görünür.
+  const BOARDS = [
+    {
+      id:'main', code:'MB-01', name:'Anakart', rev:'ATX REV 2.1', chip:'AV-PCH',
+      colors:['#143c28', '#0c281a', '#081b11'], border:'#3c7654',
+      zones:[[92, 'I/O · DEPOLAMA'], [244, 'VERİ YOLU'], [396, 'GENİŞLEME'], [548, 'BELLEK · ÇEKİRDEK']],
+      pins:[[56, 6, 'HD_AUDIO'], [128, 5, 'SYS_FAN'], [484, 8, 'F_PANEL']],
+      emptySlots:[
+        { pos:[244, 104], slot:'PCIe ×1' },
+        { pos:[396, 278], slot:'SPI ROM' },
+      ],
+    },
+    {
+      id:'srv', code:'MB-02', name:'Sunucu Kartı', rev:'RACK REV 1.0', chip:'SRV-BMC',
+      colors:['#132f3d', '#0b202b', '#06131a'], border:'#3a6e84',
+      zones:[[92, 'GÜÇ · VRM'], [244, 'AĞ OMURGASI'], [396, 'DEPOLAMA'], [548, 'ÇEKİRDEK II']],
+      pins:[[56, 6, 'IPMI_AUX'], [128, 5, 'RACK_FAN'], [484, 8, 'PWR_CTRL']],
+      emptySlots:[
+        { pos:[92,  278], slot:'VRM / FAN' },
+        { pos:[244, 104], slot:'PCIe ×8' },
+        { pos:[396, 278], slot:'OPTİK HAT' },
+        { pos:[548, 104], slot:'ECC DIMM' },
+        { pos:[548, 278], slot:'BLADE CPU' },
+      ],
+    },
+  ];
+
+  // Her oynanabilir donanım parçasının ortak görsel teması, anakart yerleşimi ve ana haritası
+  // Kart koordinat sistemi: 640×380 (4 sütun × 2 satır = kart başına 8 ferah yuva)
   const PART_META = [
-    { id:'usb', name:'USB Bellek',  tint:'#0f2117', label:'USB-CTRL',
+    { id:'usb', name:'USB Bellek',  tint:'#0f2117', label:'USB-CTRL', board:'main', slot:'USB 3.0',    pos:[92, 104],
       map:{ nodes:[{id:'in',x:70,y:450,entry:'USB'},{id:'b',x:360,y:450},{id:'c',x:620,y:260},{id:'d',x:620,y:640},
                    {id:'e',x:960,y:260},{id:'f',x:960,y:640},{id:'g',x:1220,y:450},{id:'k',x:1480,y:450,core:true}],
             edges:[['in','b',62],['b','c',48],['b','d',48],['c','e',48],['d','f',48],['c','f',34],['e','g',48],['f','g',48],['g','k',62]] } },
-    { id:'ssd', name:'SSD Disk',    tint:'#121a24', label:'NVME-SSD',
+    { id:'ssd', name:'SSD Disk',    tint:'#121a24', label:'NVME-SSD', board:'main', slot:'M.2 NVMe',   pos:[92, 278],
       map:{ nodes:[{id:'S',x:70,y:250,entry:'SATA'},{id:'M',x:70,y:650,entry:'M.2'},{id:'a',x:300,y:250},{id:'b',x:300,y:650},
                    {id:'c',x:560,y:140},{id:'d',x:560,y:450},{id:'e',x:560,y:760},{id:'f',x:820,y:300},{id:'g',x:820,y:600},
                    {id:'h',x:1080,y:150},{id:'i',x:1080,y:450},{id:'j',x:1080,y:750},{id:'m',x:1290,y:450},{id:'k',x:1490,y:450,core:true}],
             edges:[['S','a',54],['M','b',54],['a','c',42],['a','d',42],['b','d',42],['b','e',42],['c','f',42],['d','f',42],['d','g',42],['e','g',42],
                    ['f','h',40],['f','i',42],['g','i',42],['g','j',40],['h','m',40],['i','m',46],['j','m',40],['m','k',58]] } },
-    { id:'net', name:'Ağ Kartı',    tint:'#0e1a24', label:'NIC-1000',
+    { id:'net', name:'Ağ Kartı',    tint:'#0e1a24', label:'NIC-1000', board:'main', slot:'ETH / WLAN', pos:[244, 278],
       map:{ nodes:[{id:'i1',x:70,y:180,entry:'ETH'},{id:'i2',x:70,y:730,entry:'WLAN'},{id:'a',x:330,y:180},{id:'b',x:330,y:730},
                    {id:'c',x:600,y:330},{id:'d',x:600,y:590},{id:'e',x:880,y:170},{id:'f',x:880,y:450},{id:'g',x:880,y:730},
                    {id:'h',x:1160,y:320},{id:'i',x:1160,y:600},{id:'k',x:1460,y:460,core:true}],
             edges:[['i1','a',54],['i2','b',54],['a','e',44],['a','c',44],['b','d',44],['b','g',44],['c','f',44],['d','f',44],
                    ['e','h',44],['f','h',44],['f','i',44],['g','i',44],['h','k',54],['i','k',54]] } },
-    { id:'gpu', name:'Ekran Kartı', tint:'#1a1424', label:'GPU-X16',
+    { id:'gpu', name:'Ekran Kartı', tint:'#1a1424', label:'GPU-X16',  board:'main', slot:'PCIe ×16',   pos:[396, 104],
       map:{ nodes:[{id:'P',x:70,y:450,entry:'PCIe'},{id:'D',x:720,y:790,entry:'HDMI'},{id:'a',x:280,y:450},{id:'b',x:480,y:230},{id:'c',x:480,y:670},
                    {id:'d',x:720,y:450},{id:'x',x:720,y:670},{id:'e',x:960,y:230},{id:'f',x:960,y:670},{id:'g',x:1200,y:450},{id:'k',x:1470,y:450,core:true}],
             edges:[['P','a',58],['a','b',44],['a','c',44],['b','d',42],['c','d',42],['b','e',44],['d','e',40],['d','f',40],['c','x',38],
                    ['D','x',50],['x','f',40],['e','g',44],['f','g',44],['g','k',58]] } },
-    { id:'ram', name:'RAM',         tint:'#141515', label:'DDR-DIMM', map:latticeMap() },
-    { id:'cpu', name:'İşlemci',     tint:'#1d1214', label:'CPU-SKT',
+    { id:'ram', name:'RAM',         tint:'#141515', label:'DDR-DIMM', board:'main', slot:'DDR5 DIMM',  pos:[548, 104], map:latticeMap() },
+    { id:'cpu', name:'İşlemci',     tint:'#1d1214', label:'CPU-SKT',  board:'main', slot:'LGA SOKET',  pos:[548, 278],
       map:{ nodes:[{id:'A',x:70,y:170,entry:'PCIe'},{id:'B',x:70,y:730,entry:'SATA'},{id:'C',x:800,y:800,entry:'USB-C'},
                    {id:'a',x:300,y:170},{id:'b',x:300,y:730},{id:'t',x:680,y:120},{id:'c',x:540,y:330},{id:'d',x:540,y:600},
                    {id:'x',x:800,y:700},{id:'e',x:820,y:450},{id:'f',x:1060,y:250},{id:'g',x:1060,y:650},{id:'h',x:1280,y:450},{id:'k',x:1490,y:450,core:true}],
@@ -115,8 +144,23 @@
                    ['x','d',40],['x','g',40],['e','f',40],['e','g',40],['f','h',44],['g','h',44],['f','k',40],['g','k',40],['h','k',54]] } },
   ];
 
+  // Tasarlanmamış (taslak) donanım bölümleri — Claude tasarımına hazır yuvalar.
+  // Bir parçayı oyuna açmak için PART_META'ya taşıyıp STAGES dizisine alt bölümlerini eklemeniz yeterlidir.
+  const PLANNED_PARTS = [
+    { id:'sound',  name:'Ses Kartı',        label:'SND-DSP',  board:'main', slot:'PCIe ×1',    pos:[244, 104], planned:true, plannedStages:3,
+      desc:'Ses işleme yongası, yalıtılmış analog kanallar ve yankı hatları.' },
+    { id:'bios',   name:'BIOS / CMOS',      label:'UEFI-ROM', board:'main', slot:'SPI ROM',    pos:[396, 278], planned:true, plannedStages:3,
+      desc:'Önyükleme belleği, CMOS pili ve düşük seviye sistem denetimi.' },
+    { id:'psu',    name:'Güç Kaynağı',      label:'PSU-850W', board:'srv',  slot:'ATX 24-PİN', pos:[92, 104],  planned:true, plannedStages:3,
+      desc:'Ana güç dağıtımı, voltaj regülatörleri ve yüksek akım kanalları.' },
+    { id:'router', name:'Ağ Geçidi',        label:'GW-10G',   board:'srv',  slot:'SFP+ 10G',   pos:[244, 278], planned:true, plannedStages:3,
+      desc:'Fiber optik yönlendirici, çoklu port dağıtımı ve dış ağ kalkanı.' },
+    { id:'raid',   name:'Yedekleme Dizisi', label:'NAS-RAID', board:'srv',  slot:'SAS RAID',   pos:[396, 104], planned:true, plannedStages:3,
+      desc:'Sıcak değişimli 4 yuvalı disk dizisi ve yedekleme deposu.' },
+  ];
+
   const PART_BY_ID = Object.fromEntries(PART_META.map(p => [p.id, p]));
-  const PARTS = PART_META.map(({ id, name }) => ({ id, name }));
+  const PARTS = PART_META.map(({ id, name, label, board, slot, pos }) => ({ id, name, label, board, slot, pos }));
 
   // Bölüm başına düşman can çarpanı
   const HP_MUL = {
@@ -197,7 +241,7 @@
   const gateCode = sid => stageCode(STAGES.findIndex(x => x.id === sid));
 
   Object.assign(H404.data, {
-    latticeMap, genMap, PART_META, PARTS, HP_MUL, STAGES, FIRST_SEEN,
+    latticeMap, genMap, BOARDS, PART_META, PARTS, PLANNED_PARTS, HP_MUL, STAGES, FIRST_SEEN,
     partOf, partStages, stageCode, gateCode,
   });
 })(window.H404);

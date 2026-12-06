@@ -175,6 +175,13 @@
       if (ev.key === 'Escape') sim.resume();
       return;
     }
+    if ($('sMenu').classList.contains('show')) {
+      if (ev.key === 'ArrowRight') { ev.preventDefault(); ui.stepMoboSelection(1); }
+      else if (ev.key === 'ArrowLeft') { ev.preventDefault(); ui.stepMoboSelection(-1); }
+      else if (ev.key === 'Enter') { ev.preventDefault(); ui.openMoboBrief(); }
+      else if (ev.key === 'Escape') { Snd.play('ui'); ui.openHome(); }
+      return;
+    }
     const G = state.G;
     if (!G || G.mode === 'end' || ui.screenOpen()) return;
     const t = Object.keys(DEF).find(k => DEF[k].key === ev.key);
@@ -196,6 +203,7 @@
   addEventListener('resize', () => {
     vw.layoutView();
     if ($('sUp').classList.contains('show')) ui.renderUpgrades();
+    if ($('sMenu').classList.contains('show')) ui.drawMoboCanvas();
     ui.refreshBriefMap();
   });
 })(window.H404);

@@ -6,9 +6,9 @@
 
   const { state, util, data, save: sv, map: mp, audio, view: vw, sim, gfx, ui } = H404;
   const { W, H, UIF, $, fmtTime } = util;
-  const { ENEMY, ENEMY_INFO, PARTS, STAGES, FIRST_SEEN, partStages, stageCode } = data;
+  const { ENEMY, ENEMY_INFO, STAGES, FIRST_SEEN, stageCode } = data;
   const { Snd } = audio;
-  const { circ, metal, glow, mkCanvas, paintCanvas, paintDisp, pcbTexCanvas, drawHW, renderBoardCached, SPR } = gfx;
+  const { circ, metal, glow, mkCanvas, paintCanvas, paintDisp, pcbTexCanvas, renderBoardCached, SPR } = gfx;
 
   let homeBg = null;
   let briefFrom = 'home';
@@ -201,59 +201,11 @@
     state.homeDraw();
   }
 
-  // ------------------ bölümler ekranı ------------------
+  // ------------------ bölümler ekranı (etkileşimli anakart haritası) ------------------
   function openMenu() {
     sim.leaveGame();
     show('sMenu');
-    paintDisp($('mPts'), state.save.pts, '#ffb347', 5);
-    $('mBack').innerHTML = `${ui.ICON.back}<span>Ana ekran</span>`;
-    $('mUp').innerHTML = `${ui.ICON.tree}<span>Yetenek ağacı</span>`;
-    const box = $('mStages');
-    box.innerHTML = '';
-    const cur = sv.curStage();
-    let curEl = null;
-
-    PARTS.forEach((p, pi) => {
-      const ids = partStages(p.id);
-      if (!ids.length) return;
-      const done = ids.filter(i => state.save.cleared[STAGES[i].id]).length;
-      const open = sv.stageOpen(ids[0]);
-      if (pi) {
-        const l = document.createElement('div');
-        l.className = 'link' + (open ? ' on' : '');
-        box.appendChild(l);
-      }
-      const card = document.createElement('div');
-      card.className = 'part' + (open ? '' : ' locked') + (ids.includes(cur) ? ' cur' : '') + (done === ids.length ? ' ok' : '');
-      card.insertAdjacentHTML('beforeend', `<span class="ref">${pi + 1}</span><span class="prog">${done}/${ids.length}</span>`);
-      const cv = document.createElement('canvas');
-      card.append(cv);
-      card.insertAdjacentHTML('beforeend', `<span class="nm">${p.name}</span>`);
-      const lv = document.createElement('div');
-      lv.className = 'lvls';
-      ids.forEach((i, li) => {
-        const st = STAGES[i], ok = !!state.save.cleared[st.id], op = sv.stageOpen(i);
-        const b = document.createElement('button');
-        b.className = 'lv' + (ok ? ' ok' : '') + (i === cur ? ' cur' : '');
-        b.disabled = !op;
-        b.textContent = li + 1;
-        b.title = `${stageCode(i)} · ${st.name}`;
-        b.onclick = ev => { ev.stopPropagation(); Snd.init(); Snd.play('ui'); openBrief(i, 'menu'); };
-        lv.append(b);
-      });
-      card.append(lv);
-      card.onclick = () => {
-        Snd.init();
-        if (!open) { Snd.play('deny'); ui.toast(`${PARTS[pi - 1].name} temizlenince açılır.`); return; }
-        Snd.play('ui');
-        openBrief(ids.find(i => !state.save.cleared[STAGES[i].id] && sv.stageOpen(i)) ?? ids[ids.length - 1], 'menu');
-      };
-      box.appendChild(card);
-      if (ids.includes(cur)) curEl = card;
-      const w = cv.clientWidth || 130, h = cv.clientHeight || 60;
-      paintCanvas(cv, w, h, g => drawHW(g, p.id, w, h));
-    });
-    if (curEl) requestAnimationFrame(() => curEl.scrollIntoView({ inline:'center', block:'nearest' }));
+    ui.mountMoboMenu();
   }
 
   // ------------------ bölüm brifingi ------------------

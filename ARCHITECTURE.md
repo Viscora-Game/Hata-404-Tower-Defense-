@@ -34,12 +34,18 @@ src/
   ui/
     icons.js                — Arayüz SVG simgeleri
     hud.js                  — Sol ray 7-segment HUD kanvası, sağ ray slotları, LCD bilgi şeridi, toast ve popover
-    screens.js              — Ekran yöneticisi, ana işlemci ekranı, bölüm seçimi ve haritalı brifing
+    mobo.js                 — Etkileşimli anakart haritası (45° veri yolları, genişleme yuvaları, sağ alt-bölüm paneli)
+    screens.js              — Ekran yöneticisi, ana işlemci ekranı ve haritalı brifing
     upgrades.js             — Yetenek ağacı arayüzü, PCB bağlantı çizgileri ve canlı birim önizlemesi
     result.js               — Zafer yazıcı raporu (renderWin) ve CRT çekirdek hatası terminali (renderLose)
   input.js                  — Fare/dokunmatik harita kontrolleri, klavye kısayolları, tam ekran ve pencere olayları
   main.js                   — Sprite ön-hazırlama, ana ekrana giriş ve requestAnimationFrame döngüsü
 ```
+
+## Yeni Donanım Parçası veya Kart Ekleme (Ölçeklenme)
+
+1. **Hazır taslak parçaları (`PLANNED_PARTS`) oyuna açmak:** `src/data/stages.js` içindeki `PLANNED_PARTS` dizisinde Claude'un tasarlaması için 5 taslak parça hazırdır (`sound`, `bios`, `psu`, `router`, `raid`) ve her birinin gerçekçi donanım çizimi `src/render/units.js` (`drawHW`) içinde mevcuttur. Bir taslağı oynanabilir yapmak için `PART_META` dizisine taşıyıp `tint`, `map` alanlarını eklemeniz ve `STAGES` dizisine alt bölümlerini tanımlamanız yeterlidir.
+2. **Yeni kart / bölge eklemek:** `BOARDS` dizisine yeni bir kart (`id`, `code`, `name`, `rev`, `chip`, `colors`, `zones`, `emptySlots`) ekleyin ve yeni parçaları `board:'...'` ile bağlayın. Üstteki kart seçim sekmeleri (`#moboTabs`) otomatik güncellenir; ekran hiçbir zaman sıkışmaz.
 
 ## Durum Yönetimi Kuralı
 
