@@ -9,7 +9,7 @@
   const { STAGES } = data;
   const { Snd } = audio;
 
-  const VERSION = '1.1.0';
+  const VERSION = '1.1.1';
   const PRIVACY_DATE = L('7 Aralık 2026');
   const STUDIO = 'CyberCore Interactive';
   const DEV = 'Hamza Eren KARKIN';
@@ -79,6 +79,8 @@
     Snd.play('ui');
     state.save.lang = l;
     sv.store();
+    // Yeniden yüklemeden sonra ayarlar ekranı aynı sekmede açılsın
+    try { sessionStorage.setItem('h404-reopen-settings', tab); } catch (e) { /* yoksay */ }
     location.reload();
   }
 
@@ -151,9 +153,9 @@
     render();
   }
 
-  function openSettings(src) {
+  function openSettings(src, startTab) {
     from = src || 'home';
-    tab = 'sys';
+    tab = TABS.some(t => t.id === startTab) ? startTab : 'sys';
     armT = 0;
     ui.show('sSet');
     $('setBack').innerHTML = `${ui.ICON.back}<span>${L('Geri')}</span>`;

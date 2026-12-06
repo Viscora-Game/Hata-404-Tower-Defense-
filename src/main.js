@@ -11,6 +11,15 @@
   state.menuBg = gfx.renderBoardCached(data.STAGES[1]);
   ui.openHome();
 
+  // Dil değişince sayfa yeniden yüklenir: oyuncuyu ana ekran yerine ayarlara geri götür
+  try {
+    const reopen = sessionStorage.getItem('h404-reopen-settings');
+    if (reopen) {
+      sessionStorage.removeItem('h404-reopen-settings');
+      ui.openSettings('home', reopen);
+    }
+  } catch (e) { /* oturum deposu yok */ }
+
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000);
