@@ -15,6 +15,12 @@
   let upSel = null;
   // Çatal (iki yoldan biri) onayı: ilk basış kurmaz, onay ister
   let forkArm = null;
+  // Telefonda (kısa ekran) ağaç iki sayfaya bölünür: kademe 1–5 ve 5–9.
+  // 5. kademe iki sayfada da görünür, böylece bağlantı kopmaz.
+  const PAGED = matchMedia('(max-height:430px)');
+  const PAGES = [[0, 4], [4, 8]];
+  let upPage = 0;
+  const pageFor = tier => (tier > 4 ? 1 : tier < 4 ? 0 : upPage);
 
   function tryBuy(k, tier, choice) {
     if (choice) {
@@ -144,7 +150,12 @@
     const un = sv.isUnlocked(k);
     const curLvl = sv.T(k).l, maxLvl = tr.nodes.length;
 
-    if (un && (!upSel || upSel.k !== k)) upSel = sv.defaultSel(k);
+    if (un && (!upSel || upSel.k !== k)) { upSel = sv.defaultSel(k); upPage = pageFor(upSel.tier); }
+    const paged = PAGED.matches && un;
+    const [pA, pB] = paged ? PAGES[upPage] : [0, tr.nodes.length - 1];
+    const inPage = tier => tier >= pA && tier <= pB;
+    $('upMain').classList.toggle('paged', paged);
+    $('upMain').classList.toggle('p1', paged && upPage === 1);
     const preview = un ? computeDelta(k, upSel.tier, upSel.choice) : { diffs:[], isNext:false, before:[], after:[] };
 
     // Üst kahraman bandı + canlı önizlemeli LED çubukları
@@ -216,6 +227,7 @@
 
     // 9 sütun başlığı: Kademe / Seçim I-IV ve bölüm kilidi göstergesi
     colsEl.innerHTML = tr.nodes.map((node, tier) => {
+      if (!inPage(tier)) return '';
       const isFork = Array.isArray(node);
       const gated = !sv.tierOpen(tier);
       const done = curLvl > tier;
@@ -229,6 +241,7 @@
 
     // Ağaç düğümleri: çok renkli simge + okunur kısa ad + maliyet/durum
     tr.nodes.forEach((node, tier) => {
+      if (!inPage(tier)) return;
       const opts = Array.isArray(node) ? node : [node];
       opts.forEach((o, oi) => {
         const choice = Array.isArray(node) ? (oi ? 'b' : 'a') : null;
@@ -237,7 +250,7 @@
 
         const cell = document.createElement('div');
         cell.className = 'ncell' + (choice ? '' : ' single') + (st.gated ? ' gatedCol' : '');
-        cell.style.gridColumn = tier + 1;
+        cell.style.gridColumn = tier - pA + 1;
         if (choice) cell.style.gridRow = oi + 1;
 
         const b = document.createElement('button');
@@ -271,8 +284,8 @@
         nm.textContent = o.name;
         cell.append(nm);
 
-        // Durum / puan rozeti
-        cell.insertAdjacentHTML('beforeend',
+        // Durum / puan rozeti (sayfalı düzende düğümün alt kenarına oturur)
+        (paged ? b : cell).insertAdjacentHTML('beforeend',
           st.owned ? `<span class="ncost own">${ui.ICON.check}</span>`
           : st.excl ? `<span class="ncost dim">${L('kapalı')}</span>`
           : st.gated ? `<span class="ncost dim">${ui.ICON.lock}${gateCode(TIER_GATE[tier])}</span>`
@@ -280,6 +293,17 @@
         grid.append(cell);
       });
     });
+
+    // Sayfa değiştirme tuşu (yalnızca telefonda)
+    if (paged) {
+      const [nA, nB] = PAGES[1 - upPage];
+      const pg = document.createElement('button');
+      pg.className = 'pager';
+      pg.innerHTML = upPage ? `<b>‹</b><span>${nA + 1}–${nB + 1}</span>` : `<span>${nA + 1}–${nB + 1}</span><b>›</b>`;
+      pg.title = L('Kademe {a}–{b}', { a:nA + 1, b:nB + 1 });
+      pg.onclick = () => flipPage(1 - upPage);
+      grid.append(pg);
+    }
 
     // Sağ detay kartı: çok renkli büyük simge + etki + canlı Önce→Sonra farkları + çatal karşılaştırması
     const { tier, choice } = upSel;
@@ -343,6 +367,27 @@
     if (st.next && st.can) $('bBuy').onclick = () => tryBuy(k, tier, choice);
     if ($('bBuyCancel')) $('bBuyCancel').onclick = () => { forkArm = null; Snd.play('ui'); renderUpgrades(); };
     requestAnimationFrame(drawTreeLines);
+  }
+
+  function flipPage(p) {
+    if (p === upPage || !PAGED.matches) return;
+    upPage = p;
+    Snd.play('ui');
+    renderUpgrades();
+  }
+
+  // Ağaç alanında yatay kaydırma ile sayfa değiştirme
+  {
+    let sx = null, sy = 0;
+    const area = $('treeArea');
+    area.addEventListener('pointerdown', ev => { sx = ev.clientX; sy = ev.clientY; });
+    area.addEventListener('pointerup', ev => {
+      if (sx === null) return;
+      const dx = ev.clientX - sx, dy = ev.clientY - sy;
+      sx = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) flipPage(dx < 0 ? 1 : 0);
+    });
+    area.addEventListener('pointercancel', () => { sx = null; });
   }
 
   // Devre izi bağlantıları (yatay → 45° → yatay) + çatal sütunlarında 'VEYA' ayırıcısı

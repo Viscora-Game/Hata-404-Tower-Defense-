@@ -61,6 +61,8 @@ src/
    - Her yeni parça bir tehdit tanıtır: `echo` (Yankı), `bootkit` (zırh), `surge` (hız patlaması), `ddos` (sürü), `replica` (kopyalanma); son patron `zeroday`. Davranışları `ENEMY` bayraklarıyla (`echo`, `armor`, `dash`, `swarm`, `clone`, `phase`) `simulation.js` içinde işlenir.
    - Yeni savunmalar: `cool` (Sıvı Soğutma, alan yavaşlatma), `rail` (Manyetik Ray, zırh delici hat atışı), `rollback` (Sistem Geri Yükleme, geri itme). Sağ raf 3 sütundur.
    - Yetenek ağacı 9 kademedir; 8. kademe Seçim IV (`f4`), 9. kademe Sürüm 6'dır ve `TIER_GATE` ile 7-3 / 9-3 geçilince açılır.
+   - Telefonda (yükseklik ≤ 430 px) ağaç iki sayfaya bölünür: kademe 1–5 ve 5–9. Yan tuşla ya da ağaçta yatay kaydırarak geçilir; sayfa hiç kaymaz, sağdaki kart kendi içinde kayar.
+   - Dokunmatikte birim parmağın tam altına kurulur; nokta geçersizse `snapSpot` en yakın uygun yeri (≈34 px içinde) arar.
    - Can-bağımsız etkiler sınırlandırılmıştır: tüm sersemletmeler `stunE()` üzerinden geçer (bittikten sonra kısa bağışıklık, kalıcı kilit yok); Kum Havuzu yalnızca canı `hold × hasar çarpanı` altındaki tehditleri yakalar. Yeni bir anında öldürme / sersemletme etkisi eklerken bu kurala uyun, yoksa `HP_MUL` dengelemesi işe yaramaz.
    - `HP_MUL` değerleri, oyuncunun her bölüme gelişte biriktirdiği puana göre botla dengelenmiştir; bölüm eklerken aynı yöntemle yeniden dengeleyin.
 2. **Yeni kart / bölge eklemek:** `BOARDS` dizisine yeni bir kart (`id`, `code`, `name`, `rev`, `chip`, `colors`, `zones`, `emptySlots`) ekleyin ve yeni parçaları `board:'...'` ile bağlayın. Üstteki kart seçim sekmeleri (`#moboTabs`) otomatik güncellenir; ekran hiçbir zaman sıkışmaz.

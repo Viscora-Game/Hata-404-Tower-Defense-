@@ -794,3 +794,70 @@ html[lang="en"] .foe.new::after{content:'NEW'}
   /* Satır arası dar: adlar tek satır, tam ad seçilince sağdaki kartta görünür */
   .nname{-webkit-line-clamp:1;font-size:8px;max-width:100%;white-space:nowrap;text-overflow:ellipsis;display:block}
 }
+
+/* =====================================================================
+ *  TELEFON: SAYFALI YETENEK AĞACI (kademe 1–5 / 5–9) VE EKRANA SIĞAN DÜZEN
+ *  Kart kendi içinde kayar, sayfa hiç kaymaz. Masaüstü düzeni değişmez.
+ * ===================================================================== */
+@media (max-height:430px){
+  #sUp .upBoard{max-height:100%;display:flex;flex-direction:column;min-height:0}
+  #sUp .upBody{flex:1;min-height:0}
+  #upMain{min-height:0}
+  #card{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  #upMain.paged #treeArea{min-height:0}
+  #upMain.paged #treeCols,
+  #upMain.paged #treeGrid{grid-template-columns:repeat(5,1fr);padding-right:32px;padding-left:2px}
+  #upMain.paged.p1 #treeCols,
+  #upMain.paged.p1 #treeGrid{padding-left:32px;padding-right:2px}
+  #upMain.paged #treeGrid{min-height:0;row-gap:14px;padding-top:9px;padding-bottom:11px;touch-action:pan-y}
+  #upMain.paged .ncell{gap:11px}
+  #upMain.paged .nd{width:44px;height:44px}
+  #upMain.paged .nd canvas{width:27px;height:27px}
+  /* Puan / durum rozeti düğümün alt kenarına oturur: satır başına bir satır kazanılır */
+  #upMain.paged .nd .ncost{
+    position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);
+    height:13px;padding:1px 4px;font-size:9px;white-space:nowrap;z-index:2;
+    box-shadow:0 0 0 1px rgba(0,0,0,.5);
+  }
+  #upMain.paged .nd .ncost svg.i{width:9px;height:9px}
+  #upMain.paged .nname{
+    -webkit-line-clamp:1;display:block;white-space:nowrap;text-overflow:ellipsis;
+    font-size:9.5px;max-width:calc(100% + 20px);margin:0 -10px;
+  }
+  #upMain.paged .tCol{font-size:8px;padding:3px 1px}
+  /* Kahraman bandındaki değer çubukları 3 sütun: 5-6 değerli savunmalarda da 2 satır */
+  #upMain.paged .bars{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 10px}
+  #upMain.paged .bar{grid-template-columns:minmax(0,64px) 1fr auto;gap:4px}
+  #upMain.paged .bar .silk{font-size:8px;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #upMain.paged .bar .v{font-size:10.5px}
+  .pager{
+    position:absolute;top:4px;bottom:4px;right:3px;width:26px;z-index:3;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    border-radius:6px;border:1.5px solid rgba(255,179,71,.55);
+    background:linear-gradient(180deg,rgba(255,179,71,.2),rgba(255,179,71,.07));
+    color:var(--amber);font:700 8.5px/1 var(--ui);letter-spacing:.02em;cursor:pointer;padding:0;
+  }
+  .pager b{font-size:20px;line-height:.8}
+  .pager span{writing-mode:vertical-rl;transform:rotate(180deg)}
+  #upMain.p1 .pager{right:auto;left:3px}
+  .pager:active{transform:scale(.96)}
+}
+/* Çok kısa telefon ekranı (tarayıcı çubukları açıkken): kahraman bandı alt yazısız, ağaç biraz sıkı */
+@media (max-height:380px){
+  .hTop .silk{display:none}
+  #hero .bars{margin-top:4px}
+  #upMain.paged #treeGrid{row-gap:12px;padding-top:7px;padding-bottom:9px}
+  #upMain.paged .tCol{padding:2px 1px}
+}
+/* En kısa ekranlar (≤ 340 px, ör. 667×320 tarayıcı çubuklarıyla) */
+@media (max-height:340px){
+  #upMain.paged .nd{width:40px;height:40px}
+  #upMain.paged .nd canvas{width:25px;height:25px}
+  #upMain.paged #treeGrid{row-gap:10px;padding-top:5px;padding-bottom:8px}
+  #upMain.paged .ncell{gap:10px}
+}
+/* Dar telefonlar: ağaç sütunlarına daha çok yer, adlar kesilmeden okunur */
+@media (max-height:430px) and (max-width:700px){
+  #card{width:186px}
+  .upBody{gap:10px}
+}

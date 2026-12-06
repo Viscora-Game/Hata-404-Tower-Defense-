@@ -80,7 +80,7 @@
     '<b style="color:var(--text)">{c}</b> bölümünü geçince açılır.':'Unlocks after clearing <b style="color:var(--text)">{c}</b>.',
     'Bu savunmanın dalı, {c} bölümünü temizleyince açılır.':'This defense\'s branch unlocks when you clear {c}.',
     'SEÇİM':'CHOICE', 'KADEME':'TIER', '+1 HAK':'+1 SLOT', 'kapalı':'closed',
-    'Seçim {n} · iki yoldan biri':'Choice {n} · one of two paths', 'Kademe {n}':'Tier {n}',
+    'Seçim {n} · iki yoldan biri':'Choice {n} · one of two paths', 'Kademe {n}':'Tier {n}', 'Kademe {a}–{b}':'Tiers {a}–{b}',
     'Kurulunca değişim':'Change when installed', 'Tahmini değişim':'Estimated change',
     'Özel davranış yükseltmesi':'Special behavior upgrade', 'Diğer seçenek ⇄':'Other option ⇄', 'Kurulu':'Installed',
     'Diğer yol seçildi. Yukarıdan sıfırlayıp değiştirebilirsin.':'The other path was chosen. Reset above to change it.',

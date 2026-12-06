@@ -102,12 +102,23 @@
   };
 
   // ------------------ harita kanvası fare / dokunmatik ------------------
-  // Dokunmatikte parmak hayaleti örtmesin diye hayalet parmağın biraz üstünde durur
+  // Birim tam basılan noktaya kurulur. Dokunmatikte nokta geçersizse
+  // (yola / başka birime çok yakın) çevredeki en yakın uygun yere kayar.
   let drag = null;
-  function ghostFrom(ev) {
-    const p = toWorld(ev.clientX, ev.clientY);
-    if (ev.pointerType === 'touch') p.y -= 44 / view.s;
-    return p;
+  const ghostFrom = ev => toWorld(ev.clientX, ev.clientY);
+  function snapSpot(type, x, y, touch) {
+    const c = sim.placeCheck(type, x, y);
+    if (c.ok || !touch || c.why === L('Kilitli') || c.why === L('Hak kalmadı')) return c;
+    const R = 34 / view.s;
+    for (let r = 6 / view.s; r <= R; r += 6 / view.s) {
+      const n = Math.max(8, Math.round(r * view.s / 2));
+      for (let i = 0; i < n; i++) {
+        const a = i / n * Math.PI * 2;
+        const t = sim.placeCheck(type, x + Math.cos(a) * r, y + Math.sin(a) * r);
+        if (t.ok) return t;
+      }
+    }
+    return c;
   }
 
   cv.addEventListener('pointerdown', ev => {
@@ -157,9 +168,9 @@
     if (!G || !drag || drag.id !== ev.pointerId) return;
     drag = null;
     if (G.mode === 'prep' && G.build && G.ghost) {
-      const c = sim.placeCheck(G.build, G.ghost.x, G.ghost.y);
+      const c = snapSpot(G.build, G.ghost.x, G.ghost.y, ev.pointerType !== 'mouse');
       if (c.ok) { sim.placeDef(G.build, c); ui.hudTick(0, true); }
-      else Snd.play('deny');
+      else { Snd.play('deny'); if (c.why) ui.toast(c.why); }
     }
     if (ev.pointerType === 'touch') G.ghost = null;
   });
