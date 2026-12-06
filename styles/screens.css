@@ -861,3 +861,7 @@ html[lang="en"] .foe.new::after{content:'NEW'}
   #card{width:186px}
   .upBody{gap:10px}
 }
+/* Telefon: sekme satırı ve Geri tuşu köşe vidalarından uzak dursun */
+@media (max-height:430px){
+  #sUp .upHead{padding:0 10px 0 11px}
+}
