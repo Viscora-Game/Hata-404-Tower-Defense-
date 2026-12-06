@@ -1,0 +1,204 @@
+/* =====================================================================
+ *  ÇEKİRDEK — KAYIT, KİLİT KONTROLÜ VE İSTATİSTİK HESAPLAMALARI
+ * ===================================================================== */
+((H404) => {
+  'use strict';
+
+  const { state, data } = H404;
+  const { DEF, TREE, TIER_COST, SYS_COST, TIER_GATE, OC, STAGES } = data;
+
+  const SAVE_KEY = 'antivirus-savunmasi-v3';
+
+  function freshSave() {
+    return { v:3, pts:0, tree:{}, cleared:{}, best:{}, muted:false };
+  }
+
+  function loadSave() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (s && s.v === 3) return s;
+    } catch (e) {}
+    return freshSave();
+  }
+
+  function store() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state.save));
+    } catch (e) {}
+  }
+
+  // Başlangıç kaydını yükle
+  state.save = loadSave();
+
+  const T = key => state.save.tree[key] || (state.save.tree[key] = { l:0, f1:null, f2:null, f3:null });
+  const tierOpen = tier => !TIER_GATE[tier] || !!state.save.cleared[TIER_GATE[tier]];
+  const nodeCost = (key, tier) => Math.round((TREE[key].sys ? SYS_COST : TIER_COST)[tier] * TREE[key].mul);
+  const isUnlocked = t => !DEF[t] || !DEF[t].unlock || !!state.save.cleared[DEF[t].unlock];
+  const stageOpen = i => i === 0 || !!state.save.cleared[STAGES[i - 1].id];
+  const curStage = () => {
+    const i = STAGES.findIndex((s, idx) => stageOpen(idx) && !state.save.cleared[s.id]);
+    return i < 0 ? STAGES.length - 1 : i;
+  };
+
+  function sysStats() {
+    const t = T('sys');
+    return {
+      core:    100 + (t.l >= 1 ? 25 : 0) + (t.l >= 5 ? 50 : 0) + (t.l >= 6 && t.f3 === 'a' ? 75 : 0) + (t.l >= 7 ? 60 : 0),
+      charges: 1 + (t.l >= 2 && t.f1 === 'a' ? 1 : 0) + (t.l >= 6 && t.f3 === 'b' ? 1 : 0),
+      loot:    t.l >= 2 && t.f1 === 'b' ? 1.3 : 1,
+      ocCool:  OC.cool * (t.l >= 3 ? .75 : 1) * (t.l >= 7 ? .8 : 1),
+      noHeat:  t.l >= 4 && t.f2 === 'a',
+      ocMult:  t.l >= 4 && t.f2 === 'b' ? 3.5 : 2.5,
+    };
+  }
+
+  function dstats(type) {
+    const t = T(type), b = DEF[type].base, s = { ...b };
+    let dm = 1, rm = 1;
+    if (t.l >= 1) dm *= 1.25;
+    if (t.l >= 3) { dm *= 1.25; s.count = b.count + 1; }
+    if (t.l >= 5) { dm *= 1.4; rm *= 1.1; }
+    if (t.l >= 7) { dm *= 1.5; s.count = b.count + 2; }
+    s.f1 = t.l >= 2 ? t.f1 : null;
+    s.f2 = t.l >= 4 ? t.f2 : null;
+    s.f3 = t.l >= 6 ? t.f3 : null;
+    if (b.dmg) s.dmg = b.dmg * dm;
+    if (b.range) s.range = b.range * rm;
+    if (b.hp) s.hp = b.hp * dm;
+
+    // Seçim III
+    if (s.f3) switch (type) {
+      case 'scan': if (s.f3 === 'a') s.rate *= .67; else { s.dmg *= 1.7; s.rate *= 1.15; } break;
+      case 'hunt': if (s.f3 === 'a') s.agents += 1; else s.rate *= .6; break;
+      case 'wall': if (s.f3 === 'a') s.hp *= 1.7; else s.dmg *= 2; break;
+      case 'bomb': if (s.f3 === 'a') s.radius *= 1.35; else s.rate *= .6; break;
+      case 'heur': if (s.f3 === 'a') { s.range *= 1.3; s.reveal *= 1.3; } else s.dmg *= 1.7; break;
+      case 'zap':  if (s.f3 === 'a') s.bounces += 3; else s.dmg *= 1.6; break;
+    }
+
+    // Seçim I–II ve özel ölçeklenen birimler
+    switch (type) {
+      case 'scan': if (s.f2 === 'b') s.range *= 1.6; break;
+      case 'hunt':
+        if (s.f1 === 'a') { s.agents += 2; s.dmg *= .8; }
+        if (s.f1 === 'b') { s.agents = Math.max(2, s.agents - 1); s.dmg *= 2.2; }
+        if (s.f2 === 'b') { s.speed *= 1.5; s.range *= 1.3; }
+        break;
+      case 'wall':
+        if (s.f1 === 'a') s.hp *= 2;
+        if (s.f1 === 'b') s.dmg *= 3;
+        if (s.f2 === 'b') s.slow = .88;
+        break;
+      case 'bomb':
+        if (s.f1 === 'a') s.radius *= 1.5;
+        if (s.f2 === 'b') { s.rate /= 2; s.dmg *= .75; }
+        break;
+      case 'heur': if (s.f1 === 'a') s.reveal *= 1.5; break;
+      case 'sandbox':
+        s.cap = b.cap + (t.l >= 1 ? 2 : 0) + (t.l >= 3 ? 2 : 0) + (t.l >= 5 ? 3 : 0);
+        if (t.l >= 5) s.reload *= .8;
+        if (s.f1 === 'a') s.deep = true;
+        if (s.f1 === 'b') s.sticky = true;
+        if (s.f2 === 'a') s.burst = 70;
+        if (s.f2 === 'b') s.reload *= .5;
+        if (s.f3 === 'a') s.cap += 5;
+        if (s.f3 === 'b') s.reload *= .6;
+        if (t.l >= 7) s.cap += 4;
+        break;
+      case 'boost':
+        s.buff = b.buff + (t.l >= 1 ? .1 : 0) + (t.l >= 3 ? .1 : 0) + (t.l >= 5 ? .15 : 0);
+        if (s.f1 === 'a') s.range *= 1.5;
+        if (s.f1 === 'b') { s.buff += .25; s.range *= .7; }
+        if (s.f2 === 'a') s.coolB = 1;
+        if (s.f2 === 'b') s.dmgB = .25;
+        if (s.f3 === 'a') s.buff += .2;
+        if (s.f3 === 'b') s.range *= 1.4;
+        if (t.l >= 7) s.buff += .2;
+        break;
+      case 'zap':
+        if (s.f1 === 'a') s.bounces += 4;
+        if (s.f1 === 'b') { s.dmg *= 1.8; s.bounces -= 2; }
+        break;
+    }
+    return s;
+  }
+
+  // Bilgi şeridi ve yetenek ağacı LED çubukları (7 kademe üst sınırlarına kalibreli)
+  const curve = (v, max, p) => Math.pow(Math.min(1, v / max), p);
+
+  function statList(type) {
+    if (type === 'sys') {
+      const s = sysStats();
+      return [
+        { l:'Bütünlük', f:s.core / 310,                 txt:s.core },
+        { l:'Şarj',     f:s.charges / 3,                txt:s.charges },
+        { l:'Aşırtma',  f:s.ocMult / 3.5,               txt:s.ocMult + '×' },
+        { l:'Bekleme',  f:(OC.cool / s.ocCool) * .6,    txt:+s.ocCool.toFixed(1) + ' sn' },
+      ];
+    }
+    const s = dstats(type), b = DEF[type].base, o = [];
+    if (type === 'wall') {
+      o.push(
+        { l:'Yavaşlatma',   f:s.slow,                         txt:`%${Math.round(s.slow * 100)}` },
+        { l:'Yakma',        f:curve(s.dmg, b.dmg * 19.7, .55), txt:`${Math.round(s.dmg)}/sn` },
+        { l:'Dayanıklılık', f:curve(s.hp,  b.hp * 11.2, .62),  txt:Math.round(s.hp) },
+      );
+    } else if (type === 'sandbox') {
+      o.push(
+        { l:'Kapasite', f:s.cap / 21,                  txt:s.cap },
+        { l:'İşlem',    f:(b.reload / s.reload) / 4.2, txt:`${s.reload.toFixed(1)} sn` },
+      );
+    } else if (type === 'boost') {
+      o.push(
+        { l:'Destek', f:s.buff / 1.3,              txt:`+%${Math.round(s.buff * 100)}` },
+        { l:'Alan',   f:s.range / (b.range * 2.31), txt:Math.round(s.range) },
+      );
+    } else {
+      o.push(
+        { l:'Hasar',  f:curve(s.dmg, b.dmg * 6.5, .65), txt:+s.dmg.toFixed(1) },
+        { l:'Menzil', f:s.range / (b.range * 1.8),      txt:Math.round(s.range) },
+        { l:'Hız',    f:(b.rate / s.rate) / 3.4,        txt:`${(1 / s.rate).toFixed(1)}/sn` },
+      );
+      if (s.agents)  o.push({ l:'Ajan',    f:s.agents / 6,                txt:s.agents });
+      if (s.radius)  o.push({ l:'Yarıçap', f:s.radius / (b.radius * 2.05), txt:Math.round(s.radius) });
+      if (s.bounces) o.push({ l:'Sıçrama', f:s.bounces / 12,              txt:s.bounces });
+    }
+    o.push({ l:'Hak', f:s.count / (b.count + 2), txt:s.count });
+    return o;
+  }
+
+  // Yetenek ağacı düğüm sorguları
+  function spentOn(k) {
+    const t = T(k);
+    let sum = 0;
+    for (let i = 0; i < t.l; i++) sum += nodeCost(k, i);
+    return sum;
+  }
+  const forkKey = tier => tier === 1 ? 'f1' : tier === 3 ? 'f2' : tier === 5 ? 'f3' : null;
+  function canAffordNext(k) {
+    const t = T(k);
+    return t.l < TREE[k].nodes.length && tierOpen(t.l) && isUnlocked(k) && state.save.pts >= nodeCost(k, t.l);
+  }
+  function nodeState(k, tier, choice) {
+    const t = T(k), fk = forkKey(tier), chosen = fk ? t[fk] : null;
+    const owned = t.l > tier && (!choice || chosen === choice);
+    const excl = t.l > tier && !!choice && chosen !== choice;
+    const gated = !tierOpen(tier);
+    const next = t.l === tier && isUnlocked(k) && !gated;
+    return { owned, excl, next, gated, can: next && state.save.pts >= nodeCost(k, tier) };
+  }
+  const nodeOf = (k, tier, choice) => {
+    const n = TREE[k].nodes[tier];
+    return Array.isArray(n) ? n[choice === 'b' ? 1 : 0] : n;
+  };
+  function defaultSel(k) {
+    const t = T(k), tier = Math.min(t.l, TREE[k].nodes.length - 1), fk = forkKey(tier);
+    return { k, tier, choice: fk ? (t[fk] || 'a') : null };
+  }
+
+  Object.assign(H404.save, {
+    SAVE_KEY, freshSave, loadSave, store, T, tierOpen, nodeCost, isUnlocked,
+    stageOpen, curStage, sysStats, dstats, statList,
+    spentOn, forkKey, canAffordNext, nodeState, nodeOf, defaultSel,
+  });
+})(window.H404);

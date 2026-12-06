@@ -1,0 +1,206 @@
+/* =====================================================================
+ *  TEMEL DEĞİŞKENLER, RESET VE DONANIM BİLEŞENLERİ
+ *  Devre kartı (PCB), mekanik tuşlar, LED'ler, 7-segment & LCD paneller
+ * ===================================================================== */
+:root{
+  --silk:#e6eee0;
+  --gold:#c9a35a;
+  --gold2:#e9c77e;
+  --text:#ebe5d6;
+  --muted:#93a597;
+  --red:#e0574a;
+  --amber:#ffb347;
+  --green:#7dff7a;
+  --railL:86px;
+  --railR:128px;
+  --sl:env(safe-area-inset-left,0px);
+  --sr:env(safe-area-inset-right,0px);
+  --ui:Bahnschrift,"DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif-condensed,"Segoe UI",sans-serif;
+  --mono:"Lucida Console","Courier New",monospace;
+  --pcbTex:none;
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;
+  height:100%;
+  background:#08120c;
+  color:var(--text);
+  font:14px/1.3 var(--ui);
+  overflow:hidden;
+  user-select:none;
+  -webkit-user-select:none;
+  touch-action:none;
+}
+button{
+  font:inherit;
+  color:inherit;
+  background:none;
+  border:0;
+  padding:0;
+  cursor:pointer;
+}
+button:focus-visible{
+  outline:2px solid var(--amber);
+  outline-offset:2px;
+}
+
+#game{position:fixed;inset:0}
+canvas#cv{display:block;width:100%;height:100%;touch-action:none}
+svg.i{
+  width:17px;
+  height:17px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2.2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex:none;
+}
+.silk{
+  font:600 10px/1.2 var(--ui);
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--silk);
+  opacity:.82;
+}
+.spacer{flex:1}
+
+h1{margin:0;font:700 28px/0.98 var(--ui);letter-spacing:.05em;color:var(--silk)}
+h1 span{color:var(--gold2)}
+h2{margin:0;font:700 19px/1.1 var(--ui);letter-spacing:.03em;color:var(--silk)}
+h3{margin:0;font:700 16px/1.15 var(--ui);color:var(--silk)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.linkbtn{
+  color:rgba(230,238,224,.5);
+  font-size:11px;
+  text-decoration:underline;
+  transition:color .12s;
+}
+@media (hover:hover){
+  .linkbtn:hover{color:var(--silk)}
+}
+
+/* --- Devre kartı paneli --- */
+.board{
+  position:relative;
+  border-radius:12px;
+  padding:16px 20px;
+  background:
+    radial-gradient(circle at 14px 14px,#040705 0 4px,var(--gold) 4.5px 7.5px,transparent 8px),
+    radial-gradient(circle at calc(100% - 14px) 14px,#040705 0 4px,var(--gold) 4.5px 7.5px,transparent 8px),
+    radial-gradient(circle at 14px calc(100% - 14px),#040705 0 4px,var(--gold) 4.5px 7.5px,transparent 8px),
+    radial-gradient(circle at calc(100% - 14px) calc(100% - 14px),#040705 0 4px,var(--gold) 4.5px 7.5px,transparent 8px),
+    var(--pcbTex),
+    linear-gradient(160deg,#16392a,#0b2116);
+  box-shadow:inset 0 0 0 1px #3f7a56,inset 0 0 0 3px #0c2417,0 0 0 1px #000,0 20px 44px rgba(0,0,0,.8);
+}
+.board.wide{max-width:900px;width:100%;margin:auto}
+.board.narrow{max-width:420px;width:100%;text-align:center;margin:auto}
+
+/* --- Mekanik tuş takımı --- */
+.key{
+  --kf:#ece4cf;
+  --kf2:#d3c9ad;
+  --ks:#8c8268;
+  --kt:#2b261d;
+  position:relative;
+  isolation:isolate;
+  border-radius:8px;
+  background:linear-gradient(180deg,var(--kf2),var(--ks));
+  color:var(--kt);
+  box-shadow:0 4px 0 var(--ks),0 5px 0 rgba(0,0,0,.7),0 8px 12px rgba(0,0,0,.45);
+  font:700 13px/1 var(--ui);
+  letter-spacing:.03em;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  height:40px;
+  padding:0 16px;
+  transition:transform .05s,box-shadow .05s,filter .12s;
+  white-space:nowrap;
+}
+.key::before{
+  content:'';
+  position:absolute;
+  inset:2px 3px 6px;
+  border-radius:6px;
+  z-index:-1;
+  background:linear-gradient(180deg,var(--kf),var(--kf2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.07);
+}
+@media (hover:hover){
+  .key:not(:disabled):hover{filter:brightness(1.06)}
+}
+.key:active,.key.down{
+  transform:translateY(3px);
+  box-shadow:0 1px 0 var(--ks),0 2px 0 rgba(0,0,0,.7),0 3px 5px rgba(0,0,0,.4);
+}
+.key:disabled{
+  opacity:.42;
+  cursor:default;
+  transform:translateY(3px);
+  box-shadow:0 1px 0 var(--ks);
+}
+.key.amber{--kf:#ffc76e;--kf2:#e99c3c;--ks:#8b5217;--kt:#2b1504}
+.key.dark{--kf:#4a504c;--kf2:#353a36;--ks:#171a18;--kt:#ece6d6}
+.key.red{--kf:#ec7a68;--kf2:#c84b3c;--ks:#6b2118;--kt:#fff3ec}
+.key.sm{height:32px;padding:0 11px;font-size:12px}
+.key.ico{width:40px;padding:0}
+.key.ico span{display:none}
+
+/* --- LED, 7-segment ve LCD ekranlar --- */
+.led{
+  display:inline-block;
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#1b2a21;
+  box-shadow:inset 0 1px 1px rgba(0,0,0,.6);
+  flex:none;
+}
+.led.on{
+  background:var(--c,#7dff7a);
+  box-shadow:0 0 6px var(--c,#7dff7a),inset 0 -1px 1px rgba(0,0,0,.3);
+}
+.led.blink{animation:blink 1s steps(2) infinite}
+@keyframes blink{
+  50%{background:#1b2a21;box-shadow:inset 0 1px 1px rgba(0,0,0,.6)}
+}
+
+.disp{
+  display:block;
+  background:#040605;
+  border-radius:4px;
+  box-shadow:inset 0 2px 6px #000,0 0 0 1px #2f5440,0 0 0 3px #0a1a10;
+}
+
+.lcd{
+  border-radius:4px;
+  padding:6px 12px;
+  color:#17210b;
+  font:600 12.5px/1.3 var(--ui);
+  background:
+    repeating-linear-gradient(0deg,rgba(0,0,0,.045) 0 1px,transparent 1px 3px),
+    linear-gradient(180deg,#b8c77d,#97aa5b);
+  box-shadow:
+    inset 0 0 0 1px #566c30,
+    inset 0 3px 8px rgba(0,0,0,.28),
+    0 0 0 3px #191e16,
+    0 0 0 4px #3d4637,
+    0 6px 14px rgba(0,0,0,.5);
+}
+.lcd b{color:#070c02}
+.lcd.amber{
+  color:#2a1503;
+  background:
+    repeating-linear-gradient(0deg,rgba(0,0,0,.045) 0 1px,transparent 1px 3px),
+    linear-gradient(180deg,#ffc867,#e9a13d);
+  box-shadow:
+    inset 0 0 0 1px #8a5a1c,
+    inset 0 3px 8px rgba(0,0,0,.25),
+    0 0 0 3px #1e1a14,
+    0 0 0 4px #4a4130,
+    0 6px 14px rgba(0,0,0,.5);
+}

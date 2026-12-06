@@ -1,0 +1,131 @@
+/* =====================================================================
+ *  OYUN İÇİ RAYLAR VE HARİTA ÜSTÜ KATMANLAR
+ * ===================================================================== */
+.rail{
+  position:absolute;
+  top:0;
+  bottom:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:9px 7px;
+  gap:8px;
+  z-index:2;
+  background:var(--pcbTex),linear-gradient(180deg,#143524,#0a1f14);
+}
+#railL{
+  left:0;
+  width:calc(var(--railL) + var(--sl));
+  padding-left:calc(7px + var(--sl));
+  box-shadow:inset -2px 0 0 rgba(201,163,90,.55),inset -4px 0 0 #06110a;
+}
+#railR{
+  right:0;
+  width:calc(var(--railR) + var(--sr));
+  padding-right:calc(7px + var(--sr));
+  box-shadow:inset 2px 0 0 rgba(201,163,90,.55),inset 4px 0 0 #06110a;
+}
+#game.menu .rail,#game.menu #info{display:none}
+
+#stageName{
+  max-width:100%;
+  color:var(--gold2);
+  opacity:1;
+  text-align:center;
+  line-height:1.18;
+}
+#stageName .code{
+  display:block;
+  font-size:8.5px;
+  letter-spacing:.18em;
+  color:var(--silk);
+  opacity:.62;
+}
+#stageName .nm{
+  display:block;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#hud{width:100%;height:160px;display:block}
+.keys{display:flex;flex-direction:column;gap:9px;width:100%}
+.keys .key{width:100%;padding:0}
+
+/* --- Savunma slotları --- */
+#defs{display:grid;grid-template-columns:repeat(2,52px);gap:8px 7px}
+.dkey{width:52px;height:52px;padding:0;flex-direction:column;gap:2px}
+.dkey canvas{width:32px;height:32px;margin-top:2px}
+.dkey .k{position:absolute;top:5px;left:7px;font:700 9px/1 var(--ui);color:#7a705b}
+.dkey .leds{display:flex;gap:3px;height:5px}
+.dkey .leds i{width:5px;height:5px;border-radius:50%;background:#2a7d2a;box-shadow:0 0 4px #7dff7a}
+.dkey .leds i.u{background:#9a917a;box-shadow:none}
+.dkey.down::after{
+  content:'';
+  position:absolute;
+  top:5px;
+  right:6px;
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:var(--amber);
+  box-shadow:0 0 7px var(--amber);
+}
+.dkey.full canvas{opacity:.35}
+.dkey .lk{display:none;position:absolute;inset:0 0 4px;place-items:center;color:#d8cfb8}
+.dkey.locked{--kf:#5f5c54;--kf2:#4b4841;--ks:#262420;--kt:#d8cfb8}
+.dkey.locked canvas,.dkey.locked .leds{visibility:hidden}
+.dkey.locked .lk{display:grid}
+
+#bAct{width:112px;height:50px;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+#bAct .chg{display:flex;gap:3px}
+#bAct .chg i{width:6px;height:6px;border-radius:50%;background:#2b1504}
+#bAct .chg i.u{opacity:.25}
+#bClear{width:112px}
+
+/* --- Harita üstü bilgi şeridi, bildirim ve kaldır menüsü --- */
+#info{
+  position:absolute;
+  bottom:9px;
+  left:calc(var(--railL) + var(--sl) + 12px);
+  right:calc(var(--railR) + var(--sr) + 12px);
+  display:flex;
+  justify-content:center;
+  pointer-events:none;
+  z-index:3;
+}
+#infoIn{display:flex;align-items:center;gap:10px;max-width:620px;padding:5px 12px 5px 6px}
+#infoIn:empty{display:none}
+#infoIn canvas{width:38px;height:38px;flex:none}
+#infoIn .chips{display:flex;gap:9px;flex-wrap:wrap;margin-top:2px;font-size:11.5px}
+#infoIn .chips span{white-space:nowrap}
+
+#toast{
+  position:absolute;
+  top:9px;
+  left:50%;
+  transform:translateX(-50%);
+  padding:7px 16px;
+  display:none;
+  z-index:6;
+  max-width:min(520px,calc(100% - 280px));
+  text-align:center;
+  pointer-events:none;
+}
+#toast.pop{animation:toastIn .16s ease-out both}
+@keyframes toastIn{
+  from{opacity:0;transform:translate(-50%,-6px)}
+  to{opacity:1;transform:translate(-50%,0)}
+}
+
+#pop{
+  position:absolute;
+  display:none;
+  z-index:5;
+  transform:translate(-50%,-100%);
+  animation:popIn .12s ease-out both;
+}
+@keyframes popIn{
+  from{opacity:0;transform:translate(-50%,-92%) scale(.94)}
+  to{opacity:1;transform:translate(-50%,-100%) scale(1)}
+}

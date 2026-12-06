@@ -1,0 +1,201 @@
+/* =====================================================================
+ *  GİRDİ — FARE, DOKUNMATİK, KLAVYE KISAYOLLARI VE ARAYÜZ OLAYLARI
+ * ===================================================================== */
+((H404) => {
+  'use strict';
+
+  const { state, util, data, save: sv, audio, view: vw, sim, ui } = H404;
+  const { $ } = util;
+  const { DEF } = data;
+  const { Snd } = audio;
+  const { cv, view, toWorld } = vw;
+
+  // ------------------ ekran ve menü tuşları ------------------
+  $('bUpgrades').onclick = () => { Snd.init(); Snd.play('ui'); ui.openUpgrades('home'); };
+  $('mUp').onclick       = () => { Snd.init(); Snd.play('ui'); ui.openUpgrades('menu'); };
+  $('mBack').onclick     = () => { Snd.play('ui'); ui.openHome(); };
+  $('hStages').onclick   = () => { Snd.init(); Snd.play('ui'); ui.openMenu(); };
+
+  $('bReset').onclick = () => {
+    if (confirm('Tüm ilerleme ve puanlar silinsin mi?')) {
+      const m = state.save.muted;
+      state.save = sv.freshSave();
+      state.save.muted = m;
+      sv.store();
+      ui.openHome();
+    }
+  };
+
+  $('bSound').onclick = () => {
+    Snd.init();
+    state.save.muted = !state.save.muted;
+    sv.store();
+    $('bSound').innerHTML = state.save.muted
+      ? `${ui.ICON.sndOff}<span>Ses kapalı</span>`
+      : `${ui.ICON.sndOn}<span>Ses</span>`;
+    Snd.play('ui');
+  };
+
+  document.addEventListener('fullscreenchange', ui.paintFull);
+  document.addEventListener('webkitfullscreenchange', ui.paintFull);
+  $('bFull').onclick = async () => {
+    Snd.init();
+    Snd.play('ui');
+    const de = document.documentElement;
+    try {
+      if (!ui.fsEl()) {
+        if (de.requestFullscreen) await de.requestFullscreen({ navigationUI:'hide' });
+        else de.webkitRequestFullscreen();
+        try { await screen.orientation.lock('landscape'); } catch (e) {}
+      } else {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else document.webkitExitFullscreen();
+      }
+    } catch (e) {
+      ui.toast('Bu sayfada tam ekran açılamıyor.');
+    }
+    ui.paintFull();
+  };
+
+  $('bUpBack').onclick = ui.closeUpgrades;
+  $('rMenu').onclick   = ui.openHome;
+  $('rUp').onclick     = () => ui.openUpgrades('result');
+  $('rRetry').onclick  = () => sim.startStage(state.G.idx);
+  $('rNext').onclick   = () => sim.startStage(state.G.idx + 1);
+  $('pMenu').onclick   = ui.openHome;
+  $('pRetry').onclick  = () => sim.startStage(state.G.idx);
+  $('pResume').onclick = sim.resume;
+
+  $('bAct').onclick = () => {
+    const G = state.G;
+    if (!G) return;
+    G.mode === 'prep' ? sim.beginBattle() : sim.useAbility();
+  };
+  $('bClear').onclick = () => {
+    const G = state.G;
+    if (G && G.mode === 'prep') {
+      [...G.defs].forEach(sim.removeDef);
+      ui.hidePop();
+      Snd.play('ui');
+      ui.hudTick(0, true);
+    }
+  };
+  $('bSpeed').onclick = () => {
+    const G = state.G;
+    if (G) {
+      G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 3 : 1;
+      Snd.play('ui');
+      ui.hudTick(0, true);
+    }
+  };
+  $('bPause').onclick = sim.pauseGame;
+  $('popBtn').onclick = () => {
+    const d = $('pop')._def, G = state.G;
+    if (d && G && G.mode === 'prep') {
+      sim.removeDef(d);
+      Snd.play('ui');
+      ui.hudTick(0, true);
+    }
+    ui.hidePop();
+  };
+
+  // ------------------ harita kanvası fare / dokunmatik ------------------
+  // Dokunmatikte parmak hayaleti örtmesin diye hayalet parmağın biraz üstünde durur
+  let drag = null;
+  function ghostFrom(ev) {
+    const p = toWorld(ev.clientX, ev.clientY);
+    if (ev.pointerType === 'touch') p.y -= 44 / view.s;
+    return p;
+  }
+
+  cv.addEventListener('pointerdown', ev => {
+    Snd.init();
+    const G = state.G;
+    if (!G || G.mode === 'end' || ui.screenOpen()) return;
+    const p = toWorld(ev.clientX, ev.clientY);
+    if (ev.button === 2) {
+      G.build = null; G.sel = null;
+      ui.hidePop(); ui.setInfo();
+      return;
+    }
+    if (G.mode === 'prep' && G.build) {
+      drag = { id:ev.pointerId };
+      G.ghost = ghostFrom(ev);
+      cv.setPointerCapture(ev.pointerId);
+      return;
+    }
+    ui.hidePop();
+    const d = sim.defAt(p.x, p.y, (ev.pointerType === 'touch' ? 40 : 24) * view.dv);
+    if (G.mode === 'battle') {
+      if (d) { G.sel = d; sim.overclock(d); }
+      else G.sel = null;
+      return;
+    }
+    if (G.mode === 'prep') {
+      G.sel = d;
+      if (d) ui.showPop(d);
+    }
+  });
+
+  cv.addEventListener('pointermove', ev => {
+    const G = state.G;
+    if (!G) return;
+    G.mouse = toWorld(ev.clientX, ev.clientY);
+    if (G.mode === 'prep' && G.build && (drag || ev.pointerType === 'mouse')) {
+      G.ghost = ghostFrom(ev);
+    }
+    if (ev.pointerType === 'mouse' && !ui.screenOpen()) {
+      if (G.mode === 'prep' && G.build) cv.style.cursor = 'crosshair';
+      else cv.style.cursor = sim.defAt(G.mouse.x, G.mouse.y, 24 * view.dv) ? 'pointer' : 'default';
+    }
+  });
+
+  cv.addEventListener('pointerup', ev => {
+    const G = state.G;
+    if (!G || !drag || drag.id !== ev.pointerId) return;
+    drag = null;
+    if (G.mode === 'prep' && G.build && G.ghost) {
+      const c = sim.placeCheck(G.build, G.ghost.x, G.ghost.y);
+      if (c.ok) { sim.placeDef(G.build, c); ui.hudTick(0, true); }
+      else Snd.play('deny');
+    }
+    if (ev.pointerType === 'touch') G.ghost = null;
+  });
+
+  cv.addEventListener('pointercancel', () => { drag = null; if (state.G) state.G.ghost = null; });
+  cv.addEventListener('pointerleave', ev => {
+    if (state.G && ev.pointerType === 'mouse' && !drag) state.G.ghost = null;
+    cv.style.cursor = 'default';
+  });
+  cv.addEventListener('contextmenu', ev => ev.preventDefault());
+
+  // ------------------ klavye ve pencere olayları ------------------
+  addEventListener('keydown', ev => {
+    if ($('sPause').classList.contains('show')) {
+      if (ev.key === 'Escape') sim.resume();
+      return;
+    }
+    const G = state.G;
+    if (!G || G.mode === 'end' || ui.screenOpen()) return;
+    const t = Object.keys(DEF).find(k => DEF[k].key === ev.key);
+    if (t) { sim.selectBuild(t); return; }
+    if (ev.code === 'Space') { ev.preventDefault(); $('bAct').onclick(); }
+    else if (ev.key === 'q' || ev.key === 'Q') sim.useAbility();
+    else if (ev.key === 'f' || ev.key === 'F') $('bSpeed').onclick();
+    else if (ev.key === 'Escape') {
+      if (G.build) { G.build = null; ui.setInfo(); }
+      else sim.pauseGame();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    const G = state.G;
+    if (document.hidden && G && G.mode === 'battle' && !G.paused) sim.pauseGame();
+  });
+
+  addEventListener('resize', () => {
+    vw.layoutView();
+    if ($('sUp').classList.contains('show')) ui.renderUpgrades();
+    ui.refreshBriefMap();
+  });
+})(window.H404);
