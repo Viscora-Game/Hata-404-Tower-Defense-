@@ -5,7 +5,7 @@
   'use strict';
 
   const { state, util, data, save: sv } = H404;
-  const { $, fmtTime, esc, L: T, up, LOC } = util;
+  const { $, fmtTime, esc, L: T, up, loc } = util;
   const { ENEMY, LEAK_TIP, DEF, TREE_KEYS, STAGES, stageCode } = data;
 
   const lead = (a, b, n = 32) => a + ' ' + '.'.repeat(Math.max(2, n - a.length - String(b).length - 2)) + ' ' + b;
@@ -14,9 +14,9 @@
     const G = state.G, pct = Math.round(G.integ / G.integMax * 100), d = new Date();
     const lines = [
       lead(T('BÖLÜM'), `${stageCode(G.idx)} ${up(G.st.name)}`),
-      lead(T('TARİH'), d.toLocaleDateString(LOC)),
+      lead(T('TARİH'), d.toLocaleDateString(loc())),
       '',
-      lead(T('TEMİZLENEN'), G.kills.toLocaleString(LOC)),
+      lead(T('TEMİZLENEN'), G.kills.toLocaleString(loc())),
       lead(up(T('Bütünlük')), T('%{p}', { p:pct })),
       lead(T('SÜRE'), fmtTime(G.time)),
       '-'.repeat(32),
@@ -43,7 +43,7 @@
       ['d', ''],
       ['',  T('bölüm ........ {c} {n}', { c:stageCode(G.idx), n:G.st.name })],
       ['',  T('süre ......... {t}  (%{p} ilerleme)', { t:fmtTime(G.time), p:pr })],
-      ['',  T('temizlenen ... {k}', { k:G.kills.toLocaleString(LOC) })],
+      ['',  T('temizlenen ... {k}', { k:G.kills.toLocaleString(loc()) })],
       ['d', ''],
       ['d', T('-- sızıntı dökümü --')],
       ...top.map(([t, n]) => ['', `  ${ENEMY[t].name.padEnd(17, ' ')} x${n}`]),

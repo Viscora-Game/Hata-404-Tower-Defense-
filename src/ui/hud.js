@@ -178,5 +178,8 @@
     }
   }
 
+  // Duraklatmadan dil değişirse: ray başlıklarını ve gösterge yazılarını yenile
+  H404.onLang(() => { hudKey = ''; if (state.G) { buildRail(); setInfo(); hudTick(0, true); } });
+
   Object.assign(H404.ui, { buildRail, setInfo, toast, showPop, hidePop, drawHud, hudTick });
 })(window.H404);

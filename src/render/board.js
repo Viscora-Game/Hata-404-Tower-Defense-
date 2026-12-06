@@ -214,5 +214,8 @@
     return boardCache[st.id] || (boardCache[st.id] = renderBoard(mp.buildMap(st.map), 11 + STAGES.indexOf(st) * 977, st));
   }
 
+  // Kart üstündeki baskı yazıları dile bağlı: dil değişince önbelleği boşalt
+  H404.onLang(() => { for (const k in boardCache) delete boardCache[k]; });
+
   Object.assign(H404.gfx, { drawPort, renderBoard, renderBoardCached });
 })(window.H404);

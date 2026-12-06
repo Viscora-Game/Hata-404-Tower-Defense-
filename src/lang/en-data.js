@@ -1,13 +1,17 @@
 /* =====================================================================
  *  İNGİLİZCE VERİ ÇEVİRİSİ
- *  Yalnızca dil 'en' ise düşman, savunma, yetenek ağacı, parça ve bölüm
- *  metinlerini İngilizce karşılıklarıyla değiştirir. Sayısal veriye dokunmaz.
+ *  Düşman, savunma, yetenek ağacı, parça ve bölüm metinlerini seçili dile
+ *  göre İngilizce / Türkçe arasında değiştirir. Sayısal veriye dokunmaz.
  * ===================================================================== */
 ((H404) => {
   'use strict';
-  if (H404.lang !== 'en') return;
-
   const D = H404.data;
+
+  // Her çeviri bir "yama" olarak kaydedilir: Türkçe asıl değer saklanır,
+  // dil değişince alan EN ya da TR değerine çevrilir (sayfa yeniden yüklenmez).
+  const patches = [];
+  const set = (o, k, en) => { if (o && en != null) patches.push({ o, k, tr:o[k], en }); };
+  const setAll = (o, map) => { for (const k in map) set(o, k, map[k]); };
   const DEF = () => D.DEF;
 
   /* ---------- Düşmanlar ---------- */
@@ -16,9 +20,9 @@
     rootkit:'Rootkit', miner:'Crypto Miner', lbomb:'Logic Bomb', c2:'Command Server', ransom:'Ransomware',
     echo:'Echo', bootkit:'Bootkit', surge:'Power Surge', ddos:'DDoS Packet', replica:'Replicator', zeroday:'Zero-Day',
   };
-  for (const k in ENEMY_EN) if (D.ENEMY[k]) D.ENEMY[k].name = ENEMY_EN[k];
+  for (const k in ENEMY_EN) set(D.ENEMY[k], 'name', ENEMY_EN[k]);
 
-  Object.assign(D.ENEMY_INFO, {
+  setAll(D.ENEMY_INFO, {
     virus:   'Standard threat. Advances in large waves.',
     worm:    'Very fast but fragile. Slows and area damage work well.',
     trojan:  'Slow, heavy threat with high durability.',
@@ -39,7 +43,7 @@
   });
 
   const n = k => DEF()[k].name;
-  Object.assign(D.LEAK_TIP, {
+  setAll(D.LEAK_TIP, {
     virus:   () => `Place a ${n('scan')} near the entrances so the first wave melts before it spreads.`,
     worm:    () => `Worms are fast and numerous: slow them with a ${n('wall')}, hit the crowd with ${n('bomb')}.`,
     trojan:  () => `Trojans are tough: raise damage on the ${n('scan')} branch and focus several shooters on one spot.`,
@@ -73,7 +77,7 @@
     rail:     ['Railgun', 'Piercer', 'Charges slowly; fires at the toughest threat, piercing everything in line and ignoring armor.'],
     rollback: ['System Restore', 'Push-back', 'Rewinds the threats closest to the core back along their path.'],
   };
-  for (const k in DEF_EN) if (D.DEF[k]) [D.DEF[k].name, D.DEF[k].job, D.DEF[k].desc] = DEF_EN[k];
+  for (const k in DEF_EN) ['name', 'job', 'desc'].forEach((f, i) => set(D.DEF[k], f, DEF_EN[k][i]));
 
   /* ---------- Yetenek ağacı ---------- */
   const NODE_EN = {
@@ -199,10 +203,8 @@
   for (const k in D.TREE) {
     for (const x of D.TREE[k].nodes) {
       for (const y of (Array.isArray(x) ? x : [x])) {
-        if (y._tr) continue;
-        y._tr = 1;
-        y.name = NODE_EN[y.name] || y.name;
-        y.eff = effEN(y.eff);
+        set(y, 'name', NODE_EN[y.name] || y.name);
+        set(y, 'eff', effEN(y.eff));
       }
     }
   }
@@ -215,8 +217,8 @@
   const SLOT_EN = { 'LGA SOKET':'LGA SOCKET', 'ATX 24-PİN':'ATX 24-PIN', 'OPTİK HAT':'OPTICAL LINK' };
   for (const list of [D.PART_META, D.PARTS, D.PLANNED_PARTS]) {
     for (const p of list || []) {
-      if (PART_EN[p.id]) p.name = PART_EN[p.id];
-      if (SLOT_EN[p.slot]) p.slot = SLOT_EN[p.slot];
+      set(p, 'name', PART_EN[p.id]);
+      set(p, 'slot', SLOT_EN[p.slot]);
     }
   }
   const BOARD_EN = { main:'Motherboard', srv:'Server Board' };
@@ -225,9 +227,9 @@
     'GÜÇ · VRM':'POWER · VRM', 'AĞ OMURGASI':'NETWORK SPINE', 'DEPOLAMA':'STORAGE', 'ÇEKİRDEK II':'CORE II',
   };
   for (const b of D.BOARDS) {
-    if (BOARD_EN[b.id]) b.name = BOARD_EN[b.id];
-    for (const z of b.zones || []) z[1] = ZONE_EN[z[1]] || z[1];
-    for (const e of b.emptySlots || []) e.slot = SLOT_EN[e.slot] || e.slot;
+    set(b, 'name', BOARD_EN[b.id]);
+    for (const z of b.zones || []) set(z, 1, ZONE_EN[z[1]]);
+    for (const e of b.emptySlots || []) set(e, 'slot', SLOT_EN[e.slot]);
   }
 
   const SUB_EN = {
@@ -244,8 +246,9 @@
     raid:'Four disk stripes', raid2:'Parity disk', raid3:'Zero-Day',
   };
   for (const s of D.STAGES) {
-    if (SUB_EN[s.id]) s.sub = SUB_EN[s.id];
-    const key = s.part || s.id;
-    if (PART_EN[key]) s.name = PART_EN[key];
+    set(s, 'sub', SUB_EN[s.id]);
+    set(s, 'name', PART_EN[s.part || s.id]);
   }
+
+  H404.onLang(l => { for (const p of patches) p.o[p.k] = l === 'en' ? p.en : p.tr; });
 })(window.H404);

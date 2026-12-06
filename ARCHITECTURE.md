@@ -67,7 +67,7 @@ src/
 
 ## Dil Desteği (TR / EN)
 
-- Oyun cihaz/tarayıcı dilini algılar: Türkçe ise TR, diğer tüm dillerde EN. Oyuncu Ayarlar → Sistem → Dil ile değiştirebilir (`save.lang`, sayfa yeniden yüklenir).
+- Oyun cihaz/tarayıcı dilini algılar: Türkçe ise TR, diğer tüm dillerde EN. Oyuncu Ayarlar → Sistem → Dil ile değiştirebilir (`save.lang`). Değişim sayfa yeniden yüklenmeden uygulanır: veri çevirileri yama olarak saklanır, dile bağlı önbellekler `H404.onLang()` kancasıyla temizlenir.
 - Kodda metinler Türkçe yazılır ve `L('Türkçe metin', { değişken })` ile sarılır; İngilizce karşılık `src/lang/en-ui.js` sözlüğüne aynı anahtarla eklenir. Sözlükte olmayan metin Türkçe görünür.
 - Veri metinleri (düşman/savunma adları, ağaç düğümleri, bölüm alt başlıkları) `src/lang/en-data.js` içinde çevrilir. Yeni düşman, savunma, düğüm veya bölüm eklerken oraya da İngilizcesini yazın.
 - Sayı ve tarih biçimi için `util.LOC`, büyük harfe çevirmek için `util.up()` kullanın (`'tr-TR'` sabit yazmayın).

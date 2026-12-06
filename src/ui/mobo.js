@@ -8,7 +8,7 @@
   'use strict';
 
   const { state, util, data, save: sv, audio, view: vw, gfx, ui } = H404;
-  const { UIF, $, fmtTime, L: T, up, LOC } = util;
+  const { UIF, $, fmtTime, L: T, up, loc } = util;
   const { BOARDS, PARTS, PLANNED_PARTS, STAGES, TREE_KEYS, partOf, partStages, stageCode } = data;
   const { Snd } = audio;
   const { circ, metal, glow, paintCanvas, paintDisp, pcbTexCanvas, drawHW } = gfx;
@@ -21,6 +21,8 @@
   ];
 
   const baseCache = {};
+  // Bölge ve lejant yazıları dile bağlı: dil değişince önbelleği boşalt
+  H404.onLang(() => { for (const k in baseCache) delete baseCache[k]; });
   let activeBoardId = 'main';
   let selectedPartId = null;
   let hoveredPartId = null;
@@ -590,7 +592,7 @@
         <span class="subCode">${stageCode(stageIdx)}</span>
         <span class="subMid">
           <b>${s.sub}</b>
-          <small>${T('{n} tehdit', { n:s.total.toLocaleString(LOC) })} · ${fmtTime(s.duration)}${s.events.length ? ` · ${T('{n} patron', { n:s.events.length })}` : ''}</small>
+          <small>${T('{n} tehdit', { n:s.total.toLocaleString(loc()) })} · ${fmtTime(s.duration)}${s.events.length ? ` · ${T('{n} patron', { n:s.events.length })}` : ''}</small>
         </span>
         <span class="subTag">${
           ok ? T('%{p}', { p:best ?? 0 })

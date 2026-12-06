@@ -96,7 +96,7 @@
     'Tarayıcı çubuklarını gizler, ekranı yatay kilitler.':'Hides the browser bars and locks landscape.',
     'Bu tarayıcı desteklemiyor. iPhone\'da: Paylaş → <b>Ana Ekrana Ekle</b> ile tam ekran açılır.':'Not supported by this browser. On iPhone: Share → <b>Add to Home Screen</b> for fullscreen.',
     'YOK':'N/A', 'SİSTEM YAPILANDIRMASI':'SYSTEM CONFIGURATION', 'Dil':'Language',
-    'Varsayılan: cihaz dili. Değişince oyun yeniden yüklenir.':'Default: device language. The game reloads when changed.',
+    'Varsayılan: cihaz dili.':'Default: device language.',
     'Ses efektleri':'Sound effects', 'Kule, patlama ve arayüz sesleri.':'Tower, explosion and interface sounds.',
     'Titreşim':'Vibration', 'Çekirdeğe hasar ve satın almada kısa titreşim.':'Short vibration on core damage and purchases.',
     'Ekran sarsıntısı':'Screen shake', 'Patron ve büyük patlamalarda kamera sarsılır.':'The camera shakes on bosses and big explosions.',
@@ -120,18 +120,19 @@
       'A tower defense game set inside a computer: stop the viruses with antivirus defenses before they reach the core.',
   });
 
-  // index.html'deki sabit metinler: metin düğümleri, title ve meta açıklaması
-  if (H404.lang === 'en') {
-    const EN = H404.EN;
-    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    const nodes = [];
-    while (walk.nextNode()) nodes.push(walk.currentNode);
-    for (const n of nodes) {
-      const t = n.nodeValue.trim();
-      if (t && EN[t] != null) n.nodeValue = n.nodeValue.replace(t, EN[t]);
-    }
-    for (const el of document.querySelectorAll('[title]')) if (EN[el.title] != null) el.title = EN[el.title];
-    const md = document.querySelector('meta[name="description"]');
-    if (md && EN[md.content] != null) md.content = EN[md.content];
+  // index.html'deki sabit metinler: metin düğümleri, title ve meta açıklaması.
+  // Türkçe asılları bir kez toplanır; dil değişince bunlardan yeniden yazılır.
+  const EN = H404.EN, items = [];
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const n = walk.currentNode, t = n.nodeValue.trim();
+    if (t && EN[t] != null) items.push({ get:() => n.nodeValue, put:v => { n.nodeValue = v; }, tr:n.nodeValue, en:n.nodeValue.replace(t, EN[t]) });
   }
+  for (const el of document.querySelectorAll('[title]')) {
+    if (EN[el.title] != null) items.push({ put:v => { el.title = v; }, tr:el.title, en:EN[el.title] });
+  }
+  const md = document.querySelector('meta[name="description"]');
+  if (md && EN[md.content] != null) items.push({ put:v => { md.content = v; }, tr:md.content, en:EN[md.content] });
+
+  H404.onLang(l => { for (const it of items) it.put(l === 'en' ? it.en : it.tr); });
 })(window.H404);

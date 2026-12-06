@@ -1,0 +1,123 @@
+HATA 404 · Tower Defense — Denetim ve Düzeltme Listesi (Claude İçin)
+====================================================================
+
+Aşağıdaki maddeler statik kod taraması ve canlı tarayıcı (TR + EN) testi ile
+doğrulanmış gerçek hatalardır. Oyun dengesi/mantığını bozmadan sırayla
+düzeltilebilir. (Not: Konsol/ağ hatası yok, 33 harita + 17 düşman + 11 savunma
++ sw.js + EN sözlüğü temel olarak sağlam.)
+
+
+1) [YÜKSEK] İngilizce modda "+1 SLOT" rozetleri tamamen kayboluyor
+------------------------------------------------------------------
+Dosya : src/ui/upgrades.js (satır 254–256)
+Sorun : `if (/\+1 (yerleştirme )?hak/.test(o.eff))`
+        İngilizce modda `src/lang/en-data.js` `o.eff` metnini yerinde
+        "+1 placement slot" / "+1 slot" olarak çevirdiği için regex hiç
+        eşleşmiyor; Sürüm 3 ve Sürüm 5 düğümlerinde "+1 SLOT" rozeti çıkmıyor.
+Çözüm : Metin regex'i yerine doğrudan kademe/dal bilgisinden kontrol et:
+        `if (!tr.sys && (tier === 2 || tier === 6))`
+        (veya `/\+1 ((yerleştirme )?hak|(placement )?slot)/i.test(o.eff)`).
+
+
+2) [YÜKSEK] İngilizce brifing ekranında yeni düşman rozeti "YENİ" yazıyor
+-------------------------------------------------------------------------
+Dosya : styles/screens.css (satır 269–270)
+Sorun : `.foe.new::after { content: 'YENİ'; }` sabit Türkçe yazılmış.
+        İngilizce modda yeni düşman kartlarında "NEW" yerine "YENİ" görünüyor.
+Çözüm : Hemen altına şu kuralı ekle:
+        `html[lang="en"] .foe.new::after { content: 'NEW'; }`
+
+
+3) [ORTA] 10. ve 11. donanım parçası "PARÇA 010" / "PARÇA 011" yazıyor
+----------------------------------------------------------------------
+Dosya : src/ui/mobo.js (satır 540)
+Sorun : `` `${T('PARÇA')} 0${p.globalIdx + 1} · ${p.slot || p.label}` ``
+        10. parça (Ağ Geçidi) ve 11. parça (Yedekleme Dizisi) "PARÇA 010" ve
+        "PARÇA 011" (EN: "PART 010" / "PART 011") olarak görünüyor.
+Çözüm : Sabit `0` yerine `String(p.globalIdx + 1).padStart(2, '0')` kullan.
+
+
+4) [ORTA] 9 sütunlu yetenek ağacında "+1 HAK" rozeti komşuya biniyor ve adlar kesiliyor
+---------------------------------------------------------------------------------------
+Dosya : styles/screens.css (satır 413–513) ve gerekirse .upBoard genişliği
+Sorun : Yetenek ağacı 7 sütundan 9 sütuna çıkınca düğümler (.nd: 52px) ve
+        "+1 HAK" rozetleri (.nd .plus: right: -10px) eski ölçüde kalmış.
+        1280x720 masaüstünde bile:
+        - Sürüm 3 ve Sürüm 5 üzerindeki "+1 HAK" rozeti sağdaki "İşaretleme" /
+          "Zırh delici" kutularının sol kenarına çarpıyor.
+        - Düğümler arası PCB bağlantı çizgileri (svg) çok daralıyor.
+        - "Keskin nişan" -> "Keskin niş...", "Hızlı hedefleme" -> "Hızlı hedef..."
+          şeklinde kesiliyor.
+Çözüm : 9 sütuna göre `.nd` boyutunu biraz ferahlat (ör. 44–46px, ikon 28px),
+        `.nd .plus` rozetini düğümün üst-ortasına al (`right: auto; left: 50%;
+        transform: translateX(-50%); top: -8px`) böylece sağdaki sütuna asla
+        taşmaz; `.nname` için 2 satıra kırılmaya veya biraz daha kompakt
+        font/genişliğe izin ver.
+
+
+5) [ORTA] Çatal onay durumu (forkArm) sekme değişimi ve sıfırlamada temizlenmiyor
+---------------------------------------------------------------------------------
+Dosya : src/ui/upgrades.js (satır 78–83, 109–118, 137)
+Sorun : `openUpgrades`, `resetTree` ve üst sekme tıklamasında (`b.onclick`)
+        `forkArm = null;` yapılmıyor. Bir çatal onay modundayken başka sekmeye
+        geçip dönüldüğünde veya ekran yeniden açıldığında kırmızı onay durumu
+        takılı kalabiliyor.
+Çözüm : `openUpgrades`, `resetTree` ve sekme `b.onclick` içine `forkArm = null;`
+        ekle.
+
+
+6) [ORTA] Yeni 3 kule + Seçim IV + Sürüm 6'da 31 adet ağaç-içi tekrar simge var
+-------------------------------------------------------------------------------
+Dosya : src/render/skillIcons.js (SKILL_ICON_MAP, satır 15–25)
+Sorun : `SKILL_ICON_MAP` ilk 9 ağaç ve ilk 7 kademeye (0..6) göre yazıldığı
+        için yeni eklenen `cool`, `rail`, `rollback` kuleleri ve tüm ağaçlardaki
+        Seçim IV (7a/7b) + Sürüm 6 (8) düğümleri eski simgeleri tekrar ediyor.
+        Aynı ağaç içinde tekrar eden 31 düğüm çifti:
+        - scan    : 1a Delici atış = 7a Zırh delici (pierce)
+                    5a Aşırı hız = 7b Hızlı hedefleme (rapid)
+                    6 Sürüm 5 = 8 Sürüm 6 (dmgbig)
+        - hunt    : 1a Sürü = 7a Ajan filosu (swarm)
+                    6 Sürüm 5 = 8 Sürüm 6 (dmgbig)
+        - wall    : 1a Kalın duvar = 7a Yansıtıcı kaplama (thick)
+                    1b Ateş duvarı = 7b Plazma (fire)
+                    6 Sürüm 5 = 8 Sürüm 6 (wall_s5)
+        - bomb    : 1b Parçalı paket = 7a İkiz paket (cluster)
+                    6 Sürüm 5 = 8 Sürüm 6 (dmgbig)
+        - heur    : 1b İmza kırıcı = 7a Zırh analizi (sigbreak)
+                    6 Sürüm 5 = 8 Sürüm 6 (dmgbig)
+        - zap     : 1a Uzun zincir = 7a Topraklama (longchain)
+                    5b Yüksek voltaj = 7b Kondansatör (high_volt)
+                    6 Sürüm 5 = 8 Sürüm 6 (dmgbig)
+        - sandbox : 5a Büyük havuz = 7a Dev havuz (mega_pool)
+                    5b Anında işlem = 7b Turbo işlem (instant_proc)
+                    6 Sürüm 5 = 8 Sürüm 6 (cap5)
+        - boost   : 5a Güçlü sinyal = 7a Çift kanal (strong_sig)
+                    3b Hasar yaması = 7b Zırh yaması (dmgpatch)
+                    6 Sürüm 5 = 8 Sürüm 6 (buff5)
+        - cool    : 0 Sürüm 2 = 1b Derin soğuk = 2 Sürüm 3 (üçü de freeze)
+                    6 Sürüm 5 = 8 Sürüm 6 (dmgbig)
+        - rail    : 0 Sürüm 2 = 2 Sürüm 3 (dmg)
+                    3b Hızlı kondansatör = 7b Süper iletken (rapid)
+                    6 Sürüm 5 = 8 Sürüm 6 (dmgbig)
+        - rollback: 6 Sürüm 5 = 8 Sürüm 6 (buff5)
+        - sys     : 1a Yedek şarj = 7a Yedek şarj III (battery)
+                    3b Turbo = 7b Uzun aşırtma (turbo)
+                    6 Tam koruma = 8 Çekirdek zırhı III (full_guard)
+Çözüm : `SKILL_ICON_MAP`'e `cool`, `rail`, `rollback` ve tüm ağaçların `7a`,
+        `7b`, `8` yuvalarını ekle; Sürüm 6 (dmg6 / wall_s6 / cap6 / buff6) ve
+        Seçim IV düğümlerine özgün simgeler çiz (0 ağaç-içi tekrar).
+
+
+7) [DÜŞÜK] Küçük oynanış / metin cilaları
+-----------------------------------------
+- src/core/simulation.js (satır 745): Karantina `İkiz paket` `if (s.twin && inR.length > 1)`
+  şartı yüzünden menzilde tek patron kaldığında ikinci paketi atmıyor.
+  `if (s.twin)` yapıp birden fazla hedef varsa farklı hedefe, tek hedef varsa
+  aynı hedefe atması açıklamayla ("Her atışta ikinci bir paket fırlatır")
+  daha tutarlı olur.
+- src/core/simulation.js (satır 891–895): Karantina `cluster` alt paketleri
+  `ap: p.ap` alanını devralmıyor (Boost'un Zırh yaması alt paketlere işlemiyor).
+- src/ui/hud.js (satır 52): Hız aşırtma ipucu `Uzun aşırtma` (6 sn) açık olsa
+  bile sabit "4 sn" yazıyor (`G.sys.ocDur` ile dinamik yazılabilir).
+- sw.js: Bu düzeltmelerden sonra önbellek yenilensin diye `VERSION` değerini
+  artırmayı unutma (ör. `h404-v1.1.1`).

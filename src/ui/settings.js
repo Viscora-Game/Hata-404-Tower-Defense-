@@ -9,8 +9,7 @@
   const { STAGES } = data;
   const { Snd } = audio;
 
-  const VERSION = '1.1.1';
-  const PRIVACY_DATE = L('7 Aralık 2026');
+  const VERSION = '1.1.2';
   const STUDIO = 'CyberCore Interactive';
   const DEV = 'Hamza Eren KARKIN';
   const MAIL = 'viscoragames@gmail.com';
@@ -36,13 +35,13 @@
     ['Changes', 'If this policy changes, the current version is published in the app and on the privacy page.'],
     ['Contact', `${STUDIO} · ${DEV} — <a href="mailto:${MAIL}">${MAIL}</a>`],
   ];
-  const PRIVACY = H404.lang === 'en' ? PRIVACY_EN : PRIVACY_TR;
+  const privacy = () => (H404.lang === 'en' ? PRIVACY_EN : PRIVACY_TR);
 
   const TABS = [
-    { id:'sys',  label:L('Sistem'),   code:'01' },
-    { id:'data', label:L('Veri'),     code:'02' },
-    { id:'priv', label:L('Gizlilik'), code:'03' },
-    { id:'about',label:L('Hakkında'), code:'04' },
+    { id:'sys',  label:'Sistem',   code:'01' },
+    { id:'data', label:'Veri',     code:'02' },
+    { id:'priv', label:'Gizlilik', code:'03' },
+    { id:'about',label:'Hakkında', code:'04' },
   ];
 
   let tab = 'sys';
@@ -69,7 +68,7 @@
     return row(L('Tam ekran'), L('Bu tarayıcı desteklemiyor. iPhone\'da: Paylaş → <b>Ana Ekrana Ekle</b> ile tam ekran açılır.'), `<span class="setTag off">${L('YOK')}</span>`);
   }
 
-  // Dil seçici: iki tuşlu anahtar (TR / EN); seçim kayda yazılır, sayfa yeniden yüklenir
+  // Dil seçici: iki tuşlu anahtar (TR / EN); seçim kayda yazılır, anında uygulanır
   const langSel = () =>
     `<span class="langSel">${['tr', 'en'].map(l =>
       `<button class="key dark sm${H404.lang === l ? ' on' : ''}" data-lang="${l}">${l.toUpperCase()}</button>`).join('')}</span>`;
@@ -79,16 +78,17 @@
     Snd.play('ui');
     state.save.lang = l;
     sv.store();
-    // Yeniden yüklemeden sonra ayarlar ekranı aynı sekmede açılsın
-    try { sessionStorage.setItem('h404-reopen-settings', tab); } catch (e) { /* yoksay */ }
-    location.reload();
+    // Sayfa yeniden yüklenmez: metinler yerinde değişir, ekran aynı kalır
+    H404.setLang(l);
+    $('setBack').innerHTML = `${ui.ICON.back}<span>${L('Geri')}</span>`;
+    render();
   }
 
   function panel() {
     const s = state.save;
     if (tab === 'sys') {
       return `<div class="setHead">&gt; ${L('SİSTEM YAPILANDIRMASI')}</div>` +
-        row(L('Dil'), L('Varsayılan: cihaz dili. Değişince oyun yeniden yüklenir.'), langSel()) +
+        row(L('Dil'), L('Varsayılan: cihaz dili.'), langSel()) +
         row(L('Ses efektleri'), L('Kule, patlama ve arayüz sesleri.'), dip('sound', !s.muted)) +
         (canVibrate() ? row(L('Titreşim'), L('Çekirdeğe hasar ve satın almada kısa titreşim.'), dip('vib', s.vib !== false)) : '') +
         row(L('Ekran sarsıntısı'), L('Patron ve büyük patlamalarda kamera sarsılır.'), dip('shake', s.shake !== false)) +
@@ -103,8 +103,8 @@
           `<button class="key red sm" id="setWipe">${ui.ICON.reset}<span>${L('Sıfırla')}</span></button>`);
     }
     if (tab === 'priv') {
-      return `<div class="setHead">&gt; ${L('GİZLİLİK POLİTİKASI')} <span>· ${PRIVACY_DATE}</span></div>
-        <div class="privTxt">${PRIVACY.map(([h, t], i) => `<p><b>${i + 1}. ${h}.</b> ${t}</p>`).join('')}
+      return `<div class="setHead">&gt; ${L('GİZLİLİK POLİTİKASI')} <span>· ${L('7 Aralık 2026')}</span></div>
+        <div class="privTxt">${privacy().map(([h, t], i) => `<p><b>${i + 1}. ${h}.</b> ${t}</p>`).join('')}
         <p class="privLink"><a href="privacy.html" target="_blank" rel="noopener">${L('Tam metni ayrı sayfada aç ›')}</a></p></div>`;
     }
     return `<div class="setHead">&gt; ${L('SİSTEM BİLGİSİ')}</div>` +
@@ -116,7 +116,7 @@
 
   function render() {
     $('setTabs').innerHTML = TABS.map(t =>
-      `<button class="key dark sm setTab${t.id === tab ? ' on' : ''}" data-tab="${t.id}"><i class="led"></i><em>${t.code}</em><span>${t.label}</span></button>`
+      `<button class="key dark sm setTab${t.id === tab ? ' on' : ''}" data-tab="${t.id}"><i class="led"></i><em>${t.code}</em><span>${L(t.label)}</span></button>`
     ).join('');
     $('setPanel').innerHTML = panel();
     $('setPanel').scrollTop = 0;
