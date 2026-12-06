@@ -66,6 +66,7 @@
   $('pRetry').onclick  = () => sim.startStage(state.G.idx);
   $('pResume').onclick = sim.resume;
   $('pSet').onclick    = () => { Snd.play('ui'); ui.openSettings('pause'); };
+  $('pUp').onclick     = () => { Snd.play('ui'); ui.openUpgrades('prep'); };
   $('bSettings').onclick = () => { Snd.init(); Snd.play('ui'); ui.openSettings('home'); };
 
   $('bAct').onclick = () => {

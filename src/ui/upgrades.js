@@ -92,6 +92,7 @@
     forkArm = null;
     Snd.play('ui');
     if (upReturn === 'result') ui.show('sResult');
+    else if (upReturn === 'prep') H404.sim.refreshPrep();
     else if (upReturn === 'home') ui.openHome();
     else ui.openMenu();
   }

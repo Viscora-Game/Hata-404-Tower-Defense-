@@ -57,7 +57,7 @@
     'En iyi':'Best', 'Tehditler':'Threats',
 
     /* --- anakart haritası --- */
-    'TEMİZ':'CLEAN', 'AKTİF':'ACTIVE', 'KİLİTLİ':'LOCKED', 'TASLAK':'DRAFT', 'BOŞ YUVA':'EMPTY SLOT', 'PARÇA':'PART',
+    'TEMİZ':'CLEAN', 'AKTİF':'ACTIVE', 'DOKUN':'TAP', 'TIKLA':'CLICK', 'KİLİTLİ':'LOCKED', 'TASLAK':'DRAFT', 'BOŞ YUVA':'EMPTY SLOT', 'PARÇA':'PART',
     '{d}/{t} temiz':'{d}/{t} clean', 'Alt Bölümler':'Sub-stages', '{n} tehdit':'{n} threats', '{n} patron':'{n} bosses',
     'SIRADAKİ':'NEXT', 'AÇIK':'OPEN', '{n} temizlenince açılır.':'Unlocks when {n} is cleared.',
     'ANTIVIRUS-SAVUNMA':'ANTIVIRUS-DEFENSE', '3V LİTYUM':'3V LITHIUM',
@@ -68,6 +68,7 @@
     'bölüm ........ {c} {n}':'stage ........ {c} {n}',
     'süre ......... {t}  (%{p} ilerleme)':'time ......... {t}  ({p}% progress)',
     'temizlenen ... {k}':'cleaned ...... {k}',
+    'en etkili .... {n} (%{p})':'top defense .. {n} ({p}%)', 'EN ETKİLİ':'TOP DEFENSE',
     '-- sızıntı dökümü --':'-- leak dump --',
     'kurtarılan puan: +{e}':'points recovered: +{e}',
     'Savunmaları girişlerin birleştiği noktalara topla.':'Group your defenses where the entrances merge.',
@@ -114,6 +115,8 @@
     'Parçaya dokun · alt bölümleri sağdan seç':'Tap a part · pick sub-stages on the right',
     'Ana kart':'Board', 'Sonraki':'Next', 'Duraklatıldı':'Paused',
     'Hazırlıktaysan yetenek ağacına bakmak için menüye dönebilirsin.':'During setup you can return to the menu to check the skill tree.',
+    'Yetenek ağacına bakıp kurduğun düzene geri dönebilirsin.':'Check the skill tree and come back to your layout.',
+    'Savaş sürerken yükseltme yapılamaz.':'Upgrades are locked during battle.',
     'Menü':'Menu', 'Baştan':'Restart', 'Ayarları':'Setup', 'Oynamak için telefonu yatay çevir.':'Turn your phone sideways to play.',
     'Hız (F)':'Speed (F)', 'Duraklat (Esc)':'Pause (Esc)',
     'Bilgisayarın içinde geçen kule savunma oyunu: antivirüs savunmalarıyla virüsleri çekirdeğe ulaşmadan durdur.':

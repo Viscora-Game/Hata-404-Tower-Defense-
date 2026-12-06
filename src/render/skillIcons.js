@@ -29,7 +29,7 @@
   };
   // Seçim IV (7a / 7b) ve Sürüm 6 (8): her ağaçta o ağaçta kullanılmamış simgeler
   const LATE_ICONS = {
-    scan:    { '7a':'sigbreak',  '7b':'quick_load', '8':'dmg6' },
+    scan:    { '7a':'sigbreak',  '7b':'fast_lock',  '8':'dmg6' },
     hunt:    { '7a':'cool_net',  '7b':'stun',       '8':'dmg6' },
     wall:    { '7a':'shield',    '7b':'surge',      '8':'wall_s6' },
     bomb:    { '7a':'twin',      '7b':'stun',       '8':'dmg6' },
@@ -423,6 +423,16 @@
         g.strokeStyle = WHT; g.lineWidth = .9; g.stroke();
         C(2.2, 0, 1.2, GLD);
         g.restore();
+        break;
+
+      case 'fast_lock':
+        // Hızlı hedefleme (Tarayıcı): camgöbeği kilitlenme köşeleri + hızla dönen altın ok + kırmızı hedef
+        for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          L(CYN, 2.1, sx * 10.4, sy * 5.6, sx * 10.4, sy * 10.4, sx * 5.6, sy * 10.4);
+        }
+        arrowArc(6.4, -2.9, .35, GLD, 1.8);
+        L(AMB, 1.2, -8.6, 3.2, -5.2, 3.2); L(AMB, 1.2, -9.4, 5.4, -6.6, 5.4);
+        C(0, 0, 2.7, RED); C(0, 0, 1.1, WHT);
         break;
 
       case 'shockwave':

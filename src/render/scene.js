@@ -220,6 +220,39 @@
     ctx.restore();
   }
 
+  // Hız aşırtma ipucu: oyuncu henüz birkaç kez kullanmadıysa savaşta bir savunmanın
+  // çevresinde nabız atan halka + 'DOKUN' etiketi (12 sn'de bir 5 sn görünür)
+  const coarse = matchMedia('(pointer:coarse)');
+  function drawOcTip() {
+    const G = state.G;
+    if (!G.ocHint || G.mode !== 'battle' || (state.save.ocUses || 0) >= 3 || G.time % 12 > 5) return;
+    const d = G.defs.find(x => DEF[x.type].place !== 'channel' && !(x.cool > 0)) || G.defs.find(x => !(x.cool > 0));
+    if (!d) return;
+    const ph = (state.clock * 1.6) % 1, R = 22 * view.dv;
+    ctx.save();
+    ctx.strokeStyle = '#ffb347';
+    for (const o of [0, .5]) {
+      const k = (ph + o) % 1;
+      ctx.globalAlpha = .9 * (1 - k);
+      ctx.lineWidth = 2.6 * (1 - k) + .8;
+      ctx.beginPath(); ctx.arc(d.x, d.y, R * (.85 + k * .9), 0, TAU); ctx.stroke();
+    }
+    const txt = H404.L(coarse.matches ? 'DOKUN' : 'TIKLA');
+    const fy = d.y - R * 1.55 - Math.sin(state.clock * 5) * 2;
+    ctx.globalAlpha = 1;
+    ctx.font = `700 ${Math.round(11 * view.dv)}px ${UIF}`;
+    const w = ctx.measureText(txt).width + 12 * view.dv, h = 16 * view.dv;
+    ctx.fillStyle = 'rgba(8,16,11,.88)';
+    ctx.beginPath(); ctx.roundRect(d.x - w / 2, fy - h / 2, w, h, 4); ctx.fill();
+    ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = '#ffd38a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, d.x, fy + .5);
+    // Halkaya inen küçük ok
+    ctx.beginPath(); ctx.moveTo(d.x - 4, fy + h / 2); ctx.lineTo(d.x + 4, fy + h / 2); ctx.lineTo(d.x, fy + h / 2 + 5); ctx.closePath();
+    ctx.fillStyle = '#ffb347'; ctx.fill();
+    ctx.restore();
+  }
+
   function draw() {
     const G = state.G, { s, ox, oy, dpr } = view;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -251,6 +284,8 @@
     for (const d of G.defs) if (DEF[d.type].place === 'channel') drawDef(d);
     for (const e of G.enemies) drawEnemy(e);
     for (const d of G.defs) if (DEF[d.type].place !== 'channel') drawDef(d);
+
+    drawOcTip();
 
     // Mermiler (parlak katman)
     ctx.save(); ctx.globalCompositeOperation = 'lighter';

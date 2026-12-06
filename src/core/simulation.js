@@ -41,7 +41,7 @@
       enemies:[], defs:[], proj:[], fx:[], zones:[],
       integ:sys.core, integMax:sys.core, kills:0,
       charges:sys.charges, revealT:0, build:null, sel:null, mouse:null, ghost:null,
-      speed:1, paused:false, coreFlash:0, trauma:0, hitstop:0, seen:{}, ocHint:true, leaks:{},
+      speed:1, paused:false, coreFlash:0, trauma:0, hitstop:0, seen:{}, ocHint:true, leaks:{}, dmgBy:{},
       bg: H404.gfx.renderBoard(map, 11 + idx * 977, st),
     };
     $('game').classList.remove('menu');
@@ -181,7 +181,13 @@
     fxRing(d.x, d.y, 34, '#f0a04b');
     Snd.play('oc');
     buzz(15);
-    if (G.ocHint) { G.ocHint = false; H404.ui.setInfo(); }
+    if (G.ocHint) {
+      G.ocHint = false;
+      // İlk birkaç bölümden sonra haritadaki 'DOKUN' halkası artık gösterilmez
+      state.save.ocUses = (state.save.ocUses || 0) + 1;
+      sv.store();
+      H404.ui.setInfo();
+    }
   }
   const ocMult = d => d.ocT > 0 ? state.G.sys.ocMult : 1;
   const disabled = d => d.heatT > 0;
@@ -247,7 +253,17 @@
 
   const visible = e => !e.d.stealth || e.revealed;
 
+  // Hasar kaynağı: o an işlenen savunma türü. Sonuç raporundaki 'en etkili savunma' için
+  // her türün verdiği gerçek hasar (kalkan dahil, can üstü sayılmaz) toplanır.
+  let by = null;
   function hurt(e, dmg, dot, ap) {
+    if (!by || e.dead) { hurtRaw(e, dmg, dot, ap); return; }
+    const b = Math.max(0, e.hp) + (e.sh || 0);
+    hurtRaw(e, dmg, dot, ap);
+    const got = b - Math.max(0, e.hp) - (e.sh || 0);
+    if (got > 0) state.G.dmgBy[by] = (state.G.dmgBy[by] || 0) + got;
+  }
+  function hurtRaw(e, dmg, dot, ap) {
     if (e.dead) return;
     if (e.mark > 0) dmg *= 1.25;
     if (e.brit > 0) dmg *= 1.2;
@@ -355,6 +371,7 @@
     const G = state.G;
     e.dead = true;
     G.kills++;
+    G.dmgBy.sandbox = (G.dmgBy.sandbox || 0) + Math.max(0, e.hp) + (e.sh || 0);
     p.n++;
     p.kick = 1;
     if (G.fx.length < 600) {
@@ -566,6 +583,7 @@
     }
 
     // Kalıcı alanlar
+    by = 'bomb';
     for (const z of G.zones) {
       z.t += dt;
       const r2 = z.r * z.r;
@@ -578,9 +596,11 @@
     }
     G.zones = G.zones.filter(z => z.t < z.life);
 
+    by = null;
     // Sıvı soğutma alanları
     for (const d of G.defs) {
       if (d.type !== 'cool' || disabled(d)) continue;
+      by = 'cool';
       const s = d.s, oc = d.ocT > 0, r2 = s.range * s.range;
       let burst = false;
       if (s.frost) {
@@ -601,6 +621,7 @@
       }
     }
 
+    by = null;
     // Düşman hareketi, tuzaklar ve duvarlar
     for (const e of E) {
       if (e.dead) continue;
@@ -674,7 +695,9 @@
         if (Math.abs(w.sa - e.sa) < 10 + e.d.r) {
           const oc = w.ocT > 0;
           if (!(e.sh > 0)) e.slow = Math.min(e.slow, 1 - (oc ? Math.max(.95, w.s.slow) : w.s.slow));
+          by = 'wall';
           hurt(e, w.s.dmg * (oc ? 2 : 1) * (1 + w.rB) * dmul(w) * dt, true);
+          by = null;
           w.hp -= dt * (e.d.boss ? 40 : 3) * (w.s.tough ? .5 : 1);
           if (w.hp <= 0) {
             w.hp = 0;
@@ -714,6 +737,7 @@
     // Savunma ateşleri
     for (const d of G.defs) {
       const s = d.s;
+      by = d.type;
       d.pop = Math.max(0, d.pop - dt);
       d.kick = Math.max(0, (d.kick || 0) - dt * 5);
       if (d.type === 'wall' || d.type === 'sandbox' || d.type === 'boost' || d.type === 'cool') continue;
@@ -868,8 +892,9 @@
       }
     }
 
-    // Mermiler
+    // Mermiler (bolt: Tarayıcı, shell: Karantina)
     for (const p of G.proj) {
+      by = p.kind === 'bolt' ? 'scan' : 'bomb';
       if (p.kind === 'bolt') {
         if (p.tgt && !p.tgt.dead) { p.tx = p.tgt.x; p.ty = p.tgt.y; }
         const dx = p.tx - p.x, dy = p.ty - p.y, L = Math.hypot(dx, dy), st = p.spd * dt;
@@ -900,6 +925,7 @@
         }
       }
     }
+    by = null;
     G.proj = G.proj.filter(p => !p.done);
     G.enemies = G.enemies.filter(e => !e.dead);
 
@@ -959,9 +985,42 @@
     if (!G || G.mode === 'end') return;
     G.paused = true;
     H404.ui.hidePop();
+    pauseText();
+    H404.ui.show('sPause');
+  }
+
+  // Duraklat ekranı metinleri (dil değişince de yenilenir)
+  function pauseText() {
+    const G = state.G;
+    if (!G) return;
     const ps = $('pauseStage');
     if (ps) ps.textContent = `${stageCode(G.idx)} · ${G.st.name}`;
-    H404.ui.show('sPause');
+    // Hazırlıkta yetenek ağacına doğrudan geçilebilir; savaşta tuş gizlenir
+    const prep = G.mode === 'prep';
+    $('pUp').style.display = prep ? '' : 'none';
+    $('pauseSub').textContent = prep
+      ? L('Yetenek ağacına bakıp kurduğun düzene geri dönebilirsin.')
+      : L('Savaş sürerken yükseltme yapılamaz.');
+  }
+  H404.onLang(pauseText);
+
+  // Hazırlıkta yetenek ağacından dönüş: bölüm yeni değerlerle yeniden kurulur,
+  // oyuncunun yerleştirdiği savunmalar aynı yerlerine geri konur
+  function refreshPrep() {
+    const G = state.G;
+    if (!G || G.mode !== 'prep') return;
+    const keep = G.defs.map(d => ({ type:d.type, x:d.x, y:d.y }));
+    const speed = G.speed;
+    startStage(G.idx);
+    state.G.speed = speed;
+    for (const k of keep) {
+      const c = placeCheck(k.type, k.x, k.y);
+      if (c.ok) placeDef(k.type, c);
+    }
+    state.G.build = null;
+    state.G.fx = [];
+    H404.ui.setInfo();
+    H404.ui.hudTick(0, true);
   }
 
   function resume() {
@@ -975,6 +1034,6 @@
     makeSpawns, startStage, leaveGame, countOf, placeCheck, placeDef, removeDef, defAt,
     selectBuild, beginBattle, overclock, ocMult, disabled, visible,
     placeEnemy, makeEnemy, spawnEnemy, hurt, kill, emp, capture, coreHit, useAbility, fxRing, pushBack,
-    update, updateFx, endStage, pauseGame, resume,
+    update, updateFx, endStage, pauseGame, resume, refreshPrep,
   });
 })(window.H404);

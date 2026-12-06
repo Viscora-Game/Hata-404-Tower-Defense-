@@ -10,8 +10,17 @@
 
   const lead = (a, b, n = 32) => a + ' ' + '.'.repeat(Math.max(2, n - a.length - String(b).length - 2)) + ' ' + b;
 
+  // En çok hasar veren savunma türü ve toplam içindeki payı (yoksa null)
+  function topDef(G) {
+    const e = Object.entries(G.dmgBy || {}).filter(([k, v]) => v > 0 && DEF[k]);
+    const tot = e.reduce((a, [, v]) => a + v, 0);
+    if (!tot) return null;
+    const [k, v] = e.sort((a, b) => b[1] - a[1])[0];
+    return { name:DEF[k].name, p:Math.round(v / tot * 100) };
+  }
+
   function renderWin(earned) {
-    const G = state.G, pct = Math.round(G.integ / G.integMax * 100), d = new Date();
+    const G = state.G, pct = Math.round(G.integ / G.integMax * 100), d = new Date(), best = topDef(G);
     const lines = [
       lead(T('BÖLÜM'), `${stageCode(G.idx)} ${up(G.st.name)}`),
       lead(T('TARİH'), d.toLocaleDateString(loc())),
@@ -19,6 +28,7 @@
       lead(T('TEMİZLENEN'), G.kills.toLocaleString(loc())),
       lead(up(T('Bütünlük')), T('%{p}', { p:pct })),
       lead(T('SÜRE'), fmtTime(G.time)),
+      ...(best ? [lead(T('EN ETKİLİ'), `${up(best.name)} ${T('%{p}', { p:best.p })}`)] : []),
       '-'.repeat(32),
       lead(T('KAZANILAN'), `+${earned} P`),
       lead(T('TOPLAM'), `${state.save.pts} P`),
@@ -33,7 +43,7 @@
   }
 
   function renderLose(earned) {
-    const G = state.G, tok = state.resToken;
+    const G = state.G, tok = state.resToken, best = topDef(G);
     const top = Object.entries(G.leaks).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const pr = Math.min(99, Math.round(G.time / G.st.duration * 100));
     const code = (0xC0000000 + ((G.kills * 2654435761) >>> 8 & 0xffffff)).toString(16).toUpperCase();
@@ -44,6 +54,7 @@
       ['',  T('bölüm ........ {c} {n}', { c:stageCode(G.idx), n:G.st.name })],
       ['',  T('süre ......... {t}  (%{p} ilerleme)', { t:fmtTime(G.time), p:pr })],
       ['',  T('temizlenen ... {k}', { k:G.kills.toLocaleString(loc()) })],
+      ...(best ? [['', T('en etkili .... {n} (%{p})', { n:best.name, p:best.p })]] : []),
       ['d', ''],
       ['d', T('-- sızıntı dökümü --')],
       ...top.map(([t, n]) => ['', `  ${ENEMY[t].name.padEnd(17, ' ')} x${n}`]),
