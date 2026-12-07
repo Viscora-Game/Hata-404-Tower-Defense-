@@ -18,10 +18,11 @@
   --ui:Bahnschrift,"DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif-condensed,"Segoe UI",sans-serif;
   --mono:"Lucida Console","Courier New",monospace;
   --pcbTex:none;
-  /* Görünen yükseklik: mobilde 100vh adres çubuğu gizliyken ölçülür, açıkken içerik taşar */
+  /* Güvenli yükseklik: adres çubuğu açıkkenki en küçük görünür alan (svh). 100vh çubuk gizliyken
+     ölçülür (taşar), dvh ise çubukla birlikte değişip tuvalleri büyütüp küçültür. */
   --vh:100vh;
 }
-@supports (height:100dvh){:root{--vh:100dvh}}
+@supports (height:100svh){:root{--vh:100svh}}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{
