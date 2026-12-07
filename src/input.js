@@ -34,10 +34,6 @@
     const hid = $('game').classList.toggle('railHid');
     state.save.railHid = hid; sv.store();
     paintRailTog();
-    let done = false;
-    const relayout = () => { if (done) return; done = true; vw.layoutView(); };
-    $('railR').addEventListener('transitionend', relayout, { once: true });
-    setTimeout(relayout, 340);
   };
   $('hStages').onclick   = () => { Snd.init(); Snd.play('ui'); ui.homeTransition('soft', () => ui.openMenu()); };
 

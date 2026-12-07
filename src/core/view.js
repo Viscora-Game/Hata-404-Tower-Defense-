@@ -28,7 +28,8 @@
     cv.height = Math.round(innerHeight * view.dpr);
     const inGame = !!state.G;
     const l = inGame ? $('railL').getBoundingClientRect().right : 0;
-    const r = inGame ? $('railR').getBoundingClientRect().left : innerWidth;
+    // Harita sağ panelin altına uzanır: panel açılıp kapanınca boyut değişmez
+    const r = innerWidth;
     const aw = Math.max(100, r - l), ah = innerHeight;
     const prevS = view.s || 1;
     const cx = (l + r) / 2, cy = ah / 2;
