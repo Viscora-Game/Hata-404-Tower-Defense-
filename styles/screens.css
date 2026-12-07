@@ -1252,3 +1252,27 @@ html[lang="en"] .foe.new::after{content:'NEW'}
   #sUp.noSel .nname{-webkit-line-clamp:1;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%;font-size:9px}
   #sUp.noSel .tCol{font-size:7px;letter-spacing:.04em}
 }
+
+/* Kademe etiketleri: ağacın altında soluk ölçek çizgisi gibi (kutusuz) */
+#treeCols{margin-top:-2px}
+#treeCols .tCol{background:none;border:none;padding:1px 1px 0;font-size:7.5px;opacity:.75}
+#treeCols .tCol.fork{background:none;color:rgba(232,200,130,.7)}
+#treeCols .tCol.act{background:none;color:var(--amber);opacity:1}
+#treeCols .tCol.done{color:#8fd88a}
+#treeCols .tCol.gated{opacity:.5}
+
+/* Çatal: seçilmeyen yol söner ve kapanır */
+#treeSvg .tr.dead{stroke:#1a2e23;stroke-width:2;stroke-dasharray:3 5;opacity:.7}
+#treeSvg .forkPill.act{fill:rgba(255,179,71,.16);stroke:var(--amber);stroke-width:1.2;animation:forkGlow 1.6s ease-in-out infinite}
+#treeSvg .forkTxt.act{fill:var(--amber);font-size:8px}
+#treeSvg .forkSep.act{stroke:rgba(255,179,71,.5)}
+@keyframes forkGlow{50%{fill:rgba(255,179,71,.3)}}
+.ncell.exclCell{opacity:.5}
+.nname.excl{text-decoration:line-through;text-decoration-color:rgba(230,238,224,.35)}
+
+/* Sıradaki düğüm ve yetmeyen fiyat */
+.nname.next{color:var(--amber)}
+.ncost.short{color:#ff7a6e}
+.nd.next:not(.can){animation:nextRing 2.2s ease-in-out infinite}
+@keyframes nextRing{50%{box-shadow:0 0 0 2.5px #e0b060,0 0 0 4px #081209,0 0 9px rgba(255,179,71,.3)}}
+@media (prefers-reduced-motion:reduce){#treeSvg .forkPill.act,.nd.next:not(.can){animation:none}}

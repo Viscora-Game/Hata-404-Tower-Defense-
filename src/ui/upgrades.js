@@ -342,6 +342,8 @@
         b.dataset.tier = tier;
         b.dataset.own = st.owned ? 1 : 0;
         b.dataset.fork = choice || '';
+        b.dataset.excl = st.excl ? 1 : 0;
+        b.dataset.next = st.next && !st.gated ? 1 : 0;
         b.title = `${o.name} — ${o.eff}`;
 
         const inner = document.createElement('span');
@@ -365,8 +367,10 @@
 
         // Kısa düğüm adı (tıklamadan okunabilir)
         const nm = document.createElement('span');
-        nm.className = 'nname' + (st.owned ? ' own' : sel ? ' sel' : st.excl || st.gated ? ' dim' : '');
-        nm.textContent = o.name;
+        const isNext = st.next && !st.gated;
+        nm.className = 'nname' + (st.owned ? ' own' : sel ? ' sel' : st.excl ? ' dim excl' : st.gated ? ' dim' : isNext ? ' next' : '');
+        nm.textContent = (isNext && !sel ? '▸ ' : '') + o.name;
+        if (st.excl) cell.classList.add('exclCell');
         cell.append(nm);
 
         // Durum / puan rozeti (sayfalı düzende düğümün alt kenarına oturur)
@@ -374,7 +378,7 @@
           st.owned ? `<span class="ncost own">${ui.ICON.check}</span>`
           : st.excl ? `<span class="ncost dim">${L('kapalı')}</span>`
           : st.gated ? `<span class="ncost dim">${ui.ICON.lock}${gateCode(TIER_GATE[tier])}</span>`
-          : `<span class="ncost ${st.next ? '' : 'dim'}"><i class="led${st.can ? ' on' : ''}" style="--c:#ffb347"></i>${cost}</span>`);
+          : `<span class="ncost ${cost > state.save.pts ? 'short' : st.next ? '' : 'dim'}"><i class="led${st.can ? ' on' : ''}" style="--c:#ffb347"></i>${cost}</span>`);
         grid.append(cell);
       });
     });
@@ -586,10 +590,12 @@
         cellTop: cr.top - ar.top,
         cellBot: cr.bottom - ar.top,
         own: b.dataset.own === '1',
+        excl: b.dataset.excl === '1',
+        next: b.dataset.next === '1',
       });
     });
 
-    let base = '', on = '', forks = '';
+    let base = '', on = '', dead = '', forks = '';
     for (let i = 0; i < cols.length - 1; i++) {
       for (const a of cols[i] || []) {
         for (const b of cols[i + 1] || []) {
@@ -597,6 +603,7 @@
           const h = Math.max(4, (dx - dy) / 2);
           const p = Math.abs(b.y - a.y) < 1 ? `M${x1} ${a.y}H${x2}` : `M${x1} ${a.y}H${x1 + h}L${x2 - h} ${b.y}H${x2}`;
           if (a.own && b.own) on += p;
+          else if (a.excl || b.excl) dead += p;
           else base += p;
         }
       }
@@ -608,12 +615,22 @@
       const top = col[0], bot = col[1];
       const cx = (top.cx + bot.cx) / 2;
       const midY = (top.cellBot + bot.cellTop) / 2;
+      // Seçim yapıldıysa ayırıcıya gerek yok; sıradaki çatalda 'BİRİNİ SEÇ' vurgusu
+      if (top.own || bot.own) continue;
+      if (top.next || bot.next) {
+        const roomy = bot.cellTop - top.cellBot > 22;
+        const t = roomy ? L('BİRİNİ SEÇ') : L('VEYA'), w = roomy ? Math.max(56, t.length * 5.6 + 12) : 34;
+        forks += `<line class="forkSep act" x1="${cx - w / 2 - 10}" y1="${midY}" x2="${cx + w / 2 + 10}" y2="${midY}"/>` +
+          `<rect class="forkPill act" x="${cx - w / 2}" y="${midY - 7.5}" width="${w}" height="15" rx="3"/>` +
+          `<text class="forkTxt act" x="${cx}" y="${midY + .5}" text-anchor="middle" dominant-baseline="middle">${t}</text>`;
+        continue;
+      }
       forks += `<line class="forkSep" x1="${cx - 24}" y1="${midY}" x2="${cx + 24}" y2="${midY}"/>` +
         `<rect class="forkPill" x="${cx - 17}" y="${midY - 7}" width="34" height="14" rx="3"/>` +
         `<text class="forkTxt" x="${cx}" y="${midY + .5}" text-anchor="middle" dominant-baseline="middle">${L('VEYA')}</text>`;
     }
 
-    svg.innerHTML = `<path class="tr" d="${base}"/><path class="tr on" d="${on}"/><path class="tr flow" d="${on}"/>${forks}`;
+    svg.innerHTML = `<path class="tr dead" d="${dead}"/><path class="tr" d="${base}"/><path class="tr on" d="${on}"/><path class="tr flow" d="${on}"/>${forks}`;
   }
 
   Object.assign(H404.ui, { openUpgrades, closeUpgrades, closeHeroPop, buyNode, resetTree, renderUpgrades, drawTreeLines });

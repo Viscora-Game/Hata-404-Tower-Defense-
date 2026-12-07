@@ -226,6 +226,7 @@
     "{l}/{m} kurulu":"{l}/{m} installed",
     "Başlanmadı":"Not started",
     "{n} · {c} bölümünü geçince açılır.":"{n} · unlocks after clearing {c}.",
+    "BİRİNİ SEÇ":"PICK ONE",
     /* --- parça inceleme görünümü --- */
     'Anakart':'Motherboard', 'Bir parçaya dokun · içine yakınlaş':'Tap a part · zoom inside', '{n} · tasarım aşamasında':'{n} · in design', 'Sektör A':'Sector A', 'Sektör B':'Sector B', 'Sektör C':'Sector C', 'Test modu açık: tüm bölümler açıldı':'Test mode on: all stages unlocked', 'Test modu kapalı':'Test mode off', 'Bir işarete dokun · ayrıntılar sağda':'Tap a marker · details on the right',
     'USB Konnektörü':'USB Connector', 'Denetleyici Yonga':'Controller Chip', 'NAND Bellek':'NAND Memory',
