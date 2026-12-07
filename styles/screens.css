@@ -734,8 +734,8 @@ html[lang="en"] .foe.new::after{content:'NEW'}
   .moboBody{margin-top:6px;gap:10px}
   .moboTabs{margin-top:6px;padding-bottom:4px}
   /* Kısa ekranlarda (ör. 667×375, 740×360) harita ve panel yüksekliği ekrana göre ölçeklenir */
-  .moboInfo{width:232px;padding:8px 9px;gap:6px;max-height:min(230px,calc(100vh - 172px))}
-  #moboCv{max-height:min(230px,calc(100vh - 172px))}
+  .moboInfo{width:232px;padding:8px 9px;gap:6px;max-height:min(230px,calc(var(--vh) - 172px))}
+  #moboCv{max-height:min(230px,calc(var(--vh) - 172px))}
   #mPrevCv{width:58px;height:38px}
   .mHead{padding-bottom:6px;gap:8px}
   .subRow{padding:5px 6px}
@@ -960,8 +960,8 @@ html[lang="en"] .foe.new::after{content:'NEW'}
   #sMenu .moboTabs{margin-top:4px;padding:1px 2px 3px;gap:6px}
   #sMenu .bTab{height:26px;font-size:11px;padding:0 9px}
   #sMenu .moboBody{margin-top:4px;gap:10px;flex:1;min-height:0}
-  #sMenu #moboCv{max-height:min(295px,calc(100vh - 116px))}
-  #sMenu .moboInfo{width:218px;padding:7px 8px;gap:5px;max-height:min(295px,calc(100vh - 116px))}
+  #sMenu #moboCv{max-height:min(295px,calc(var(--vh) - 116px))}
+  #sMenu .moboInfo{width:218px;padding:7px 8px;gap:5px;max-height:min(295px,calc(var(--vh) - 116px))}
   #sMenu #mPrevCv{width:50px;height:32px}
   #sMenu .mHead{padding-bottom:5px;gap:7px}
   #sMenu .mMeta h2{font-size:15px}
@@ -980,8 +980,8 @@ html[lang="en"] .foe.new::after{content:'NEW'}
 /* --- Bölüm seçme: masaüstünde daha büyük harita ve panel --- */
 @media (min-height:431px){
   .moboBoard{max-width:min(1240px,96vw) !important}
-  #moboCv{max-height:min(600px,calc(100vh - 190px))}
-  .moboInfo{width:300px;max-height:min(600px,calc(100vh - 190px))}
+  #moboCv{max-height:min(600px,calc(var(--vh) - 190px))}
+  .moboInfo{width:300px;max-height:min(600px,calc(var(--vh) - 190px))}
   .subMid b{font-size:13px}
   .subMid small{font-size:11px}
 }
@@ -1095,8 +1095,8 @@ html[lang="en"] .foe.new::after{content:'NEW'}
 }
 #sMenu:not(.partMode) .moboInfo.pvSwap{animation:none}
 @media (min-height:431px){
-  #moboCv{max-height:min(640px,calc(100vh - 190px))}
-  .moboInfo{max-height:min(640px,calc(100vh - 190px))}
+  #moboCv{max-height:min(640px,calc(var(--vh) - 190px))}
+  .moboInfo{max-height:min(640px,calc(var(--vh) - 190px))}
 }
 
 /* Telefon: kart sekmeleri ve tuşlar haritanın sağındaki sütuna taşınır, harita ekran yüksekliğini kullanır */
@@ -1120,12 +1120,12 @@ html[lang="en"] .foe.new::after{content:'NEW'}
   #sMenu .mKeys .linkbtn{text-align:center;padding:4px 0 0}
   #sMenu.partMode .mKeys{display:none}
   #sMenu.partMode .moboBody{grid-column:1 / -1}
-  #sMenu #moboCv{max-height:calc(100vh - 64px)}
-  #sMenu .moboInfo{max-height:calc(100vh - 64px)}
+  #sMenu #moboCv{max-height:calc(var(--vh) - 64px)}
+  #sMenu .moboInfo{max-height:calc(var(--vh) - 64px)}
 }
 /* Masaüstü: harita alanının yüksekliği sabit; panel açılıp kapanırken kart zıplamaz */
 @media (min-height:431px){
-  #sMenu .moboStage{height:min(640px,calc(100vh - 190px),calc((min(1240px,96vw) - 44px) / 1.6842))}
+  #sMenu .moboStage{height:min(640px,calc(var(--vh) - 190px),calc((min(1240px,96vw) - 44px) / 1.6842))}
   #sMenu #moboCv{max-height:100%}
   #sMenu .moboInfo{max-height:100%}
 }
