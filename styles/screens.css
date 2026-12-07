@@ -1108,7 +1108,7 @@ html[lang="en"] .foe.new::after{content:'NEW'}
     column-gap:10px;
   }
   #sMenu .mTop{grid-column:1 / -1;grid-row:1}
-  #sMenu .moboBody{grid-column:1;grid-row:2 / 4;margin-top:6px}
+  #sMenu .moboBody{grid-column:1;grid-row:2 / 4;margin-top:6px;min-width:0;max-width:100%;overflow:hidden}
   #sMenu .moboTabs{grid-column:2;grid-row:2;flex-direction:column;margin-top:6px;padding:0 10px 0 0;gap:6px}
   #sMenu .moboTabs .bTab{justify-content:space-between}
   #sMenu .mKeys{
@@ -1120,12 +1120,12 @@ html[lang="en"] .foe.new::after{content:'NEW'}
   #sMenu .mKeys .linkbtn{text-align:center;padding:4px 0 0}
   #sMenu.partMode .mKeys{display:none}
   #sMenu.partMode .moboBody{grid-column:1 / -1}
-  #sMenu #moboCv{max-height:calc(var(--vh) - 64px)}
+  #sMenu #moboCv{max-height:calc(var(--vh) - 64px);max-width:100%}
   #sMenu .moboInfo{max-height:calc(var(--vh) - 64px)}
 }
 /* Masaüstü: harita alanının yüksekliği sabit; panel açılıp kapanırken kart zıplamaz */
 @media (min-height:431px){
-  #sMenu .moboStage{height:min(640px,calc(var(--vh) - 190px),calc((min(1240px,96vw) - 44px) / 1.6842))}
+  #sMenu .moboStage{height:min(640px,calc(var(--vh) - 210px),calc((min(1240px,96vw) - 44px) / 1.6842))}
   #sMenu #moboCv{max-height:100%}
   #sMenu .moboInfo{max-height:100%}
 }

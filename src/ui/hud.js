@@ -76,6 +76,11 @@
     toastTimer = 3.2;
   }
 
+  function hideToast() {
+    toastTimer = 0;
+    $('toast').style.display = 'none';
+  }
+
   function showPop(d) {
     const p = $('pop'), sp = vw.toScreen(d.x, d.y - 26);
     p.style.left = sp.x + 'px';
@@ -190,5 +195,5 @@
   // Duraklatmadan dil değişirse: ray başlıklarını ve gösterge yazılarını yenile
   H404.onLang(() => { hudKey = ''; if (state.G) { buildRail(); setInfo(); hudTick(0, true); } });
 
-  Object.assign(H404.ui, { buildRail, setInfo, toast, showPop, hidePop, drawHud, hudTick });
+  Object.assign(H404.ui, { buildRail, setInfo, toast, hideToast, showPop, hidePop, drawHud, hudTick });
 })(window.H404);

@@ -22,6 +22,7 @@
   // ------------------ ekran yönetimi ------------------
   function hideScreens() {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('show'));
+    if (ui.hideToast) ui.hideToast();
     state.resToken++;
   }
   function show(id) {

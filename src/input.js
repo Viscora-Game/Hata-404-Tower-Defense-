@@ -195,8 +195,14 @@
     ui.hudTick(0, true);
     ui.setInfo();
   }
-  addEventListener('pointerup', ev => finishRailDrag(ev, false));
-  addEventListener('pointercancel', ev => finishRailDrag(ev, true));
+  addEventListener('pointerup', ev => {
+    finishRailDrag(ev, false);
+    if (ev.pointerType === 'touch' && touches.has(ev.pointerId)) clearTouch(ev);
+  });
+  addEventListener('pointercancel', ev => {
+    finishRailDrag(ev, true);
+    if (ev.pointerType === 'touch' && touches.has(ev.pointerId)) clearTouch(ev);
+  });
 
   cv.addEventListener('pointerdown', ev => {
     Snd.init();
@@ -314,7 +320,8 @@
     cv.style.cursor = 'default';
     if (!G || G.mode !== 'prep') return true;
     if (md.moved) {
-      if (!cancel && G.ghost) {
+      const overRail = !$('game').classList.contains('railHid') && ev.clientX >= $('railR').getBoundingClientRect().left;
+      if (!cancel && !overRail && G.ghost) {
         const c = snapSpot(md.type, G.ghost.x, G.ghost.y, ev.pointerType !== 'mouse');
         if (c.ok) sim.placeDef(md.type, c);
         else { sim.placeDef(md.type, md.orig, true); Snd.play('deny'); if (c.why) ui.toast(c.why); }
@@ -368,6 +375,7 @@
     const G = state.G;
     if (!G || G.mode === 'end' || ui.screenOpen()) return;
     ev.preventDefault();
+    ui.hidePop();
     const factor = ev.deltaY < 0 ? 1.14 : 1 / 1.14;
     vw.zoomAt(vw.cam.z * factor, ev.clientX, ev.clientY);
   }, { passive:false });
