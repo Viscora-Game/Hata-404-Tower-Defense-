@@ -160,10 +160,18 @@
     return c;
   }
 
+  // Savaşta ek savunma kurulunca seçim biter ve sağ panel yeniden kapanır
+  function afterBattlePlace() {
+    const G = state.G;
+    if (!G || G.mode !== 'battle') return;
+    G.build = null; G.ghost = null;
+    ui.setRailHidden?.(true);
+  }
+
   // Sağ ray slotundan doğrudan haritaya sürükleyip bırakma
   function startRailDrag(type, ev) {
     const G = state.G;
-    if (!G || G.mode !== 'prep' || ui.screenOpen() || ev.button === 2) return;
+    if (!sim.canBuild(G) || ui.screenOpen() || ev.button === 2) return;
     if (!sv.isUnlocked(type) || sim.countOf(type) >= sv.dstats(type).count) return;
     railDrag = { id:ev.pointerId, type, btn:ev.currentTarget, sx:ev.clientX, sy:ev.clientY, active:false };
   }
@@ -172,7 +180,7 @@
   addEventListener('pointermove', ev => {
     if (!railDrag || railDrag.id !== ev.pointerId) return;
     const G = state.G;
-    if (!G || G.mode !== 'prep') { railDrag = null; return; }
+    if (!sim.canBuild(G)) { railDrag = null; return; }
     if (!railDrag.active) {
       if (Math.hypot(ev.clientX - railDrag.sx, ev.clientY - railDrag.sy) < 8) return;
       railDrag.active = true;
@@ -194,11 +202,11 @@
     if (!rd.active) return;
     const G = state.G;
     cv.style.cursor = 'default';
-    if (!G || G.mode !== 'prep') return;
+    if (!sim.canBuild(G)) return;
     const railLeft = $('railR').getBoundingClientRect().left;
     if (!cancel && ev.clientX < railLeft && G.ghost) {
       const c = snapSpot(rd.type, G.ghost.x, G.ghost.y, ev.pointerType !== 'mouse');
-      if (c.ok) sim.placeDef(rd.type, c);
+      if (c.ok) { sim.placeDef(rd.type, c); afterBattlePlace(); }
       else { Snd.play('deny'); if (c.why) ui.toast(c.why); }
     }
     G.build = null;
@@ -242,7 +250,7 @@
       ui.hidePop(); ui.setInfo();
       return;
     }
-    if (G.mode === 'prep' && G.build) {
+    if (sim.canBuild(G) && G.build) {
       drag = { id:ev.pointerId };
       G.ghost = ghostFrom(ev);
       cv.setPointerCapture(ev.pointerId);
@@ -313,11 +321,11 @@
       }
       return;
     }
-    if (G.mode === 'prep' && G.build && (drag || ev.pointerType === 'mouse')) {
+    if (sim.canBuild(G) && G.build && (drag || ev.pointerType === 'mouse')) {
       G.ghost = ghostFrom(ev);
     }
     if (ev.pointerType === 'mouse' && !ui.screenOpen()) {
-      if (G.mode === 'prep' && G.build) cv.style.cursor = 'crosshair';
+      if (sim.canBuild(G) && G.build) cv.style.cursor = 'crosshair';
       else if (sim.defAt(G.mouse.x, G.mouse.y, 24 * view.dv)) cv.style.cursor = G.mode === 'prep' ? 'grab' : 'pointer';
       else cv.style.cursor = 'default';
     }
@@ -366,9 +374,9 @@
     const G = state.G;
     if (!G || !drag || drag.id !== ev.pointerId) return;
     drag = null;
-    if (G.mode === 'prep' && G.build && G.ghost) {
+    if (sim.canBuild(G) && G.build && G.ghost) {
       const c = snapSpot(G.build, G.ghost.x, G.ghost.y, ev.pointerType !== 'mouse');
-      if (c.ok) { sim.placeDef(G.build, c); ui.hudTick(0, true); }
+      if (c.ok) { sim.placeDef(G.build, c); afterBattlePlace(); ui.hudTick(0, true); ui.setInfo(); }
       else { Snd.play('deny'); if (c.why) ui.toast(c.why); }
     }
     if (ev.pointerType === 'touch') G.ghost = null;

@@ -138,9 +138,12 @@
     return best;
   }
 
+  // Yeni savunma hazırlıkta ve savaş sırasında eklenebilir (taşıma/kaldırma yalnız hazırlıkta)
+  const canBuild = G => !!G && (G.mode === 'prep' || G.mode === 'battle');
+
   function selectBuild(type) {
     const G = state.G;
-    if (!G || G.mode !== 'prep') return;
+    if (!canBuild(G)) return;
     if (!sv.isUnlocked(type)) {
       H404.ui.toast(L('{n}: {c} bölümünü geçince açılır.', { n:DEF[type].name, c:gateCode(DEF[type].unlock) }));
       Snd.play('deny');
@@ -1087,7 +1090,7 @@
     H404.ui.hideScreens();
   }
 
-  Object.assign(H404.sim, {
+  Object.assign(H404.sim, { canBuild,
     makeSpawns, startStage, leaveGame, countOf, placeCheck, placeDef, removeDef, defAt,
     selectBuild, beginBattle, overclock, ocMult, disabled, visible,
     placeEnemy, makeEnemy, spawnEnemy, hurt, kill, emp, capture, coreHit, useAbility, fxRing, pushBack,

@@ -44,7 +44,7 @@
   function setInfo() {
     const el = $('infoIn'), G = state.G;
     if (!G) { el.innerHTML = ''; return; }
-    if (G.mode === 'prep') {
+    if (G.mode === 'prep' || (G.mode === 'battle' && G.build)) {
       if (G.build) {
         const d = DEF[G.build];
         el.innerHTML = '';
