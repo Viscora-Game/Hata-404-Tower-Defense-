@@ -2,7 +2,7 @@
  *  SERVİS ÇALIŞANI — ÇEVRİMDIŞI OYNAMA (Play Store / ana ekran uygulaması)
  *  Dosya eklediğinde ASSETS'e yaz ve VERSION'ı artır; eski önbellek silinir.
  * ===================================================================== */
-const VERSION = 'h404-v1.2.3';
+const VERSION = 'h404-v1.2.4';
 const ASSETS = [
   './',
   'index.html',

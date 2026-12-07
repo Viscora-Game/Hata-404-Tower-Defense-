@@ -971,3 +971,7 @@ html[lang="en"] .foe.new::after{content:'NEW'}
   #sMenu .mKeys{margin-top:6px;gap:8px}
   #sMenu .mKeys .key{height:32px;font-size:11.5px;padding:0 11px}
 }
+/* Telefon: anakart ekranında üst/alt tuş şeritleri köşe vidalarından uzak dursun */
+@media (max-height:430px){
+  #sMenu .mTop,#sMenu .mKeys{padding-left:10px;padding-right:10px}
+}
