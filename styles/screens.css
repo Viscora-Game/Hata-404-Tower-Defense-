@@ -975,3 +975,95 @@ html[lang="en"] .foe.new::after{content:'NEW'}
 @media (max-height:430px){
   #sMenu .mTop,#sMenu .mKeys{padding-left:10px;padding-right:10px}
 }
+
+/* --- Bölüm seçme: masaüstünde daha büyük harita ve panel --- */
+@media (min-height:431px){
+  .moboBoard{max-width:min(1240px,96vw) !important}
+  #moboCv{max-height:min(600px,calc(100vh - 190px))}
+  .moboInfo{width:300px;max-height:min(600px,calc(100vh - 190px))}
+  .subMid b{font-size:13px}
+  .subMid small{font-size:11px}
+}
+
+/* --- Parça inceleme görünümü (içi açık model + konum işaretleri) --- */
+.pvSteps{display:flex;gap:6px}
+.pvStep{
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:3px;
+  padding:6px 4px 5px;
+  border-radius:6px;
+  background:rgba(10,26,17,.75);
+  border:1px solid #264d37;
+  color:var(--silk);
+  transition:border-color .12s,background .12s;
+}
+.pvStep b{font:800 13px/1 var(--ui)}
+.pvStep small{font:700 8.5px/1 var(--ui);letter-spacing:.05em;color:var(--muted);display:flex;align-items:center;min-height:11px}
+.pvStep small svg.i{width:11px;height:11px}
+.pvStep.ok{border-color:rgba(125,255,122,.4)}
+.pvStep.ok small{color:var(--green)}
+.pvStep.perf{border-color:rgba(255,224,122,.5)}
+.pvStep.perf small{color:var(--gold2)}
+.pvStep.cur small{color:var(--amber)}
+.pvStep.locked{opacity:.5}
+.pvStep.sel{border-color:var(--amber);background:rgba(40,30,10,.6);box-shadow:inset 0 0 0 1px var(--amber),0 0 10px rgba(255,179,71,.18)}
+@media (hover:hover){ .pvStep:not(.sel):hover{border-color:var(--gold2)} }
+.pvCard{
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  padding:9px 10px;
+  border-radius:6px;
+  background:rgba(6,16,11,.7);
+  border:1px solid #264d37;
+  scrollbar-width:thin;
+  scrollbar-color:#3f7a56 transparent;
+}
+.pvCard.cur{border-color:rgba(255,179,71,.55)}
+.pvCard.ok{border-color:rgba(125,255,122,.38)}
+.pvCard.perf{border-color:rgba(255,224,122,.5)}
+.pvCard.locked{opacity:.75}
+.pvComp{font-size:9.5px;color:var(--gold2);opacity:.9}
+.pvCard.cur .pvComp{color:var(--amber)}
+.pvCard h3{margin:0;font:700 15px/1.2 var(--ui);color:var(--silk)}
+.pvDesc{margin:0;font-size:11.5px;line-height:1.38;color:var(--muted)}
+.pvStats{
+  display:grid;
+  grid-template-columns:auto 1fr;
+  gap:3px 10px;
+  margin-top:2px;
+  font-size:11.5px;
+  color:var(--muted);
+}
+.pvStats b{color:var(--silk);text-align:right;font-variant-numeric:tabular-nums}
+.pvAct{display:flex;gap:6px;align-items:stretch}
+.mAct.pvAct .key{width:auto;flex:1}
+.mAct.pvAct .pvBack{flex:none;padding:0 12px}
+.pvAct .state{flex:1;font-size:11px;display:flex;align-items:center;gap:5px}
+@media (min-height:431px){
+  .pvCard h3{font-size:17px}
+  .pvDesc{font-size:12.5px}
+  .pvStats{font-size:12.5px}
+}
+@media (max-height:430px){
+  #sMenu .pvSteps{gap:5px}
+  #sMenu .pvStep{padding:4px 3px}
+  #sMenu .pvStep b{font-size:11.5px}
+  #sMenu .pvCard{padding:6px 8px;gap:4px}
+  #sMenu .pvCard h3{font-size:12.5px}
+  #sMenu .pvDesc{font-size:10px;line-height:1.3}
+  #sMenu .pvStats{font-size:10px;gap:1px 8px}
+  #sMenu .mAct.pvAct .pvBack{padding:0 9px}
+  /* Parça adı zaten başlıkta: telefonda üst künyeyi gizleyip karta yer aç */
+  #sMenu.partMode .moboInfo .mHead{display:none}
+}
+@media (max-height:340px){
+  #sMenu .pvDesc{display:none}
+}

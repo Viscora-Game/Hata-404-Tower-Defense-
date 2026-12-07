@@ -13,7 +13,7 @@
   const { Snd } = audio;
   const { circ, metal, glow, paintCanvas, paintDisp, pcbTexCanvas, drawHW } = gfx;
 
-  const MW = 640, MH = 380;
+  const MW = 640, MH = 380, TAU = Math.PI * 2;
   const NODE_W = 128, NODE_H = 84;
   const FALLBACK_SLOTS = [
     [92, 104], [92, 278], [244, 278], [244, 104],
@@ -28,6 +28,15 @@
   let hoveredPartId = null;
   let fit = { s:1, ox:0, oy:0 };
   let cvBound = false;
+
+  // Parça inceleme görünümü (içi açık büyük model + konum işaretleri)
+  const { PART_MODELS, drawPartModel } = gfx;
+  const ZOOM_MS = 420, PIN_H = 98;
+  let partView = null;      // görüntülenen parçanın id'si (null → anakart)
+  let pvStage = -1;         // seçili alt bölümün STAGES indeksi
+  let pvHover = -1;         // fare altındaki işaret (0..2)
+  let zoomAnim = null;      // { dir:+1|-1, t0, node:{x,y} }
+  let resumePart = null;    // brifingden dönünce yeniden açılacak parça
 
   // ------------------ kart & parça sorguları ------------------
   function allPartsForBoard(boardId) {
@@ -473,29 +482,8 @@
     g.restore();
   }
 
-  // ------------------ anakart çerçeve çizimi ------------------
-  function drawMoboCanvas() {
-    const scr = $('sMenu'), c = $('moboCv');
-    if (!scr || !c || !scr.classList.contains('show')) return;
-    const w = c.clientWidth, h = c.clientHeight;
-    if (!w || !h) return;
-
-    const k = Math.min(2, vw.view.dpr || 1);
-    const rw = Math.round(w * k), rh = Math.round(h * k);
-    if (c.width !== rw || c.height !== rh) { c.width = rw; c.height = rh; }
-
-    const g = c.getContext('2d');
-    g.setTransform(k, 0, 0, k, 0, 0);
-    g.clearRect(0, 0, w, h);
-
-    const s = Math.min(w / MW, h / MH);
-    const ox = (w - MW * s) / 2, oy = (h - MH * s) / 2;
-    fit = { s, ox, oy };
-
-    g.save();
-    g.translate(ox, oy);
-    g.scale(s, s);
-
+  // ------------------ anakart sahnesi (640×380 koordinatında) ------------------
+  function drawBoardScene(g) {
     const board = BOARDS.find(b => b.id === activeBoardId) || BOARDS[0];
     const base = baseCache[board.id] || (baseCache[board.id] = buildMoboBase(board));
     g.drawImage(base, 0, 0, MW, MH);
@@ -518,14 +506,363 @@
       const st = partStatus(p, curIdx);
       drawPartNode(g, p, st, curIdx, p.id === selectedPartId, p.id === hoveredPartId, state.clock);
     }
+  }
+
+  // ------------------ parça inceleme sahnesi ------------------
+  function spotState(stageIdx) {
+    const s = STAGES[stageIdx];
+    const ok = !!state.save.cleared[s.id];
+    const best = state.save.best[s.id];
+    return {
+      ok, best,
+      perf: ok && (best || 0) >= 100,
+      open: sv.stageOpen(stageIdx),
+      isNext: !ok && sv.stageOpen(stageIdx),
+    };
+  }
+
+  function pvPart() {
+    const p = partView && PARTS.find(x => x.id === partView);
+    return p ? { ...p, ids: partStages(p.id) } : null;
+  }
+
+  function drawPin(g, sp, stageIdx, sel, hov, t) {
+    const ss = spotState(stageIdx);
+    const [ax, ay] = sp.anchor;
+    const col = ss.perf ? '#ffe07a' : ss.ok ? '#7dff7a' : ss.isNext ? '#ffb347' : '#7f8f86';
+    const r = sel ? 19 : hov ? 17.5 : 16;
+    const hx = ax, hy = ay - PIN_H;
+
+    // Bileşen üzerindeki hedef halkası
+    g.save();
+    g.strokeStyle = col; g.globalAlpha = sel ? .95 : .55; g.lineWidth = sel ? 2 : 1.4;
+    g.setLineDash(sel ? [7, 5] : [4, 5]);
+    g.lineDashOffset = -t * (sel ? 22 : 8);
+    g.beginPath(); g.ellipse(ax, ay, sel ? 30 : 24, sel ? 13 : 10, 0, 0, TAU); g.stroke();
+    g.restore();
+    if (ss.isNext || sel) {
+      const pu = (t * .9) % 1;
+      g.save(); g.strokeStyle = col; g.globalAlpha = (1 - pu) * .7; g.lineWidth = 1.5;
+      g.beginPath(); g.ellipse(ax, ay, 18 + pu * 26, 8 + pu * 11, 0, 0, TAU); g.stroke(); g.restore();
+    }
+    g.fillStyle = col; circ(g, ax, ay, 3.2); g.fill();
+
+    // Sap
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(ax, ay - 3); g.lineTo(hx, hy + r - 2); g.stroke();
+    g.strokeStyle = col; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(ax, ay - 3); g.lineTo(hx, hy + r - 2); g.stroke();
+
+    // Baş (damla biçimli konum işareti)
+    const bob = ss.isNext && !sel ? Math.sin(t * 4) * 1.6 : 0;
+    const y0 = hy + bob;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    glow(g, hx, y0, r * 2.4, col, sel ? .75 : ss.isNext ? .5 : .25);
+    g.restore();
+    g.fillStyle = 'rgba(0,0,0,.55)';
+    g.beginPath(); g.arc(hx + 1.5, y0 + 2.5, r, 0, TAU); g.fill();
+    g.fillStyle = ss.open || ss.ok ? '#0b1a12' : '#121614';
+    g.beginPath();
+    g.arc(hx, y0, r, Math.PI * .72, Math.PI * .28);
+    g.lineTo(hx, y0 + r + 9);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = col; g.lineWidth = sel ? 3 : 2; g.stroke();
+    if (sel) {
+      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1;
+      g.beginPath(); g.arc(hx, y0, r - 4, 0, TAU); g.stroke();
+    }
+    g.fillStyle = ss.open || ss.ok ? '#f3ecd8' : '#8d978f';
+    g.font = `800 ${sel ? 12.5 : 11.5}px ${UIF}`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(stageCode(stageIdx), hx, y0 + .5);
+
+    // Bileşen etiketi (başın üstünde)
+    const cap = up(T(sp.name));
+    g.font = `800 ${sel ? 10.5 : 9.5}px ${UIF}`;
+    const cw = g.measureText(cap).width + 12, cyy = y0 - r - 15;
+    g.fillStyle = sel ? 'rgba(8,18,12,.92)' : 'rgba(6,14,10,.78)';
+    g.beginPath(); g.roundRect(hx - cw / 2, cyy - 8, cw, 16, 4); g.fill();
+    g.strokeStyle = col; g.globalAlpha = sel ? .9 : .4; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1;
+    g.fillStyle = sel ? col : (ss.open || ss.ok ? 'rgba(236,240,226,.85)' : 'rgba(170,184,176,.7)');
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(cap, hx, cyy + .5);
+
+    // Durum rozeti (sağ üst)
+    const bx = hx + r * .78, by = y0 - r * .78;
+    g.fillStyle = '#06100b'; circ(g, bx, by, 7.5); g.fill();
+    g.strokeStyle = col; g.lineWidth = 1.4; g.stroke();
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.7; g.lineCap = 'round'; g.lineJoin = 'round';
+    if (ss.perf) {
+      g.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 2.2 : 5;
+        g.lineTo(bx + Math.cos(a) * rr, by + Math.sin(a) * rr);
+      }
+      g.closePath(); g.fill();
+    } else if (ss.ok) {
+      g.beginPath(); g.moveTo(bx - 3.4, by + .2); g.lineTo(bx - 1, by + 2.6); g.lineTo(bx + 3.6, by - 2.6); g.stroke();
+    } else if (ss.isNext) {
+      g.beginPath(); g.moveTo(bx - 2, by - 3.4); g.lineTo(bx + 3.2, by); g.lineTo(bx - 2, by + 3.4); g.closePath(); g.fill();
+    } else {
+      g.lineWidth = 1.2;
+      g.strokeRect(bx - 2.8, by - .6, 5.6, 4.2);
+      g.beginPath(); g.arc(bx, by - .8, 2, Math.PI, 0); g.stroke();
+    }
+  }
+
+  function drawPartScene(g, t) {
+    const p = pvPart();
+    const m = p && PART_MODELS[p.id];
+    if (!m) return;
+    const lit = p.ids.map(i => !!state.save.cleared[STAGES[i].id]);
+    drawPartModel(g, p.id, t, lit);
+
+    // Kilitli bileşenleri karart, seçiliyi vurgula
+    m.spots.forEach((sp, i) => {
+      const idx = p.ids[i];
+      if (idx == null) return;
+      const [x, y, w, h] = sp.rect;
+      const ss = spotState(idx);
+      if (!ss.open && !ss.ok) {
+        g.fillStyle = 'rgba(4,8,6,.55)';
+        g.beginPath(); g.roundRect(x, y, w, h, 6); g.fill();
+      }
+      if (idx === pvStage) {
+        g.save();
+        g.strokeStyle = 'rgba(255,224,122,.55)'; g.lineWidth = 1.5; g.setLineDash([3, 4]);
+        g.beginPath(); g.roundRect(x - 3, y - 3, w + 6, h + 6, 8); g.stroke();
+        g.restore();
+      } else if (i === pvHover) {
+        g.strokeStyle = 'rgba(236,240,226,.35)'; g.lineWidth = 1.2;
+        g.beginPath(); g.roundRect(x - 3, y - 3, w + 6, h + 6, 8); g.stroke();
+      }
+    });
+    // Seçili olmayanlar önce, seçili en üstte
+    const order = m.spots.map((sp, i) => i).sort((a, b) => (p.ids[a] === pvStage) - (p.ids[b] === pvStage));
+    for (const i of order) {
+      const idx = p.ids[i];
+      if (idx == null) continue;
+      drawPin(g, m.spots[i], idx, idx === pvStage, i === pvHover, t);
+    }
+  }
+
+  const easeIO = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+
+  // ------------------ kanvas çizimi: anakart ⇄ parça yakınlaşma geçişi ------------------
+  function drawMoboCanvas() {
+    const scr = $('sMenu'), c = $('moboCv');
+    if (!scr || !c || !scr.classList.contains('show')) return;
+    const w = c.clientWidth, h = c.clientHeight;
+    if (!w || !h) return;
+
+    const k = Math.min(2, vw.view.dpr || 1);
+    const rw = Math.round(w * k), rh = Math.round(h * k);
+    if (c.width !== rw || c.height !== rh) { c.width = rw; c.height = rh; }
+
+    const g = c.getContext('2d');
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.clearRect(0, 0, w, h);
+
+    const s = Math.min(w / MW, h / MH);
+    const ox = (w - MW * s) / 2, oy = (h - MH * s) / 2;
+    fit = { s, ox, oy };
+
+    g.save();
+    g.translate(ox, oy);
+    g.scale(s, s);
+    g.beginPath(); g.roundRect(0, 0, MW, MH, 8 / s); g.clip();
+
+    // e: 0 → anakart, 1 → parça görünümü
+    let e = partView ? 1 : 0, node = null;
+    if (zoomAnim) {
+      const q = Math.min(1, (performance.now() - zoomAnim.t0) / ZOOM_MS);
+      e = zoomAnim.dir > 0 ? easeIO(q) : 1 - easeIO(q);
+      node = zoomAnim.node;
+      if (q >= 1) { zoomAnim = null; if (!partView) e = 0; }
+    }
+    const t = state.clock;
+
+    if (e < 1) {
+      g.save();
+      if (e > 0 && node) {
+        const z = 1 + 3.2 * e;
+        g.translate(node.x, node.y); g.scale(z, z); g.translate(-node.x, -node.y);
+      }
+      g.globalAlpha = 1 - Math.min(1, Math.max(0, (e - .15) / .6));
+      drawBoardScene(g);
+      g.restore();
+    }
+    if (e > 0 && (partView || zoomAnim)) {
+      g.save();
+      if (e < 1 && node) {
+        const z = .28 + .72 * e;
+        const cx = node.x + (MW / 2 - node.x) * e, cy = node.y + (MH / 2 - node.y) * e;
+        g.translate(cx, cy); g.scale(z, z); g.translate(-MW / 2, -MH / 2);
+      }
+      g.globalAlpha = Math.min(1, Math.max(0, (e - .2) / .55));
+      drawPartScene(g, t);
+      g.restore();
+    }
 
     g.restore();
+  }
+
+  // ------------------ parça görünümüne giriş / çıkış ------------------
+  function partNodePos(id) {
+    const p = allPartsForBoard(activeBoardId).find(x => x.id === id);
+    return p ? { x:p.x, y:p.y } : { x:MW / 2, y:MH / 2 };
+  }
+
+  function enterPartView(id, animate = true) {
+    const p = PARTS.find(x => x.id === id);
+    if (!p || !PART_MODELS[id]) return false;
+    const ids = partStages(id);
+    partView = id;
+    selectedPartId = id;
+    hoveredPartId = null;
+    pvHover = -1;
+    const nxt = ids.find(i => !state.save.cleared[STAGES[i].id] && sv.stageOpen(i));
+    pvStage = nxt ?? ids[ids.length - 1];
+    zoomAnim = animate ? { dir:1, t0:performance.now(), node:partNodePos(id) } : null;
+    syncChrome();
+    renderPartPanel();
+    return true;
+  }
+
+  function exitPartView() {
+    if (!partView) return false;
+    const node = partNodePos(partView);
+    selectedPartId = partView;
+    partView = null;
+    pvHover = -1;
+    zoomAnim = { dir:-1, t0:performance.now(), node };
+    syncChrome();
+    renderPartPanel();
+    return true;
+  }
+
+  // Üst başlık, geri tuşu ve kanvas imleci görünüme göre
+  function syncChrome() {
+    const sm = $('sMenu');
+    if (sm) sm.classList.toggle('partMode', !!partView);
+    const p = pvPart();
+    const title = $('mBoardTitle');
+    if (p) {
+      if (title) title.textContent = up(p.name);
+      $('mBack').innerHTML = `${ui.ICON.back}<span>${T('Anakart')}</span>`;
+    } else {
+      const board = BOARDS.find(b => b.id === activeBoardId) || BOARDS[0];
+      if (title) title.textContent = up(board.name);
+      $('mBack').innerHTML = `${ui.ICON.back}<span>${T('Ana ekran')}</span>`;
+    }
+    const hint = document.querySelector('#sMenu .mHint');
+    if (hint) hint.textContent = p ? T('Bir işarete dokun · ayrıntılar sağda') : T('Parçaya dokun · alt bölümleri sağdan seç');
+    const tabs = $('moboTabs');
+    if (tabs && p) tabs.style.display = 'none';
+    else if (tabs) renderBoardTabs();
+  }
+
+  // ------------------ sağ panel: parça görünümünde seçili alt bölüm ------------------
+  function renderPartViewPanel(box) {
+    const p = PARTS.find(x => x.id === partView);
+    const m = PART_MODELS[p.id];
+    const ids = partStages(p.id);
+    const globalIdx = PARTS.indexOf(p);
+    const done = ids.filter(i => state.save.cleared[STAGES[i].id]).length;
+    const spotI = Math.max(0, ids.indexOf(pvStage));
+    const sp = m.spots[spotI];
+    const s = STAGES[pvStage];
+    const ss = spotState(pvStage);
+    const prevIdx = pvStage - 1;
+
+    box.innerHTML = `
+      <div class="mHead">
+        <canvas id="mPrevCv"></canvas>
+        <div class="mMeta">
+          <span class="silk">${T('PARÇA')} ${String(globalIdx + 1).padStart(2, '0')} · ${p.slot || p.label}</span>
+          <h2>${p.name}</h2>
+          <div class="mStat">
+            <i class="led on${done < ids.length ? ' blink' : ''}" style="--c:${done === ids.length ? '#7dff7a' : '#ffb347'}"></i>
+            <span>${T('{d}/{t} temiz', { d:done, t:ids.length })}</span>
+          </div>
+        </div>
+      </div>
+      <div class="pvSteps" id="pvSteps"></div>
+      <div class="pvCard${ss.perf ? ' perf' : ss.ok ? ' ok' : ss.isNext ? ' cur' : ss.open ? '' : ' locked'}">
+        <span class="silk pvComp">${stageCode(pvStage)} · ${up(T(sp.name))}</span>
+        <h3>${s.sub}</h3>
+        <p class="pvDesc">${T(sp.desc)}</p>
+        <div class="pvStats">
+          <span>${T('Tehdit')}</span><b>${s.total.toLocaleString(loc())}</b>
+          <span>${T('Süre')}</span><b>${fmtTime(s.duration)}</b>
+          <span>${T('Patron')}</span><b>${s.events.length || T('yok')}</b>
+          <span>${T('En iyi')}</span><b>${ss.ok ? `${ss.perf ? '★ ' : ''}${T('%{p}', { p:ss.best ?? 0 })}` : '—'}</b>
+        </div>
+      </div>
+      <div class="mAct pvAct"></div>`;
+
+    paintCanvas($('mPrevCv'), 74, 48, g => drawHW(g, p.id, 74, 48));
+
+    const steps = $('pvSteps');
+    ids.forEach((idx, i) => {
+      const st = spotState(idx);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pvStep' + (idx === pvStage ? ' sel' : '') + (st.perf ? ' perf' : st.ok ? ' ok' : st.isNext ? ' cur' : st.open ? '' : ' locked');
+      b.innerHTML = `<b>${stageCode(idx)}</b><small>${st.perf ? '★' : st.ok ? '✓' : st.isNext ? T('SIRADAKİ') : st.open ? T('AÇIK') : ui.ICON.lock}</small>`;
+      b.onclick = () => { Snd.init(); selectSpot(i); };
+      steps.append(b);
+    });
+
+    const act = box.querySelector('.pvAct');
+    const back = document.createElement('button');
+    back.className = 'key dark pvBack';
+    back.innerHTML = `${ui.ICON.back}<span>${T('Geri')}</span>`;
+    back.onclick = () => { Snd.init(); Snd.play('ui'); exitPartView(); };
+    act.append(back);
+    if (ss.open) {
+      const go = document.createElement('button');
+      go.className = 'key amber';
+      go.innerHTML = `${ui.ICON.play}<span>${ss.ok ? T('Tekrar oyna') : T('Oyna')} · ${stageCode(pvStage)}</span>`;
+      go.onclick = () => { Snd.init(); Snd.play('ui'); openPvBrief(); };
+      act.append(go);
+    } else {
+      const lk = document.createElement('div');
+      lk.className = 'state';
+      lk.innerHTML = `${ui.ICON.lock} ${prevIdx >= 0 ? T('{n} temizlenince açılır.', { n:stageCode(prevIdx) }) : T('Kilitli')}`;
+      act.append(lk);
+    }
+  }
+
+  function selectSpot(i) {
+    const p = pvPart();
+    if (!p) return;
+    const idx = p.ids[i];
+    if (idx == null) return;
+    if (idx === pvStage) {
+      if (spotState(idx).open) { Snd.play('ui'); openPvBrief(); }
+      else Snd.play('deny');
+      return;
+    }
+    pvStage = idx;
+    Snd.play(spotState(idx).open ? 'ui' : 'deny');
+    renderPartPanel();
+  }
+
+  function openPvBrief() {
+    if (!partView || !sv.stageOpen(pvStage)) { Snd.play('deny'); return; }
+    resumePart = partView;
+    ui.openBrief(pvStage, 'menu');
   }
 
   // ------------------ sağ panel: seçili parça ve alt bölümleri ------------------
   function renderPartPanel() {
     const box = $('moboInfo');
     if (!box) return;
+    box.classList.toggle('pv', !!partView);
+    if (partView) { renderPartViewPanel(box); return; }
     const parts = allPartsForBoard(activeBoardId);
     const p = parts.find(x => x.id === selectedPartId) || parts[0];
     if (!p) { box.innerHTML = ''; return; }
@@ -602,7 +939,11 @@
           : op ? T('AÇIK')
           : ui.ICON.lock
         }</span>`;
-      row.onclick = () => { Snd.init(); Snd.play('ui'); ui.openBrief(stageIdx, 'menu'); };
+      row.onclick = () => {
+        Snd.init(); Snd.play('ui');
+        if (PART_MODELS[p.id]) { enterPartView(p.id); pvStage = stageIdx; renderPartPanel(); }
+        else ui.openBrief(stageIdx, 'menu');
+      };
       list.append(row);
     });
 
@@ -612,7 +953,10 @@
       btn.className = 'key amber';
       const verb = st.done > 0 && !st.allDone ? T('Devam') : T('Oyna');
       btn.innerHTML = `${ui.ICON.play}<span>${verb} · ${stageCode(st.nextIdx)}</span>`;
-      btn.onclick = () => { Snd.init(); Snd.play('ui'); ui.openBrief(st.nextIdx, 'menu'); };
+      btn.onclick = () => {
+        Snd.init(); Snd.play('ui');
+        if (!enterPartView(p.id)) ui.openBrief(st.nextIdx, 'menu');
+      };
       act.append(btn);
     } else {
       act.innerHTML = `<div class="state">${ui.ICON.lock} ${prevPart ? T('{n} temizlenince açılır.', { n:prevPart.name }) : T('Kilitli')}</div>`;
@@ -623,7 +967,7 @@
   function renderBoardTabs() {
     const tabs = $('moboTabs'), title = $('mBoardTitle');
     const board = BOARDS.find(b => b.id === activeBoardId) || BOARDS[0];
-    if (title) title.textContent = up(board.name);
+    if (title && !partView) title.textContent = up(board.name);
     if (!tabs) return;
 
     const list = activeBoards();
@@ -666,6 +1010,27 @@
     return null;
   }
 
+  function toScene(clientX, clientY) {
+    const r = $('moboCv').getBoundingClientRect();
+    return [(clientX - r.left - fit.ox) / fit.s, (clientY - r.top - fit.oy) / fit.s];
+  }
+
+  // Parça görünümünde: konum işareti başı veya bileşen alanı → 0..2
+  function hitSpot(clientX, clientY) {
+    const p = pvPart(), m = p && PART_MODELS[p.id];
+    if (!m) return -1;
+    const [mx, my] = toScene(clientX, clientY);
+    for (let i = 0; i < m.spots.length; i++) {
+      const [ax, ay] = m.spots[i].anchor;
+      if (Math.hypot(mx - ax, my - (ay - PIN_H)) <= 26 || Math.abs(my - (ay - PIN_H - 34)) <= 9 && Math.abs(mx - ax) <= 50) return i;
+    }
+    for (let i = 0; i < m.spots.length; i++) {
+      const [x, y, w, h] = m.spots[i].rect;
+      if (mx >= x && mx <= x + w && my >= y && my <= y + h) return i;
+    }
+    return -1;
+  }
+
   function bindMoboCanvas() {
     if (cvBound) return;
     const c = $('moboCv');
@@ -674,6 +1039,11 @@
 
     c.addEventListener('pointermove', ev => {
       if (ev.pointerType !== 'mouse') return;
+      if (partView) {
+        pvHover = zoomAnim ? -1 : hitSpot(ev.clientX, ev.clientY);
+        c.style.cursor = pvHover >= 0 ? 'pointer' : 'default';
+        return;
+      }
       const hit = hitPart(ev.clientX, ev.clientY);
       hoveredPartId = hit ? hit.id : null;
       c.style.cursor = hit ? 'pointer' : 'default';
@@ -681,13 +1051,26 @@
 
     c.addEventListener('pointerleave', () => {
       hoveredPartId = null;
+      pvHover = -1;
       c.style.cursor = 'default';
     });
 
     c.addEventListener('pointerdown', ev => {
       Snd.init();
+      if (zoomAnim) return;
+      if (partView) {
+        const i = hitSpot(ev.clientX, ev.clientY);
+        if (i >= 0) selectSpot(i);
+        return;
+      }
       const hit = hitPart(ev.clientX, ev.clientY);
       if (!hit) return;
+      // İnceleme modeli olan, açık parça: doğrudan içine yakınlaş
+      if (PART_MODELS[hit.id] && partStatus(hit, sv.curStage()).open) {
+        Snd.play('ui');
+        enterPartView(hit.id);
+        return;
+      }
       if (selectedPartId !== hit.id) {
         selectedPartId = hit.id;
         Snd.play('ui');
@@ -701,6 +1084,14 @@
   }
 
   function stepSelection(dir) {
+    if (partView) {
+      const ids = partStages(partView);
+      const i = Math.max(0, ids.indexOf(pvStage));
+      pvStage = ids[(i + dir + ids.length) % ids.length];
+      Snd.play('ui');
+      renderPartPanel();
+      return;
+    }
     const parts = allPartsForBoard(activeBoardId);
     if (!parts.length) return;
     const idx = Math.max(0, parts.findIndex(p => p.id === selectedPartId));
@@ -710,10 +1101,12 @@
   }
 
   function openSelectedBrief() {
+    if (partView) { openPvBrief(); return; }
     const p = allPartsForBoard(activeBoardId).find(x => x.id === selectedPartId);
     if (!p) return;
     const st = partStatus(p, sv.curStage());
-    if (st.open) { Snd.play('ui'); ui.openBrief(st.nextIdx, 'menu'); }
+    if (st.open && PART_MODELS[p.id]) { Snd.play('ui'); enterPartView(p.id); }
+    else if (st.open) { Snd.play('ui'); ui.openBrief(st.nextIdx, 'menu'); }
     else if (!st.planned) { Snd.play('deny'); }
   }
 
@@ -743,12 +1136,24 @@
     selectedPartId = curPartId;
     hoveredPartId = null;
 
+    // Brifingden/oyundan dönüş: parça hâlâ sıradaysa inceleme görünümünde kal
+    partView = null;
+    zoomAnim = null;
+    const rp = resumePart;
+    resumePart = null;
+
     bindMoboCanvas();
     renderBoardTabs();
-    renderPartPanel();
+    if (!(rp && curPartId === rp && enterPartView(rp, false))) {
+      syncChrome();
+      renderPartPanel();
+    }
     state.moboDraw = drawMoboCanvas;
     requestAnimationFrame(drawMoboCanvas);
   }
 
-  Object.assign(H404.ui, { mountMoboMenu, drawMoboCanvas, stepMoboSelection: stepSelection, openMoboBrief: openSelectedBrief });
+  // Esc / geri tuşu: parça görünümündeyse anakarta dön (true → işlendi)
+  function moboEscape() { return exitPartView(); }
+
+  Object.assign(H404.ui, { mountMoboMenu, drawMoboCanvas, stepMoboSelection: stepSelection, openMoboBrief: openSelectedBrief, moboEscape });
 })(window.H404);

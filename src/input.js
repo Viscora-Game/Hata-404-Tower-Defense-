@@ -20,7 +20,7 @@
     Snd.play('ui');
     sim.startStage('bench');
   };
-  $('mBack').onclick     = () => { Snd.play('ui'); ui.openHome(); };
+  $('mBack').onclick     = () => { Snd.play('ui'); if (!ui.moboEscape()) ui.openHome(); };
   $('hStages').onclick   = () => { Snd.init(); Snd.play('ui'); ui.openMenu(); };
 
   $('bReset').onclick = () => {
@@ -384,7 +384,7 @@
       if (ev.key === 'ArrowRight') { ev.preventDefault(); ui.stepMoboSelection(1); }
       else if (ev.key === 'ArrowLeft') { ev.preventDefault(); ui.stepMoboSelection(-1); }
       else if (ev.key === 'Enter') { ev.preventDefault(); ui.openMoboBrief(); }
-      else if (ev.key === 'Escape') { Snd.play('ui'); ui.openHome(); }
+      else if (ev.key === 'Escape') { Snd.play('ui'); if (!ui.moboEscape()) ui.openHome(); }
       return;
     }
     const G = state.G;
