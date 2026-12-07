@@ -24,6 +24,10 @@
   // Telefonda (kısa ekran) ağaç iki sayfaya bölünür: kademe 1–5 ve 5–9.
   // 5. kademe iki sayfada da görünür, böylece bağlantı kopmaz.
   const PAGED = matchMedia('(max-height:430px)');
+  // Döndürme / pencere boyutu telefon eşiğini geçince düzeni yeniden kur
+  PAGED.addEventListener?.('change', () => {
+    if ($('sUp')?.classList.contains('show') && upView === 'tree') renderUpgrades();
+  });
   const PAGES = [[0, 4], [4, 8]];
   let upPage = 0;
   const pageFor = tier => (tier > 4 ? 1 : tier < 4 ? 0 : upPage);
@@ -392,8 +396,8 @@
         if (st.excl) cell.classList.add('exclCell');
         cell.append(nm);
 
-        // Durum / puan rozeti (sayfalı düzende düğümün alt kenarına oturur)
-        (paged ? b : cell).insertAdjacentHTML('beforeend',
+        // Durum / puan rozeti (telefonda düğümün alt kenarına oturur: satır yüksekliği taşmaz)
+        (PAGED.matches ? b : cell).insertAdjacentHTML('beforeend',
           st.owned ? `<span class="ncost own">${ui.ICON.check}</span>`
           : st.excl ? `<span class="ncost dim">${L('kapalı')}</span>`
           : st.gated ? `<span class="ncost dim">${ui.ICON.lock}${gateCode(TIER_GATE[tier])}</span>`
@@ -590,24 +594,45 @@
     });
   }
 
+  // Ağaç alanı boyut değiştirince (kart açılıp kapanınca, döndürme, animasyon sonu) çizgileri yeniden çiz
+  let treeRO = null, treeRaf = 0;
+  function watchTreeArea(area) {
+    if (treeRO || typeof ResizeObserver === 'undefined') return;
+    treeRO = new ResizeObserver(() => {
+      cancelAnimationFrame(treeRaf);
+      treeRaf = requestAnimationFrame(drawTreeLines);
+    });
+    treeRO.observe(area);
+    const redraw = () => { cancelAnimationFrame(treeRaf); treeRaf = requestAnimationFrame(drawTreeLines); };
+    document.querySelector('#sUp .upBody')?.addEventListener('animationend', redraw);
+    $('card')?.addEventListener('animationend', redraw);
+  }
+
   // Devre izi bağlantıları (yatay → 45° → yatay) + çatal sütunlarında 'VEYA' ayırıcısı
   function drawTreeLines() {
     const area = $('treeArea'), svg = $('treeSvg');
     if (!area || !svg || !$('sUp').classList.contains('show')) return;
+    watchTreeArea(area);
+    // Yakınlaşma/kart animasyonu sırasında ekran ölçüleri ölçeklenmiş olur: layout ölçüsüne çevir
     const ar = area.getBoundingClientRect();
-    svg.setAttribute('viewBox', `0 0 ${ar.width} ${ar.height}`);
+    const W = area.clientWidth, H = area.clientHeight;
+    if (!W || !H || !ar.width) return;
+    const sx = ar.width / area.offsetWidth || 1, sy = ar.height / area.offsetHeight || 1;
+    const X = v => (v - ar.left) / sx - area.clientLeft, Y = v => (v - ar.top) / sy - area.clientTop;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('preserveAspectRatio', 'none');
 
     const cols = [];
     area.querySelectorAll('.nd').forEach(b => {
       const r = b.getBoundingClientRect();
       const cr = b.closest('.ncell').getBoundingClientRect();
       (cols[+b.dataset.tier] ||= []).push({
-        cx: r.left + r.width / 2 - ar.left,
-        x1: r.left - ar.left,
-        x2: r.right - ar.left,
-        y: r.top + r.height / 2 - ar.top,
-        cellTop: cr.top - ar.top,
-        cellBot: cr.bottom - ar.top,
+        cx: X(r.left + r.width / 2),
+        x1: X(r.left),
+        x2: X(r.right),
+        y: Y(r.top + r.height / 2),
+        cellTop: Y(cr.top),
+        cellBot: Y(cr.bottom),
         own: b.dataset.own === '1',
         excl: b.dataset.excl === '1',
         next: b.dataset.next === '1',
@@ -634,18 +659,20 @@
       const top = col[0], bot = col[1];
       const cx = (top.cx + bot.cx) / 2;
       const midY = (top.cellBot + bot.cellTop) / 2;
+      // Hap yüksekliği boşluğa sığar: komşu ad / rozetlerin üstüne binmez
+      const ph = Math.min(15, Math.max(10, bot.cellTop - top.cellBot - 4));
       // Seçim yapıldıysa ayırıcıya gerek yok; sıradaki çatalda 'BİRİNİ SEÇ' vurgusu
       if (top.own || bot.own) continue;
       if (top.next || bot.next) {
         const roomy = bot.cellTop - top.cellBot > 22;
         const t = roomy ? L('BİRİNİ SEÇ') : L('VEYA'), w = roomy ? Math.max(56, t.length * 5.6 + 12) : 34;
         forks += `<line class="forkSep act" x1="${cx - w / 2 - 10}" y1="${midY}" x2="${cx + w / 2 + 10}" y2="${midY}"/>` +
-          `<rect class="forkPill act" x="${cx - w / 2}" y="${midY - 7.5}" width="${w}" height="15" rx="3"/>` +
+          `<rect class="forkPill act" x="${cx - w / 2}" y="${midY - ph / 2}" width="${w}" height="${ph}" rx="3"/>` +
           `<text class="forkTxt act" x="${cx}" y="${midY + .5}" text-anchor="middle" dominant-baseline="middle">${t}</text>`;
         continue;
       }
       forks += `<line class="forkSep" x1="${cx - 24}" y1="${midY}" x2="${cx + 24}" y2="${midY}"/>` +
-        `<rect class="forkPill" x="${cx - 17}" y="${midY - 7}" width="34" height="14" rx="3"/>` +
+        `<rect class="forkPill" x="${cx - 17}" y="${midY - ph / 2}" width="34" height="${ph}" rx="3"/>` +
         `<text class="forkTxt" x="${cx}" y="${midY + .5}" text-anchor="middle" dominant-baseline="middle">${L('VEYA')}</text>`;
     }
 

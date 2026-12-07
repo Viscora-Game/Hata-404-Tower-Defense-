@@ -814,12 +814,13 @@ html[lang="en"] .foe.new::after{content:'NEW'}
   #upMain.paged .nd{width:44px;height:44px}
   #upMain.paged .nd canvas{width:27px;height:27px}
   /* Puan / durum rozeti düğümün alt kenarına oturur: satır başına bir satır kazanılır */
-  #upMain.paged .nd .ncost{
+  #sUp .nd .ncost{
     position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);
     height:13px;padding:1px 4px;font-size:9px;white-space:nowrap;z-index:2;
     box-shadow:0 0 0 1px rgba(0,0,0,.5);
   }
-  #upMain.paged .nd .ncost svg.i{width:9px;height:9px}
+  #sUp .nd .ncost svg.i{width:9px;height:9px}
+  #sUp.noSel .ncell{gap:10px}
   #upMain.paged .nname{
     -webkit-line-clamp:1;display:block;white-space:nowrap;text-overflow:ellipsis;
     font-size:9.5px;max-width:calc(100% + 20px);margin:0 -10px;
@@ -1246,7 +1247,7 @@ html[lang="en"] .foe.new::after{content:'NEW'}
 }
 /* Telefon, kart kapalı: 9 kademe tek ekranda */
 @media (max-height:430px){
-  #sUp.noSel #treeGrid{row-gap:14px;padding-top:9px;padding-bottom:11px}
+  #sUp.noSel #treeGrid{row-gap:20px;padding-top:8px;padding-bottom:10px}
   #sUp.noSel .nd{width:42px;height:42px}
   #sUp.noSel .nd canvas{width:26px;height:26px}
   #sUp.noSel .nname{-webkit-line-clamp:1;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%;font-size:9px}
