@@ -9,7 +9,7 @@
   const { STAGES } = data;
   const { Snd } = audio;
 
-  const VERSION = '1.2.4';
+  const VERSION = '1.2.5';
   const STUDIO = 'CyberCore Interactive';
   const DEV = 'Hamza Eren KARKIN';
   const MAIL = 'viscoragames@gmail.com';
@@ -90,7 +90,7 @@
       return `<div class="setHead">&gt; ${L('SİSTEM YAPILANDIRMASI')}</div>` +
         row(L('Dil'), L('Varsayılan: cihaz dili.'), langSel()) +
         row(L('Ses efektleri'), L('Kule, patlama ve arayüz sesleri.'), dip('sound', !s.muted)) +
-        row(L('Arka plan ambiyansı'), L('Kısık donanım nabzı; savaşta hafif hızlanır.'), dip('amb', s.amb !== false)) +
+        row(L('Arka plan ambiyansı'), L('Kısık donanım nabzı; savaşta hafif hızlanır.'), dip('amb', s.amb === true)) +
         (canVibrate() ? row(L('Titreşim'), L('Çekirdeğe hasar ve satın almada kısa titreşim.'), dip('vib', s.vib !== false)) : '') +
         row(L('Ekran sarsıntısı'), L('Patron ve büyük patlamalarda kamera sarsılır.'), dip('shake', s.shake !== false)) +
         fullRow();
@@ -127,7 +127,7 @@
     const s = state.save;
     Snd.init();
     if (key === 'sound') s.muted = !s.muted;
-    else if (key === 'amb') s.amb = s.amb === false;
+    else if (key === 'amb') s.amb = s.amb !== true;
     else if (key === 'vib') { s.vib = s.vib === false; if (s.vib) audio.buzz(30); }
     else if (key === 'shake') s.shake = s.shake === false;
     else if (key === 'full') { $('bFull').onclick(); setTimeout(render, 350); return; }

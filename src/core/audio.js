@@ -78,7 +78,7 @@
     // İsteğe bağlı kısık prosedürel arka plan donanım ambiyansı (sıfır harici dosya)
     syncAmb() {
       if (!this.ac) return;
-      const want = !state.save.muted && state.save.amb !== false && !document.hidden;
+      const want = !state.save.muted && state.save.amb === true && !document.hidden;
       if (!want) {
         if (this.amb) {
           const now = this.ac.currentTime;
