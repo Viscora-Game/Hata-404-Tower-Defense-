@@ -37,6 +37,7 @@
   let partView = null;      // görüntülenen parçanın id'si (null → anakart)
   let pvStage = -1;         // seçili alt bölümün STAGES indeksi
   let pvHover = -1;         // fare altındaki işaret (0..2)
+  let pvFuture = -1;        // seçili YAKINDA bileşeninin spot indeksi (yoksa -1)
   let zoomAnim = null;      // { dir:+1|-1, t0, node:{x,y} }
   let pinIntro = 0;         // işaretlerin düşmeye başladığı an (performance.now)
   let resumePart = null;    // brifingden dönünce yeniden açılacak parça
@@ -621,6 +622,48 @@
     g.restore();
   }
 
+  // Henüz bölümü olmayan gerçek bileşen: küçük mavi '+' işareti
+  const FUT = '#7ec8e3';
+  function drawFuturePin(g, sp, sel, hov, t, k = 1) {
+    if (k <= 0) return;
+    g.save();
+    g.globalAlpha *= Math.min(1, k * 1.6) * (sel || hov ? 1 : .8);
+    const [ax, ay] = sp.anchor;
+    const r = sel ? 13.5 : hov ? 12.5 : 11.5;
+    const drop = (1 - easeBack(k)) * 24;
+    const hx = ax, hy = ay - (sp.pinH || 60) - drop;
+    g.strokeStyle = FUT; g.globalAlpha *= sel ? .9 : .45; g.lineWidth = 1.2;
+    g.beginPath(); g.ellipse(ax, ay, sel ? 22 : 17, sel ? 9 : 7, 0, 0, TAU); g.stroke();
+    g.globalAlpha /= sel ? .9 : .45;
+    g.fillStyle = FUT; circ(g, ax, ay, 2.4); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 3.4;
+    g.beginPath(); g.moveTo(ax, ay - 3); g.lineTo(hx, hy + r - 1); g.stroke();
+    g.strokeStyle = FUT; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(ax, ay - 3); g.lineTo(hx, hy + r - 1); g.stroke();
+    if (sel) {
+      g.save(); g.globalCompositeOperation = 'lighter';
+      glow(g, hx, hy, r * 2.2, FUT, .5); g.restore();
+    }
+    g.fillStyle = 'rgba(0,0,0,.5)'; circ(g, hx + 1.2, hy + 2, r); g.fill();
+    g.fillStyle = '#0a1620'; circ(g, hx, hy, r); g.fill();
+    g.strokeStyle = FUT; g.lineWidth = sel ? 2.4 : 1.6; g.stroke();
+    g.strokeStyle = FUT; g.lineWidth = 2; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(hx - 4.5, hy); g.lineTo(hx + 4.5, hy); g.moveTo(hx, hy - 4.5); g.lineTo(hx, hy + 4.5); g.stroke();
+    // Etiket: yalnızca seçili/üstünde iken tam ad, değilse YAKINDA
+    const cap = sel || hov ? up(T(sp.name)) : T('YAKINDA');
+    g.font = `800 ${sel ? 9.5 : 8.5}px ${UIF}`;
+    const cw = g.measureText(cap).width + 10, cyy = hy - r - 12;
+    g.fillStyle = 'rgba(6,14,20,.82)';
+    g.beginPath(); g.roundRect(hx - cw / 2, cyy - 7, cw, 14, 4); g.fill();
+    g.strokeStyle = FUT; g.globalAlpha *= sel ? .9 : .35; g.lineWidth = 1; g.stroke();
+    g.globalAlpha = Math.min(1, k * 1.6);
+    g.fillStyle = sel ? FUT : 'rgba(170,210,225,.8)';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(cap, hx, cyy + .5);
+    g.restore();
+  }
+  const isFuture = (p, m, i) => !!m.spots[i].future || p.ids[i] == null;
+
   function drawPartScene(g, t, pinK, res) {
     const p = pvPart();
     const m = p && partModel(p.id);
@@ -630,27 +673,34 @@
 
     // Kilitli bileşenleri karart, seçiliyi vurgula
     m.spots.forEach((sp, i) => {
-      const idx = p.ids[i];
-      if (idx == null) return;
       const [x, y, w, h] = sp.rect;
+      if (isFuture(p, m, i)) {
+        if (i === pvHover && i !== pvFuture) {
+          g.fillStyle = 'rgba(126,200,227,.07)';
+          g.beginPath(); g.roundRect(x, y, w, h, 6); g.fill();
+        }
+        return;
+      }
+      const idx = p.ids[i];
       const ss = spotState(idx);
       if (!ss.open && !ss.ok) {
         g.fillStyle = 'rgba(4,8,6,.55)';
         g.beginPath(); g.roundRect(x, y, w, h, 6); g.fill();
       }
-      if (i === pvHover && idx !== pvStage) {
+      if (i === pvHover && (idx !== pvStage || pvFuture >= 0)) {
         // Fare üstündeyken bileşen hafifçe aydınlanır (çerçeve yok)
         g.fillStyle = 'rgba(255,255,255,.05)';
         g.beginPath(); g.roundRect(x, y, w, h, 6); g.fill();
       }
     });
     // Seçili olmayanlar önce, seçili en üstte
-    const order = m.spots.map((sp, i) => i).sort((a, b) => (p.ids[a] === pvStage) - (p.ids[b] === pvStage));
-    for (const i of order) {
-      const idx = p.ids[i];
-      if (idx == null) continue;
-      drawPin(g, m.spots[i], idx, idx === pvStage, i === pvHover, t, pinK(i));
-    }
+    // YAKINDA işaretleri en altta; asıl işaretler üstte, seçili en üstte
+    m.spots.forEach((sp, i) => {
+      if (isFuture(p, m, i)) drawFuturePin(g, sp, i === pvFuture, i === pvHover, t, pinK(i));
+    });
+    const selOf = i => pvFuture < 0 && p.ids[i] === pvStage;
+    const order = m.spots.map((sp, i) => i).filter(i => !isFuture(p, m, i)).sort((a, b) => selOf(a) - selOf(b));
+    for (const i of order) drawPin(g, m.spots[i], p.ids[i], selOf(i), i === pvHover, t, pinK(i));
   }
 
   // Yumuşak başlayıp yumuşak biten geçiş (smootherstep) ve hafif yaylanma
@@ -748,6 +798,7 @@
     selectedPartId = id;
     hoveredPartId = null;
     pvHover = -1;
+    pvFuture = -1;
     const nxt = ids.find(i => !state.save.cleared[STAGES[i].id] && sv.stageOpen(i));
     pvStage = nxt ?? ids[ids.length - 1];
     zoomAnim = animate ? { dir:1, t0:performance.now(), node:partNodePos(id) } : null;
@@ -807,6 +858,7 @@
   function renderPartViewPanel(box) {
     const p = PARTS.find(x => x.id === partView);
     const m = partModel(p.id);
+    if (pvFuture >= 0 && m.spots[pvFuture]) { renderFutureCard(box, p, m.spots[pvFuture]); return; }
     const ids = partStages(p.id);
     const globalIdx = PARTS.indexOf(p);
     const done = ids.filter(i => state.save.cleared[STAGES[i].id]).length;
@@ -875,11 +927,59 @@
     }
   }
 
+  // YAKINDA bileşen kartı: bölüm yok, oynatma yok
+  function renderFutureCard(box, p, sp) {
+    const ids = partStages(p.id);
+    box.innerHTML = `
+      <div class="pvSteps" id="pvSteps"></div>
+      <div class="pvCard future">
+        <span class="silk pvComp">${T('YAKINDA')} · ${up(T(sp.name))}</span>
+        <h3>${T(sp.name)}</h3>
+        ${sp.desc ? `<p class="pvDesc">${T(sp.desc)}</p>` : ''}
+        <p class="pvSoon">${T('Bu bileşen için henüz bölüm yok — ileride eklenecek.')}</p>
+      </div>
+      <div class="mAct pvAct"></div>`;
+    const steps = $('pvSteps');
+    ids.forEach((idx, i) => {
+      const st = spotState(idx);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pvStep' + (st.perf ? ' perf' : st.ok ? ' ok' : st.isNext ? ' cur' : st.open ? '' : ' locked');
+      b.innerHTML = `<b>${stageCode(idx)}</b><small>${st.perf ? '★' : st.ok ? '✓' : st.isNext ? T('SIRADAKİ') : st.open ? T('AÇIK') : ui.ICON.lock}</small>`;
+      b.onclick = () => { Snd.init(); selectSpot(i); };
+      steps.append(b);
+    });
+    const act = box.querySelector('.pvAct');
+    const back = document.createElement('button');
+    back.className = 'key dark pvBack';
+    back.innerHTML = `${ui.ICON.back}<span>${T('Geri')}</span>`;
+    back.onclick = () => { Snd.init(); Snd.play('ui'); exitPartView(); };
+    act.append(back);
+    const lk = document.createElement('div');
+    lk.className = 'state soon';
+    lk.textContent = T('Yakında');
+    act.append(lk);
+  }
+
   function selectSpot(i) {
     const p = pvPart();
     if (!p) return;
+    const m = partModel(p.id);
+    if (m && m.spots[i] && isFuture(p, m, i)) {
+      Snd.play('ui');
+      pvFuture = pvFuture === i ? -1 : i;
+      renderPartPanel();
+      return;
+    }
     const idx = p.ids[i];
     if (idx == null) return;
+    if (pvFuture >= 0) {
+      pvFuture = -1;
+      pvStage = idx;
+      Snd.play(spotState(idx).open ? 'ui' : 'deny');
+      renderPartPanel();
+      return;
+    }
     if (idx === pvStage) {
       if (spotState(idx).open) { Snd.play('ui'); openPvBrief(); }
       else Snd.play('deny');
@@ -891,7 +991,7 @@
   }
 
   function openPvBrief() {
-    if (!partView || !sv.stageOpen(pvStage)) { Snd.play('deny'); return; }
+    if (!partView || pvFuture >= 0 || !sv.stageOpen(pvStage)) { Snd.play('deny'); return; }
     resumePart = partView;
     ui.openBrief(pvStage, 'menu');
   }
@@ -980,7 +1080,7 @@
         }</span>`;
       row.onclick = () => {
         Snd.init(); Snd.play('ui');
-        if (partModel(p.id)) { enterPartView(p.id); pvStage = stageIdx; renderPartPanel(); }
+        if (partModel(p.id)) { enterPartView(p.id); pvStage = stageIdx; pvFuture = -1; renderPartPanel(); }
         else ui.openBrief(stageIdx, 'menu');
       };
       list.append(row);
@@ -1060,7 +1160,13 @@
     if (!m) return -1;
     const [mx, my] = toScene(clientX, clientY);
     for (let i = 0; i < m.spots.length; i++) {
-      const [ax, ay] = m.spots[i].anchor, ph = m.spots[i].pinH || PIN_H;
+      const [ax, ay] = m.spots[i].anchor;
+      if (isFuture(p, m, i)) {
+        const fh = m.spots[i].pinH || 60;
+        if (Math.hypot(mx - ax, my - (ay - fh)) <= 18 || Math.abs(my - (ay - fh - 24)) <= 8 && Math.abs(mx - ax) <= 30) return i;
+        continue;
+      }
+      const ph = m.spots[i].pinH || PIN_H;
       if (Math.hypot(mx - ax, my - (ay - ph)) <= 26 || Math.abs(my - (ay - ph - 34)) <= 9 && Math.abs(mx - ax) <= 50) return i;
     }
     for (let i = 0; i < m.spots.length; i++) {
@@ -1113,7 +1219,8 @@
     if (partView) {
       const ids = partStages(partView);
       const i = Math.max(0, ids.indexOf(pvStage));
-      pvStage = ids[(i + dir + ids.length) % ids.length];
+      pvStage = pvFuture >= 0 ? pvStage : ids[(i + dir + ids.length) % ids.length];
+      pvFuture = -1;
       Snd.play('ui');
       renderPartPanel();
       return;

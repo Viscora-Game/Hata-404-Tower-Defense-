@@ -1132,3 +1132,10 @@ html[lang="en"] .foe.new::after{content:'NEW'}
   /* Sağ alt köşe vidasından uzak dur */
   #sMenu.partMode .moboBody{padding-right:12px}
 }
+
+/* YAKINDA bileşen kartı (henüz bölümü olmayan gerçek parçalar) */
+.pvCard.future{border-color:rgba(126,200,227,.45);border-style:dashed}
+.pvCard.future .pvComp{color:#7ec8e3}
+.pvSoon{margin:0;font-size:11px;line-height:1.35;color:#9fcfe0}
+.pvAct .state.soon{color:#7ec8e3;border-color:rgba(126,200,227,.4)}
+@media (max-height:500px){#sMenu .pvSoon{font-size:10px}}
