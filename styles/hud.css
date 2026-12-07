@@ -27,6 +27,29 @@
 }
 #game.menu .rail,#game.menu #info{display:none}
 
+/* Sağ panel aç/kapa: panel sağa kayar, kenardaki sekme görünür kalır */
+#railR{transition:transform .26s cubic-bezier(.3,.8,.3,1)}
+#game.railHid #railR{transform:translateX(100%)}
+.railTog{
+  position:absolute;
+  top:10px;
+  left:-24px;
+  width:24px;
+  height:46px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:8px 0 0 8px;
+  background:linear-gradient(180deg,#143524,#0a1f14);
+  box-shadow:inset 1.5px 1.5px 0 rgba(201,163,90,.55),inset 0 -1.5px 0 rgba(201,163,90,.55),-2px 2px 6px rgba(0,0,0,.4);
+  color:var(--gold2);
+  z-index:3;
+}
+.railTog svg.i{width:15px;height:15px;transition:transform .26s ease}
+#game.railHid .railTog svg.i{transform:rotate(180deg)}
+.railTog:active{filter:brightness(1.25)}
+#game.railHid #info{right:calc(var(--sr) + 34px)}
+
 #stageName{
   max-width:100%;
   color:var(--gold2);

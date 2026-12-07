@@ -21,6 +21,24 @@
     sim.startStage('bench');
   };
   $('mBack').onclick     = () => { Snd.play('ui'); if (!ui.moboEscape()) ui.openHome(); };
+  // Sağ savunma panelini gizle / göster (harita boşalan alana genişler)
+  const paintRailTog = () => {
+    const hid = $('game').classList.contains('railHid'), t = hid ? L('Paneli göster') : L('Paneli gizle');
+    $('bRailTog').title = t; $('bRailTog').setAttribute('aria-label', t);
+  };
+  $('game').classList.toggle('railHid', !!state.save.railHid);
+  paintRailTog();
+  H404.onLang(paintRailTog);
+  $('bRailTog').onclick = () => {
+    Snd.init(); Snd.play('ui');
+    const hid = $('game').classList.toggle('railHid');
+    state.save.railHid = hid; sv.store();
+    paintRailTog();
+    let done = false;
+    const relayout = () => { if (done) return; done = true; vw.layoutView(); };
+    $('railR').addEventListener('transitionend', relayout, { once: true });
+    setTimeout(relayout, 340);
+  };
   $('hStages').onclick   = () => { Snd.init(); Snd.play('ui'); ui.homeTransition('soft', () => ui.openMenu()); };
 
   $('bReset').onclick = () => {

@@ -190,12 +190,18 @@
     };
     pass(18, 'rgba(0,0,0,.45)'); pass(12, '#3a2a14'); pass(6, '#b8843f'); pass(3, '#5a3f1d'); pass(0, '#090c0b');
 
-    // Kanal kenarlarında altın pinler
+    // Kanal kenarlarında altın pinler (kesişimlerde başka kanalın üstüne düşenler atlanır)
+    const onOther = (x, y, E) => map.edges.some(F => {
+      if (F === E) return false;
+      const t = Math.max(0, Math.min(F.len, (x - F.a.x) * F.ux + (y - F.a.y) * F.uy));
+      return Math.hypot(x - (F.a.x + F.ux * t), y - (F.a.y + F.uy * t)) < F.w / 2 + 12;
+    });
     g.fillStyle = 'rgba(214,168,92,.55)';
     for (const E of map.edges) {
       for (let sa = 26; sa < E.len - 26; sa += 15) {
         for (const sg of [-1, 1]) {
           const off = sg * (E.w / 2 + 7), x = E.a.x + E.ux * sa - E.uy * off, y = E.a.y + E.uy * sa + E.ux * off;
+          if (onOther(x, y, E)) continue;
           g.save(); g.translate(x, y); g.rotate(Math.atan2(E.uy, E.ux)); g.fillRect(-2, -2.4, 4, 4.8); g.restore();
         }
       }
