@@ -10,6 +10,17 @@
   const cv = $('cv');
   const ctx = cv.getContext('2d');
   const view = { s:1, ox:0, oy:0, dpr:1, ev:1, dv:1 };
+  const cam = { z:1, min:1, max:2.6, baseS:1, l:0, r:0, aw:100, ah:100 };
+
+  function clampCam() {
+    cam.z = Math.max(cam.min, Math.min(cam.max, cam.z));
+    view.s = cam.baseS * cam.z;
+    const mw = W * view.s, mh = H * view.s;
+    if (mw <= cam.aw) view.ox = cam.l + (cam.aw - mw) / 2;
+    else view.ox = Math.max(cam.r - mw, Math.min(cam.l, view.ox));
+    if (mh <= cam.ah) view.oy = (cam.ah - mh) / 2;
+    else view.oy = Math.max(cam.ah - mh, Math.min(0, view.oy));
+  }
 
   function layoutView() {
     view.dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -19,16 +30,52 @@
     const l = inGame ? $('railL').getBoundingClientRect().right : 0;
     const r = inGame ? $('railR').getBoundingClientRect().left : innerWidth;
     const aw = Math.max(100, r - l), ah = innerHeight;
-    view.s = Math.min(aw / W, ah / H);
-    view.ox = l + (aw - W * view.s) / 2;
-    view.oy = (ah - H * view.s) / 2;
-    // Küçük ekranlarda birimler okunur kalsın diye görsel büyütme
-    view.ev = Math.min(1.6, Math.max(1, .62 / view.s));
-    view.dv = Math.min(1.9, Math.max(1, .7  / view.s));
+    const prevS = view.s || 1;
+    const cx = (l + r) / 2, cy = ah / 2;
+    const wx = (cx - view.ox) / prevS, wy = (cy - view.oy) / prevS;
+    cam.l = l; cam.r = r; cam.aw = aw; cam.ah = ah;
+    cam.baseS = Math.min(aw / W, ah / H);
+    if (!inGame || cam.z <= 1.001) {
+      cam.z = 1;
+      view.s = cam.baseS;
+      view.ox = l + (aw - W * view.s) / 2;
+      view.oy = (ah - H * view.s) / 2;
+    } else {
+      view.s = cam.baseS * cam.z;
+      view.ox = cx - wx * view.s;
+      view.oy = cy - wy * view.s;
+      clampCam();
+    }
+    // Küçük ekranlarda birimler okunur ve kolay dokunulur kalsın diye görsel büyütme (taban ölçeğe göre)
+    view.ev = Math.min(1.75, Math.max(1, .68 / cam.baseS));
+    view.dv = Math.min(2.05, Math.max(1, .76 / cam.baseS));
+  }
+
+  function zoomAt(newZ, cx, cy) {
+    if (!state.G) return;
+    const wx = (cx - view.ox) / view.s;
+    const wy = (cy - view.oy) / view.s;
+    cam.z = Math.max(cam.min, Math.min(cam.max, newZ));
+    view.s = cam.baseS * cam.z;
+    view.ox = cx - wx * view.s;
+    view.oy = cy - wy * view.s;
+    clampCam();
+  }
+
+  function panBy(dx, dy) {
+    if (!state.G || cam.z <= 1.001) return;
+    view.ox += dx;
+    view.oy += dy;
+    clampCam();
+  }
+
+  function resetZoom() {
+    cam.z = 1;
+    clampCam();
   }
 
   const toWorld  = (cx, cy) => ({ x:(cx - view.ox) / view.s, y:(cy - view.oy) / view.s });
   const toScreen = (x, y)   => ({ x:view.ox + x * view.s,    y:view.oy + y * view.s });
 
-  Object.assign(H404.view, { cv, ctx, view, layoutView, toWorld, toScreen });
+  Object.assign(H404.view, { cv, ctx, view, cam, layoutView, zoomAt, panBy, resetZoom, toWorld, toScreen });
 })(window.H404);

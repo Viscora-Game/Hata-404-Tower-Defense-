@@ -6,7 +6,7 @@
 
   const { state, util, data, save: sv, map: mp, audio, view: vw } = H404;
   const { W, H, TAU, $, d2 } = util;
-  const { ENEMY, DEF, OC, STAGES, gateCode, stageCode } = data;
+  const { ENEMY, DEF, OC, STAGES, BENCH_STAGE, gateCode, stageCode } = data;
   const { Snd, buzz } = audio;
   const { L } = H404;
 
@@ -35,19 +35,22 @@
   }
 
   function startStage(idx) {
-    const st = STAGES[idx], map = mp.buildMap(st.map), sys = sv.sysStats();
+    const endless = idx === 'bench';
+    const st = endless ? BENCH_STAGE : STAGES[idx], map = mp.buildMap(st.map), sys = sv.sysStats();
     state.G = {
-      idx, st, map, sys, mode:'prep', time:0, spawns:makeSpawns(st), si:0,
+      idx, st, map, sys, endless, mode:'prep', time:0, spawns:endless ? [] : makeSpawns(st), si:0,
+      wave:1, benchSpawnT:0, benchBossT:40, benchBossN:0,
       enemies:[], defs:[], proj:[], fx:[], zones:[],
       integ:sys.core, integMax:sys.core, kills:0,
       charges:sys.charges, revealT:0, build:null, sel:null, mouse:null, ghost:null,
       speed:1, paused:false, coreFlash:0, trauma:0, hitstop:0, seen:{}, ocHint:true, leaks:{}, dmgBy:{},
-      bg: H404.gfx.renderBoard(map, 11 + idx * 977, st),
+      bg: H404.gfx.renderBoard(map, 11 + (endless ? 404 : idx) * 977, st),
     };
     $('game').classList.remove('menu');
     H404.ui.hideScreens();
     H404.ui.hidePop();
     H404.ui.buildRail();
+    vw.resetZoom();
     vw.layoutView();
     H404.ui.hudTick(1, true);
     H404.ui.setInfo();
@@ -57,6 +60,7 @@
     state.G = null;
     $('game').classList.add('menu');
     H404.ui.hidePop();
+    vw.resetZoom();
     vw.layoutView();
   }
 
@@ -91,7 +95,7 @@
     return { ok:true, x, y };
   }
 
-  function placeDef(type, c) {
+  function placeDef(type, c, silent) {
     const G = state.G, s = sv.dstats(type);
     const d = { type, s, x:c.x, y:c.y, cd:Math.random() * .3, ang:-Math.PI / 2, ocT:0, heatT:0, cool:0, pop:.25, kick:0, seed:Math.random() * 10 };
     if (type === 'wall') {
@@ -110,8 +114,7 @@
       }
     }
     G.defs.push(d);
-    fxRing(c.x, c.y, 24, DEF[type].color);
-    Snd.play('place');
+    if (!silent) { fxRing(c.x, c.y, 24, DEF[type].color); Snd.play('place'); }
     if (countOf(type) >= s.count) G.build = null;
     H404.ui.setInfo();
   }
@@ -525,10 +528,41 @@
     if (!G || G.mode !== 'battle') return;
     G.time += dt;
 
-    while (G.si < G.spawns.length && G.spawns[G.si].time <= G.time) {
-      const sp = G.spawns[G.si++];
-      const entry = G.map.entries[Math.floor(Math.random() * G.map.entries.length)];
-      spawnEnemy(sp.type, entry, G.st.hpMul * (1 + .6 * sp.frac));
+    if (G.endless) {
+      const w = Math.floor(G.time / 30) + 1;
+      if (w > G.wave) {
+        G.wave = w;
+        H404.ui.toast(L('Stres Testi · Dalga {w}', { w }));
+      }
+      const hpScale = G.st.hpMul * Math.pow(1.22, G.wave - 1) * (1 + (G.time % 30) / 90);
+      G.benchSpawnT -= dt;
+      if (G.benchSpawnT <= 0) {
+        const tiers = [
+          ['virus', 'worm', 'trojan', 'spy'],
+          ['bot', 'lbomb', 'miner', 'rootkit'],
+          ['echo', 'bootkit'],
+          ['surge', 'ddos', 'replica'],
+        ];
+        const pool = tiers.slice(0, Math.min(tiers.length, G.wave)).flat();
+        const type = pool[Math.floor(Math.random() * pool.length)];
+        const entry = G.map.entries[Math.floor(Math.random() * G.map.entries.length)];
+        spawnEnemy(type, entry, hpScale);
+        G.benchSpawnT = Math.max(.09, .54 / (1 + G.wave * .22)) * (.8 + Math.random() * .4);
+      }
+      G.benchBossT -= dt;
+      if (G.benchBossT <= 0) {
+        G.benchBossN++;
+        G.benchBossT = Math.max(22, 40 - G.wave * 1.5);
+        const bossType = G.benchBossN >= 3 && G.benchBossN % 3 === 0 ? 'zeroday' : G.benchBossN % 2 ? 'ransom' : 'c2';
+        const entry = G.map.entries[Math.floor(Math.random() * G.map.entries.length)];
+        spawnEnemy(bossType, entry, hpScale * .7);
+      }
+    } else {
+      while (G.si < G.spawns.length && G.spawns[G.si].time <= G.time) {
+        const sp = G.spawns[G.si++];
+        const entry = G.map.entries[Math.floor(Math.random() * G.map.entries.length)];
+        spawnEnemy(sp.type, entry, G.st.hpMul * (1 + .6 * sp.frac));
+      }
     }
 
     const E = G.enemies;
@@ -566,7 +600,7 @@
           d.proc = 0;
           d.n = 0;
           fxRing(d.x, d.y, 34, DEF.sandbox.color);
-          if (d.s.burst) blast(d.x, d.y, 80, d.s.burst * G.st.hpMul * dmul(d), DEF.sandbox.color, true);
+          if (d.s.burst) { by = 'sandbox'; blast(d.x, d.y, 80, d.s.burst * G.st.hpMul * dmul(d), DEF.sandbox.color, true); by = null; }
         }
       }
       if (d.type === 'heur' && !disabled(d)) {
@@ -929,7 +963,7 @@
     G.proj = G.proj.filter(p => !p.done);
     G.enemies = G.enemies.filter(e => !e.dead);
 
-    if (G.si >= G.spawns.length && !G.enemies.length) endStage(true);
+    if (!G.endless && G.si >= G.spawns.length && !G.enemies.length) endStage(true);
   }
 
   function updateFx(dt) {
@@ -958,14 +992,37 @@
     G.build = null;
     H404.ui.hidePop();
     H404.ui.setInfo();
-    const earned = Math.floor(G.kills * .12 * G.sys.loot) + (win ? G.st.bonus : 0);
+    if (G.endless) {
+      const earned = Math.floor(G.kills * .15 * G.sys.loot) + G.wave * 25;
+      state.save.pts += earned;
+      const prev = state.save.benchBest || { time:0, kills:0, wave:0 };
+      const sec = Math.floor(G.time);
+      G.newRecord = sec > prev.time;
+      if (G.newRecord) state.save.benchBest = { time:sec, kills:G.kills, wave:G.wave };
+      sv.store();
+      Snd.play(G.newRecord ? 'win' : 'lose');
+      $('rNext').style.display = 'none';
+      $('rRetry').className = 'key amber';
+      $('rRetry').textContent = L('Yeniden dene');
+      const g0 = G;
+      setTimeout(() => {
+        if (state.G !== g0) return;
+        H404.ui.show('sResult');
+        H404.ui.renderBench(earned);
+      }, 700);
+      return;
+    }
+    const pct = Math.round(G.integ / G.integMax * 100);
+    const prevBest = state.save.best[G.st.id] || 0;
+    G.perfect = win && pct === 100;
+    G.perfBonus = (G.perfect && prevBest < 100) ? Math.round(G.st.bonus * .25) : 0;
+    const earned = Math.floor(G.kills * .12 * G.sys.loot) + (win ? G.st.bonus : 0) + G.perfBonus;
     state.save.pts += earned;
     G.firstClear = false;
     if (win) {
       G.firstClear = !state.save.cleared[G.st.id];
       state.save.cleared[G.st.id] = true;
-      const pct = Math.round(G.integ / G.integMax * 100);
-      state.save.best[G.st.id] = Math.max(state.save.best[G.st.id] || 0, pct);
+      state.save.best[G.st.id] = Math.max(prevBest, pct);
     }
     sv.store();
     Snd.play(win ? 'win' : 'lose');
@@ -994,7 +1051,7 @@
     const G = state.G;
     if (!G) return;
     const ps = $('pauseStage');
-    if (ps) ps.textContent = `${stageCode(G.idx)} · ${G.st.name}`;
+    if (ps) ps.textContent = `${stageCode(G.idx)} · ${G.endless ? L(G.st.name) : G.st.name}`;
     // Hazırlıkta yetenek ağacına doğrudan geçilebilir; savaşta tuş gizlenir
     const prep = G.mode === 'prep';
     $('pUp').style.display = prep ? '' : 'none';
@@ -1015,7 +1072,7 @@
     state.G.speed = speed;
     for (const k of keep) {
       const c = placeCheck(k.type, k.x, k.y);
-      if (c.ok) placeDef(k.type, c);
+      if (c.ok) placeDef(k.type, c, true);
     }
     state.G.build = null;
     state.G.fx = [];

@@ -14,13 +14,19 @@
   // ------------------ ekran ve menü tuşları ------------------
   $('bUpgrades').onclick = () => { Snd.init(); Snd.play('ui'); ui.openUpgrades('home'); };
   $('mUp').onclick       = () => { Snd.init(); Snd.play('ui'); ui.openUpgrades('menu'); };
+  $('mBench').onclick    = () => {
+    Snd.init();
+    if (!sv.benchOpen()) { Snd.play('deny'); ui.toast(L('Stres Testi: 6-3 İşlemci temizlenince açılır.')); return; }
+    Snd.play('ui');
+    sim.startStage('bench');
+  };
   $('mBack').onclick     = () => { Snd.play('ui'); ui.openHome(); };
   $('hStages').onclick   = () => { Snd.init(); Snd.play('ui'); ui.openMenu(); };
 
   $('bReset').onclick = () => {
     if (confirm(L('Tüm ilerleme ve puanlar silinsin mi?'))) {
-      const { muted, vib, shake, lang } = state.save;
-      state.save = Object.assign(sv.freshSave(), { muted, vib, shake, lang });
+      const { muted, vib, shake, amb, lang } = state.save;
+      state.save = Object.assign(sv.freshSave(), { muted, vib, shake, amb, lang });
       sv.store();
       ui.openHome();
     }
@@ -30,6 +36,7 @@
     Snd.init();
     state.save.muted = !state.save.muted;
     sv.store();
+    Snd.syncAmb();
     $('bSound').innerHTML = state.save.muted
       ? `${ui.ICON.sndOff}<span>${L('Ses kapalı')}</span>`
       : `${ui.ICON.sndOn}<span>${L('Ses')}</span>`;
@@ -103,9 +110,15 @@
   };
 
   // ------------------ harita kanvası fare / dokunmatik ------------------
-  // Birim tam basılan noktaya kurulur. Dokunmatikte nokta geçersizse
-  // (yola / başka birime çok yakın) çevredeki en yakın uygun yere kayar.
+  // Birim tam basılan noktaya kurulur; hem sağ raydan doğrudan sürüklenebilir
+  // hem de hazırlıkta haritadaki kurulu birimler sürüklenip taşınabilir.
   let drag = null;
+  let moveDrag = null;
+  let railDrag = null;
+  let panDrag = null;
+  // İki parmakla yakınlaştırma / uzaklaştırma (pinch-to-zoom)
+  const touches = new Map();
+  let pinch = null;
   const ghostFrom = ev => toWorld(ev.clientX, ev.clientY);
   function snapSpot(type, x, y, touch) {
     const c = sim.placeCheck(type, x, y);
@@ -122,10 +135,76 @@
     return c;
   }
 
+  // Sağ ray slotundan doğrudan haritaya sürükleyip bırakma
+  function startRailDrag(type, ev) {
+    const G = state.G;
+    if (!G || G.mode !== 'prep' || ui.screenOpen() || ev.button === 2) return;
+    if (!sv.isUnlocked(type) || sim.countOf(type) >= sv.dstats(type).count) return;
+    railDrag = { id:ev.pointerId, type, btn:ev.currentTarget, sx:ev.clientX, sy:ev.clientY, active:false };
+  }
+  H404.ui.startRailDrag = startRailDrag;
+
+  addEventListener('pointermove', ev => {
+    if (!railDrag || railDrag.id !== ev.pointerId) return;
+    const G = state.G;
+    if (!G || G.mode !== 'prep') { railDrag = null; return; }
+    if (!railDrag.active) {
+      if (Math.hypot(ev.clientX - railDrag.sx, ev.clientY - railDrag.sy) < 8) return;
+      railDrag.active = true;
+      if (railDrag.btn) railDrag.btn._skipClick = true;
+      G.build = railDrag.type;
+      G.sel = null;
+      ui.hidePop();
+      ui.setInfo();
+      ui.hudTick(0, true);
+    }
+    G.ghost = ghostFrom(ev);
+    cv.style.cursor = 'grabbing';
+  });
+
+  function finishRailDrag(ev, cancel) {
+    if (!railDrag || railDrag.id !== ev.pointerId) return;
+    const rd = railDrag;
+    railDrag = null;
+    if (!rd.active) return;
+    const G = state.G;
+    cv.style.cursor = 'default';
+    if (!G || G.mode !== 'prep') return;
+    const railLeft = $('railR').getBoundingClientRect().left;
+    if (!cancel && ev.clientX < railLeft && G.ghost) {
+      const c = snapSpot(rd.type, G.ghost.x, G.ghost.y, ev.pointerType !== 'mouse');
+      if (c.ok) sim.placeDef(rd.type, c);
+      else { Snd.play('deny'); if (c.why) ui.toast(c.why); }
+    }
+    G.build = null;
+    G.ghost = null;
+    ui.hudTick(0, true);
+    ui.setInfo();
+  }
+  addEventListener('pointerup', ev => finishRailDrag(ev, false));
+  addEventListener('pointercancel', ev => finishRailDrag(ev, true));
+
   cv.addEventListener('pointerdown', ev => {
     Snd.init();
     const G = state.G;
     if (!G || G.mode === 'end' || ui.screenOpen()) return;
+    if (ev.pointerType === 'touch') {
+      touches.set(ev.pointerId, { x:ev.clientX, y:ev.clientY });
+      if (touches.size === 2) {
+        // 2. parmak gelince tek parmak sürükleme / taşımayı iptal et, pinch başlat
+        if (moveDrag) finishMoveDrag({ pointerId: moveDrag.id }, true);
+        drag = null; panDrag = null; G.ghost = null;
+        ui.hidePop();
+        const [a, b] = [...touches.values()];
+        pinch = {
+          dist: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)),
+          mx: (a.x + b.x) / 2,
+          my: (a.y + b.y) / 2,
+        };
+        return;
+      }
+      if (touches.size > 2) return;
+    }
     const p = toWorld(ev.clientX, ev.clientY);
     if (ev.button === 2) {
       G.build = null; G.sel = null;
@@ -141,30 +220,117 @@
     ui.hidePop();
     const d = sim.defAt(p.x, p.y, (ev.pointerType === 'touch' ? 40 : 24) * view.dv);
     if (G.mode === 'battle') {
-      if (d) { G.sel = d; sim.overclock(d); }
-      else G.sel = null;
+      if (d) { G.sel = d; sim.overclock(d); return; }
+      G.sel = null;
+      if (vw.cam.z > 1.001) {
+        panDrag = { id:ev.pointerId, lx:ev.clientX, ly:ev.clientY };
+        cv.setPointerCapture(ev.pointerId);
+      }
       return;
     }
     if (G.mode === 'prep') {
       G.sel = d;
-      if (d) ui.showPop(d);
+      if (d) {
+        moveDrag = {
+          id:ev.pointerId, def:d, type:d.type, sx:ev.clientX, sy:ev.clientY,
+          orig:{ ok:true, x:d.x, y:d.y, E:d.E, sa:d.sa }, moved:false,
+        };
+        cv.setPointerCapture(ev.pointerId);
+      } else if (vw.cam.z > 1.001) {
+        panDrag = { id:ev.pointerId, lx:ev.clientX, ly:ev.clientY };
+        cv.setPointerCapture(ev.pointerId);
+      }
     }
   });
 
   cv.addEventListener('pointermove', ev => {
     const G = state.G;
     if (!G) return;
+    if (ev.pointerType === 'touch' && touches.has(ev.pointerId)) {
+      touches.set(ev.pointerId, { x:ev.clientX, y:ev.clientY });
+      if (pinch && touches.size === 2) {
+        const [a, b] = [...touches.values()];
+        const dist = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y));
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        vw.panBy(mx - pinch.mx, my - pinch.my);
+        vw.zoomAt(vw.cam.z * (dist / pinch.dist), mx, my);
+        pinch.dist = dist; pinch.mx = mx; pinch.my = my;
+        return;
+      }
+      if (pinch) return;
+    }
+    if (panDrag && panDrag.id === ev.pointerId) {
+      vw.panBy(ev.clientX - panDrag.lx, ev.clientY - panDrag.ly);
+      panDrag.lx = ev.clientX; panDrag.ly = ev.clientY;
+      cv.style.cursor = 'grabbing';
+      return;
+    }
     G.mouse = toWorld(ev.clientX, ev.clientY);
+    if (moveDrag && moveDrag.id === ev.pointerId) {
+      if (!moveDrag.moved && Math.hypot(ev.clientX - moveDrag.sx, ev.clientY - moveDrag.sy) > 7) {
+        moveDrag.moved = true;
+        ui.hidePop();
+        sim.removeDef(moveDrag.def);
+        G.build = moveDrag.type;
+        G.sel = null;
+        ui.setInfo();
+        ui.hudTick(0, true);
+      }
+      if (moveDrag.moved) {
+        G.ghost = ghostFrom(ev);
+        cv.style.cursor = 'grabbing';
+      }
+      return;
+    }
     if (G.mode === 'prep' && G.build && (drag || ev.pointerType === 'mouse')) {
       G.ghost = ghostFrom(ev);
     }
     if (ev.pointerType === 'mouse' && !ui.screenOpen()) {
       if (G.mode === 'prep' && G.build) cv.style.cursor = 'crosshair';
-      else cv.style.cursor = sim.defAt(G.mouse.x, G.mouse.y, 24 * view.dv) ? 'pointer' : 'default';
+      else if (sim.defAt(G.mouse.x, G.mouse.y, 24 * view.dv)) cv.style.cursor = G.mode === 'prep' ? 'grab' : 'pointer';
+      else cv.style.cursor = 'default';
     }
   });
 
+  function finishMoveDrag(ev, cancel) {
+    if (!moveDrag || moveDrag.id !== ev.pointerId) return false;
+    const md = moveDrag;
+    moveDrag = null;
+    const G = state.G;
+    cv.style.cursor = 'default';
+    if (!G || G.mode !== 'prep') return true;
+    if (md.moved) {
+      if (!cancel && G.ghost) {
+        const c = snapSpot(md.type, G.ghost.x, G.ghost.y, ev.pointerType !== 'mouse');
+        if (c.ok) sim.placeDef(md.type, c);
+        else { sim.placeDef(md.type, md.orig, true); Snd.play('deny'); if (c.why) ui.toast(c.why); }
+      } else {
+        sim.placeDef(md.type, md.orig, true);
+      }
+      G.build = null;
+      G.ghost = null;
+      ui.hudTick(0, true);
+      ui.setInfo();
+    } else if (!cancel) {
+      G.sel = md.def;
+      ui.showPop(md.def);
+    }
+    return true;
+  }
+
+  function clearTouch(ev) {
+    if (ev.pointerType === 'touch') {
+      touches.delete(ev.pointerId);
+      if (touches.size < 2) pinch = null;
+    }
+    if (panDrag && panDrag.id === ev.pointerId) { panDrag = null; cv.style.cursor = 'default'; return true; }
+    return false;
+  }
+
   cv.addEventListener('pointerup', ev => {
+    const wasPinch = !!pinch;
+    if (clearTouch(ev) || wasPinch) return;
+    if (finishMoveDrag(ev, false)) return;
     const G = state.G;
     if (!G || !drag || drag.id !== ev.pointerId) return;
     drag = null;
@@ -176,7 +342,21 @@
     if (ev.pointerType === 'touch') G.ghost = null;
   });
 
-  cv.addEventListener('pointercancel', () => { drag = null; if (state.G) state.G.ghost = null; });
+  cv.addEventListener('pointercancel', ev => {
+    clearTouch(ev);
+    if (finishMoveDrag(ev, true)) return;
+    drag = null;
+    if (state.G) state.G.ghost = null;
+  });
+
+  // Masaüstünde fare tekerleği ile yakınlaştırma / uzaklaştırma (1× – 2.6×)
+  cv.addEventListener('wheel', ev => {
+    const G = state.G;
+    if (!G || G.mode === 'end' || ui.screenOpen()) return;
+    ev.preventDefault();
+    const factor = ev.deltaY < 0 ? 1.14 : 1 / 1.14;
+    vw.zoomAt(vw.cam.z * factor, ev.clientX, ev.clientY);
+  }, { passive:false });
   cv.addEventListener('pointerleave', ev => {
     if (state.G && ev.pointerType === 'mouse' && !drag) state.G.ghost = null;
     cv.style.cursor = 'default';
@@ -185,6 +365,13 @@
 
   // ------------------ klavye ve pencere olayları ------------------
   addEventListener('keydown', ev => {
+    if ($('sUp').classList.contains('show')) {
+      if (ev.key === 'Escape') {
+        if ($('heroPop') && $('heroPop').classList.contains('show')) { Snd.play('ui'); ui.closeHeroPop(); $('hero').classList.remove('open'); }
+        else ui.closeUpgrades();
+      }
+      return;
+    }
     if ($('sSet').classList.contains('show')) {
       if (ev.key === 'Escape') ui.closeSettings();
       return;
@@ -216,6 +403,7 @@
   document.addEventListener('visibilitychange', () => {
     const G = state.G;
     if (document.hidden && G && G.mode === 'battle' && !G.paused) sim.pauseGame();
+    Snd.syncAmb();
   });
 
   addEventListener('resize', () => {

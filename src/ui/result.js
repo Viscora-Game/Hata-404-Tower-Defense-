@@ -30,6 +30,7 @@
       lead(T('SÜRE'), fmtTime(G.time)),
       ...(best ? [lead(T('EN ETKİLİ'), `${up(best.name)} ${T('%{p}', { p:best.p })}`)] : []),
       '-'.repeat(32),
+      ...(G.perfBonus ? [lead(T('KUSURSUZ'), `+${G.perfBonus} P`)] : []),
       lead(T('KAZANILAN'), `+${earned} P`),
       lead(T('TOPLAM'), `${state.save.pts} P`),
     ];
@@ -39,7 +40,9 @@
       for (const n of un) lines.push(`+ ${T('SAVUNMA')}: ${n}`);
       if (STAGES[G.idx + 1]) lines.push(`+ ${T('BÖLÜM')}: ${stageCode(G.idx + 1)} ${STAGES[G.idx + 1].name}`);
     }
-    $('resBody').innerHTML = `<div class="paper"><div class="ph">HATA 404 · TOWER DEFENSE<br>${T('TARAMA RAPORU')} · #${String(G.idx + 1).padStart(4, '0')}</div><pre>${esc(lines.join('\n'))}</pre><div class="stamp">${T('TEMİZ')}</div></div>`;
+    const stampCls = G.perfect ? 'stamp perf' : 'stamp';
+    const stampTxt = G.perfect ? T('KUSURSUZ') : T('TEMİZ');
+    $('resBody').innerHTML = `<div class="paper"><div class="ph">HATA 404 · TOWER DEFENSE<br>${T('TARAMA RAPORU')} · #${String(G.idx + 1).padStart(4, '0')}</div><pre>${esc(lines.join('\n'))}</pre><div class="${stampCls}">${stampTxt}</div></div>`;
   }
 
   function renderLose(earned) {
@@ -92,5 +95,26 @@
     step();
   }
 
-  Object.assign(H404.ui, { renderWin, renderLose });
+  function renderBench(earned) {
+    const G = state.G, d = new Date(), best = topDef(G);
+    const rec = state.save.benchBest || { time:Math.floor(G.time), kills:G.kills, wave:G.wave };
+    const lines = [
+      lead(T('BÖLÜM'), `∞ ${up(T(G.st.name))}`),
+      lead(T('TARİH'), d.toLocaleDateString(loc())),
+      '',
+      lead(T('DALGA'), G.wave),
+      lead(T('SÜRE'), fmtTime(G.time)),
+      lead(T('TEMİZLENEN'), G.kills.toLocaleString(loc())),
+      ...(best ? [lead(T('EN ETKİLİ'), `${up(best.name)} ${T('%{p}', { p:best.p })}`)] : []),
+      lead(T('REKOR'), fmtTime(rec.time)),
+      '-'.repeat(32),
+      lead(T('KAZANILAN'), `+${earned} P`),
+      lead(T('TOPLAM'), `${state.save.pts} P`),
+    ];
+    const stampCls = G.newRecord ? 'stamp perf' : 'stamp';
+    const stampTxt = G.newRecord ? T('YENİ REKOR') : T('TEST BİTTİ');
+    $('resBody').innerHTML = `<div class="paper"><div class="ph">HATA 404 · TOWER DEFENSE<br>${T('STRES TESTİ RAPORU')} · BENCH-01</div><pre>${esc(lines.join('\n'))}</pre><div class="${stampCls}">${stampTxt}</div></div>`;
+  }
+
+  Object.assign(H404.ui, { renderWin, renderLose, renderBench });
 })(window.H404);

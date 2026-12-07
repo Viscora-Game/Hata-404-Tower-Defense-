@@ -81,15 +81,25 @@
     return { diffs, isNext, before, after };
   }
 
+  let heroOpen = false;
+
+  function closeHeroPop() {
+    heroOpen = false;
+    const pop = $('heroPop');
+    if (pop) { pop.classList.remove('show'); pop.setAttribute('aria-hidden', 'true'); }
+  }
+
   function openUpgrades(from) {
     upReturn = from;
     upSel = null;
+    heroOpen = false;
     ui.show('sUp');
     renderUpgrades();
   }
 
   function closeUpgrades() {
     forkArm = null;
+    closeHeroPop();
     Snd.play('ui');
     if (upReturn === 'result') ui.show('sResult');
     else if (upReturn === 'prep') H404.sim.refreshPrep();
@@ -142,7 +152,7 @@
         b.insertAdjacentHTML('beforeend', `<span class="tProg"><i style="width:${Math.round(lvl / maxLvl * 100)}%"></i></span>`);
       }
       if (sv.canAffordNext(k)) b.insertAdjacentHTML('beforeend', '<span class="dot"></span>');
-      b.onclick = () => { upTab = k; upSel = null; forkArm = null; Snd.play('ui'); renderUpgrades(); };
+      b.onclick = () => { upTab = k; upSel = null; forkArm = null; closeHeroPop(); Snd.play('ui'); renderUpgrades(); };
       tabs.appendChild(b);
     }
 
@@ -159,38 +169,77 @@
     $('upMain').classList.toggle('p1', paged && upPage === 1);
     const preview = un ? computeDelta(k, upSel.tier, upSel.choice) : { diffs:[], isNext:false, before:[], after:[] };
 
-    // Üst kahraman bandı + canlı önizlemeli LED çubukları
+    // Kompakt kahraman başlığı (tıklayınca tam açıklama + LED istatistik pop-up'ı açılır)
     const sub = k === 'sys' ? L('Çekirdek · Tam Tarama · hız aşırtma') : `${DEF[k].job} · ${DEF[k].desc}`;
+    const role = k === 'sys' ? L('Çekirdek · Tam Tarama · hız aşırtma') : DEF[k].job;
     const refund = sv.spentOn(k);
     const stats = un ? sv.statList(k) : [];
+    const barsHTML = stats.map((x, idx) => {
+      const n = 10, f = Math.round(Math.max(.05, Math.min(1, x.f)) * n);
+      const pf = preview.isNext && preview.after[idx]
+        ? Math.round(Math.max(.05, Math.min(1, preview.after[idx].f)) * n)
+        : f;
+      const pTxt = preview.isNext && preview.after[idx] && preview.after[idx].txt !== x.txt ? preview.after[idx].txt : null;
+      let segs = '';
+      for (let i = 0; i < n; i++) {
+        if (i < Math.min(f, pf)) segs += '<i class="f"></i>';
+        else if (i >= f && i < pf) segs += '<i class="add"></i>';
+        else if (i >= pf && i < f) segs += '<i class="sub"></i>';
+        else segs += '<i></i>';
+      }
+      return `<div class="bar"><span class="silk">${x.l}</span><span class="tr" style="--hc:${col}">${segs}</span><span class="v">${pTxt ? `<em class="pv">${pTxt}</em>` : x.txt}</span></div>`;
+    }).join('');
 
-    hero.innerHTML = `<canvas id="heroCv"></canvas><div class="hInfo"><div class="hTop"><div style="min-width:0">
-      <div class="hTitleRow"><h2>${treeName(k)}</h2>${un ? `<span class="lvlBadge">${curLvl}/${maxLvl}</span>` : ''}</div>
-      <span class="silk">${sub}</span></div>
-      ${un ? `<button class="key dark sm" id="bRespec" ${refund ? '' : 'disabled'}>${ui.ICON.reset}<span>${L('Sıfırla')}${refund ? ` +${refund}` : ''}</span></button>` : ''}</div>
-      <div class="bars">${stats.map((x, idx) => {
-        const n = 10, f = Math.round(Math.max(.05, Math.min(1, x.f)) * n);
-        const pf = preview.isNext && preview.after[idx]
-          ? Math.round(Math.max(.05, Math.min(1, preview.after[idx].f)) * n)
-          : f;
-        const pTxt = preview.isNext && preview.after[idx] && preview.after[idx].txt !== x.txt ? preview.after[idx].txt : null;
-        let segs = '';
-        for (let i = 0; i < n; i++) {
-          if (i < Math.min(f, pf)) segs += '<i class="f"></i>';
-          else if (i >= f && i < pf) segs += '<i class="add"></i>';
-          else if (i >= pf && i < f) segs += '<i class="sub"></i>';
-          else segs += '<i></i>';
-        }
-        return `<div class="bar"><span class="silk">${x.l}</span><span class="tr" style="--hc:${col}">${segs}</span><span class="v">${pTxt ? `<em class="pv">${pTxt}</em>` : x.txt}</span></div>`;
-      }).join('')}</div></div>`;
+    hero.className = 'heroBar' + (heroOpen ? ' open' : '');
+    hero.innerHTML = `<canvas id="heroCv"></canvas>
+      <div class="hInfo">
+        <div class="hTitleRow">
+          <h2>${treeName(k)}</h2>
+          ${un ? `<span class="lvlBadge">${curLvl}/${maxLvl}</span>` : ''}
+          <span class="hHint">${L('Bilgi')} ▾</span>
+        </div>
+        <span class="silk hRole">${role}</span>
+      </div>
+      ${un ? `<button class="key dark sm" id="bRespec" ${refund ? '' : 'disabled'}>${ui.ICON.reset}<span>${L('Sıfırla')}${refund ? ` +${refund}` : ''}</span></button>` : ''}`;
 
-    if (un) $('bRespec').onclick = () => resetTree(k);
+    hero.onclick = ev => {
+      if (ev.target.closest('#bRespec')) return;
+      heroOpen = !heroOpen;
+      Snd.play('ui');
+      renderUpgrades();
+    };
+    if (un) $('bRespec').onclick = ev => { ev.stopPropagation(); resetTree(k); };
 
-    const hc = $('heroCv'), hs = hc.clientWidth || 62;
-    hc.width = hc.height = hs * 3;
-    state.heroDraw = () => {
+    // Tıklanınca açılan detaylı kahraman pop-up'ı
+    const pop = $('heroPop');
+    if (pop) {
+      pop.classList.toggle('show', heroOpen);
+      pop.setAttribute('aria-hidden', heroOpen ? 'false' : 'true');
+      if (heroOpen) {
+        pop.innerHTML = `<div class="heroPopCard" role="dialog" aria-label="${treeName(k)}">
+          <div class="hpHead">
+            <canvas id="heroPopCv"></canvas>
+            <div class="hpMeta">
+              <div class="hTitleRow"><h2>${treeName(k)}</h2>${un ? `<span class="lvlBadge">${curLvl}/${maxLvl}</span>` : ''}</div>
+              <div class="hpDesc">${sub}</div>
+            </div>
+            <button type="button" class="key dark sm hpClose" id="bHeroClose" title="${L('Kapat')}">×</button>
+          </div>
+          ${stats.length ? `<div class="bars">${barsHTML}</div>` : ''}
+        </div>`;
+        pop.onclick = ev => { if (ev.target === pop) { Snd.play('ui'); closeHeroPop(); hero.classList.remove('open'); } };
+        $('bHeroClose').onclick = () => { Snd.play('ui'); closeHeroPop(); hero.classList.remove('open'); };
+      } else {
+        pop.innerHTML = '';
+      }
+    }
+
+    const paintHeroCv = cvEl => {
+      if (!cvEl) return;
+      const hs = cvEl.clientWidth || 42;
+      if (cvEl.width !== hs * 3) cvEl.width = cvEl.height = hs * 3;
       const clock = state.clock;
-      const g = hc.getContext('2d');
+      const g = cvEl.getContext('2d');
       g.setTransform(3, 0, 0, 3, 0, 0);
       g.clearRect(0, 0, hs, hs);
       const cx = hs / 2, cy = hs / 2;
@@ -213,6 +262,11 @@
         }
       }
       g.globalAlpha = 1;
+    };
+    const hc = $('heroCv');
+    state.heroDraw = () => {
+      paintHeroCv(hc);
+      if (heroOpen) paintHeroCv($('heroPopCv'));
     };
     state.heroDraw();
 
@@ -440,5 +494,5 @@
     svg.innerHTML = `<path class="tr" d="${base}"/><path class="tr on" d="${on}"/><path class="tr flow" d="${on}"/>${forks}`;
   }
 
-  Object.assign(H404.ui, { openUpgrades, closeUpgrades, buyNode, resetTree, renderUpgrades, drawTreeLines });
+  Object.assign(H404.ui, { openUpgrades, closeUpgrades, closeHeroPop, buyNode, resetTree, renderUpgrades, drawTreeLines });
 })(window.H404);

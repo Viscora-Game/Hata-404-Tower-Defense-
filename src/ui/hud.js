@@ -22,14 +22,22 @@
       const b = document.createElement('button');
       b.className = 'key dkey';
       b.title = `${d.name} (${d.key})`;
-      const leds = document.createElement('span');
-      leds.className = 'leds';
+      const cnt = document.createElement('span');
+      cnt.className = 'cnt';
+      b.dataset.type = type;
       b.insertAdjacentHTML('beforeend', `<span class="k">${d.key}</span><span class="lk">${ui.ICON.lock}</span>`);
-      b.append(gfx.iconCanvas(type, 32), leds);
-      b.addEventListener('pointerdown', ev => { ev.stopPropagation(); Snd.init(); });
-      b.onclick = () => sim.selectBuild(type);
+      b.append(gfx.iconCanvas(type, 32), cnt);
+      b.addEventListener('pointerdown', ev => {
+        ev.stopPropagation();
+        Snd.init();
+        if (H404.ui.startRailDrag) H404.ui.startRailDrag(type, ev);
+      });
+      b.onclick = () => {
+        if (b._skipClick) { b._skipClick = false; return; }
+        sim.selectBuild(type);
+      };
       box.appendChild(b);
-      slots[type] = { b, leds };
+      slots[type] = { b, cnt };
     }
   }
 
@@ -87,9 +95,9 @@
     const G = state.G;
     const c = $('hud'), W = c.clientWidth || 72, Hh = c.clientHeight || 160;
     const pct = Math.max(0, G.integ / G.integMax), val = Math.ceil(G.integ);
-    const left = G.spawns.length - G.si + G.enemies.length;
-    const tm = fmtTime(Math.max(0, G.st.duration - G.time));
-    const key = `${G.st.id}|${val}|${left}|${tm}|${W}|${Hh}|${G.integMax}`;
+    const left = G.endless ? G.wave : (G.spawns.length - G.si + G.enemies.length);
+    const tm = fmtTime(G.endless ? G.time : Math.max(0, G.st.duration - G.time));
+    const key = `${G.st.id}|${val}|${left}|${tm}|${W}|${Hh}|${G.integMax}|${H404.lang}`;
     if (key === hudKey) return;
     hudKey = key;
 
@@ -126,10 +134,10 @@
       g.shadowBlur = 0;
     }
 
-    // Kalan
-    label(L('KALAN'), 72 * u);
+    // Kalan (sonsuz modda Dalga)
+    label(L(G.endless ? 'DALGA' : 'KALAN'), 72 * u);
     panel(76 * u, 26 * u);
-    gfx.drawSeg(g, String(Math.min(9999, left)).padStart(4, ' '), W - 7, 81 * u, 16 * u, '#ffb347', 'right');
+    gfx.drawSeg(g, String(Math.min(9999, left)).padStart(4, ' '), W - 7, 81 * u, 16 * u, G.endless ? '#6ee2ff' : '#ffb347', 'right');
 
     // Süre
     label(L('SÜRE'), 116 * u);
@@ -149,20 +157,21 @@
 
     const sn = $('stageName');
     const code = stageCode(G.idx);
-    const snHTML = `<span class="code">${code}</span><span class="nm">${G.st.name}</span>`;
+    const stName = G.endless ? L(G.st.name) : G.st.name;
+    const snHTML = `<span class="code">${code}</span><span class="nm">${stName}</span>`;
     setHTML(sn, snHTML);
-    sn.title = `${code} · ${G.st.name} — ${G.st.sub}`;
+    sn.title = `${code} · ${stName} — ${G.endless ? L(G.st.sub) : G.st.sub}`;
 
     drawHud();
     $('bSpeed').textContent = G.speed + '×';
     $('bSpeed').classList.toggle('down', G.speed > 1);
 
     for (const [type, sl] of Object.entries(slots)) {
-      const un = sv.isUnlocked(type), max = sv.dstats(type).count, used = sim.countOf(type);
+      const un = sv.isUnlocked(type), max = sv.dstats(type).count, used = sim.countOf(type), rem = Math.max(0, max - used);
       sl.b.classList.toggle('locked', !un);
       sl.b.classList.toggle('down', G.build === type);
-      sl.b.classList.toggle('full', used >= max);
-      setHTML(sl.leds, Array.from({ length:max }, (_, i) => `<i class="${i < max - used ? '' : 'u'}"></i>`).join(''));
+      sl.b.classList.toggle('full', rem <= 0);
+      setHTML(sl.cnt, rem > 0 ? `×${rem}` : '0');
     }
 
     const prep = G.mode === 'prep', act = $('bAct');

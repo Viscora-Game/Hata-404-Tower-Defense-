@@ -12,7 +12,7 @@
     'Ses':'Sound', 'Ses kapalı':'Muted', 'Ayarlar':'Settings', 'Tam ekran':'Fullscreen', 'Tam ekrandan çık':'Exit fullscreen',
     'Oyna':'Play', 'Devam':'Continue', 'Tekrar oyna':'Play again', 'Bölümler':'Stages', 'Ağaç':'Tree', 'Geri':'Back',
     'Başlat':'Start', 'Tarama':'Scan', 'Tekrar':'Replay', 'Yeniden dene':'Try again', 'Ana ekran':'Home',
-    'Yetenek ağacı':'Skill tree', 'Sıfırla':'Reset', 'Kilitli':'Locked', '%{p}':'{p}%',
+    'Yetenek ağacı':'Skill tree', 'Sıfırla':'Reset', 'Kilitli':'Locked', 'Bilgi':'Info', 'Kapat':'Close', '%{p}':'{p}%',
     'Tüm ilerleme ve puanlar silinsin mi?':'Delete all progress and points?',
     'Bu sayfada tam ekran açılamıyor.':'Fullscreen is not available on this page.',
 
@@ -44,7 +44,11 @@
     /* --- HUD --- */
     '<div>Sağdan savunma seç, haritaya dokunarak yerleştir. Hazır olunca <b>Başlat</b>.</div>':'<div>Pick a defense on the right, tap the map to place it. When ready, press <b>Start</b>.</div>',
     '<div>Bir savunmaya <b>dokun: hız aşırt</b> — {s} sn boyunca hızlanır, sonra kısa süre ısınır.</div>':'<div><b>Tap a defense to overclock</b> — it speeds up for {s} s, then overheats briefly.</div>',
-    'BÜTÜNLÜK':'CORE', 'KALAN':'LEFT', 'SÜRE':'TIME',
+    'BÜTÜNLÜK':'CORE', 'KALAN':'LEFT', 'DALGA':'WAVE', 'SÜRE':'TIME',
+    'Stres Testi':'Stress Test', 'Sonsuz dalga · sistem dayanıklılık testi':'Endless waves · system stress benchmark',
+    'Stres Testi · Dalga {w}':'Stress Test · Wave {w}',
+    'Stres Testi: 6-3 İşlemci temizlenince açılır.':'Stress Test: unlocks after clearing 6-3 Processor.',
+    'STRES TESTİ RAPORU':'STRESS TEST REPORT', 'YENİ REKOR':'NEW RECORD', 'TEST BİTTİ':'TEST ENDED', 'REKOR':'RECORD',
 
     /* --- istatistikler --- */
     'Bütünlük':'Integrity', 'Şarj':'Charges', 'Aşırtma':'Overclock', 'Bekleme':'Cooldown', 'Yavaşlatma':'Slow', 'Yakma':'Burn',
@@ -64,7 +68,7 @@
 
     /* --- sonuç ekranları --- */
     'BÖLÜM':'STAGE', 'TARİH':'DATE', 'TEMİZLENEN':'CLEANED', 'KAZANILAN':'EARNED', 'TOPLAM':'TOTAL', 'SAVUNMA':'DEFENSE',
-    'TARAMA RAPORU':'SCAN REPORT', '*** ÇEKİRDEK HATASI ***':'*** CORE FAILURE ***',
+    'TARAMA RAPORU':'SCAN REPORT', 'KUSURSUZ':'PERFECT', '*** ÇEKİRDEK HATASI ***':'*** CORE FAILURE ***',
     'bölüm ........ {c} {n}':'stage ........ {c} {n}',
     'süre ......... {t}  (%{p} ilerleme)':'time ......... {t}  ({p}% progress)',
     'temizlenen ... {k}':'cleaned ...... {k}',
@@ -99,6 +103,7 @@
     'YOK':'N/A', 'SİSTEM YAPILANDIRMASI':'SYSTEM CONFIGURATION', 'Dil':'Language',
     'Varsayılan: cihaz dili.':'Default: device language.',
     'Ses efektleri':'Sound effects', 'Kule, patlama ve arayüz sesleri.':'Tower, explosion and interface sounds.',
+    'Arka plan ambiyansı':'Ambient synth', 'Kısık donanım nabzı; savaşta hafif hızlanır.':'Subtle hardware pulse; speeds up slightly in battle.',
     'Titreşim':'Vibration', 'Çekirdeğe hasar ve satın almada kısa titreşim.':'Short vibration on core damage and purchases.',
     'Ekran sarsıntısı':'Screen shake', 'Patron ve büyük patlamalarda kamera sarsılır.':'The camera shakes on bosses and big explosions.',
     'KAYIT BELLEĞİ (CMOS)':'SAVE MEMORY (CMOS)', 'Kayıt yeri':'Save location',

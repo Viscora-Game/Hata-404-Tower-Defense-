@@ -62,15 +62,53 @@
   const Snd = {
     ac: null,
     master: null,
+    amb: null,
     last: {},
     init() {
-      if (this.ac) return;
-      try {
-        this.ac = new (window.AudioContext || window.webkitAudioContext)();
-        this.master = this.ac.createGain();
-        this.master.gain.value = .55;
-        this.master.connect(this.ac.destination);
-      } catch (e) {}
+      if (!this.ac) {
+        try {
+          this.ac = new (window.AudioContext || window.webkitAudioContext)();
+          this.master = this.ac.createGain();
+          this.master.gain.value = .55;
+          this.master.connect(this.ac.destination);
+        } catch (e) {}
+      }
+      this.syncAmb();
+    },
+    // İsteğe bağlı kısık prosedürel arka plan donanım ambiyansı (sıfır harici dosya)
+    syncAmb() {
+      if (!this.ac) return;
+      const want = !state.save.muted && state.save.amb !== false && !document.hidden;
+      if (!want) {
+        if (this.amb) {
+          const now = this.ac.currentTime;
+          this.amb.gain.gain.setTargetAtTime(0, now, .12);
+        }
+        return;
+      }
+      if (this.ac.state === 'suspended') this.ac.resume().catch(() => {});
+      if (!this.amb) {
+        try {
+          const ac = this.ac, now = ac.currentTime;
+          const o1 = ac.createOscillator(), o2 = ac.createOscillator(), lfo = ac.createOscillator();
+          const f = ac.createBiquadFilter(), lfoG = ac.createGain(), g = ac.createGain();
+          o1.type = 'sine'; o1.frequency.value = 55;
+          o2.type = 'triangle'; o2.frequency.value = 82.41;
+          f.type = 'lowpass'; f.frequency.value = 180; f.Q.value = 1.4;
+          lfo.type = 'sine'; lfo.frequency.value = .18;
+          lfoG.gain.value = 42;
+          lfo.connect(lfoG); lfoG.connect(f.frequency);
+          g.gain.setValueAtTime(0, now);
+          o1.connect(f); o2.connect(f); f.connect(g); g.connect(this.master);
+          o1.start(now); o2.start(now); lfo.start(now);
+          this.amb = { o1, o2, lfo, f, gain:g };
+        } catch (e) { return; }
+      }
+      const now = this.ac.currentTime;
+      const battle = !!(state.G && state.G.mode === 'battle' && !state.G.paused);
+      this.amb.gain.gain.setTargetAtTime(battle ? .05 : .032, now, .25);
+      this.amb.f.frequency.setTargetAtTime(battle ? 280 : 175, now, .35);
+      this.amb.lfo.frequency.setTargetAtTime(battle ? .48 : .18, now, .35);
     },
     play(name) {
       if (state.save.muted || !this.ac) return;

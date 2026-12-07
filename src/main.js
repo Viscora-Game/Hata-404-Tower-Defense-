@@ -12,13 +12,15 @@
   H404.onLang(() => { state.menuBg = gfx.renderBoardCached(data.STAGES[1]); });
   ui.openHome();
 
-  let last = performance.now();
+  let last = performance.now(), ambMode = '';
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000);
     last = now;
     state.clock += dt;
 
     const G = state.G;
+    const am = G && G.mode === 'battle' && !G.paused ? 'b' : 'm';
+    if (am !== ambMode) { ambMode = am; H404.audio.Snd.syncAmb(); }
     if (G && !G.paused) {
       if (G.hitstop > 0) {
         G.hitstop -= dt;

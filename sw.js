@@ -2,12 +2,14 @@
  *  SERVİS ÇALIŞANI — ÇEVRİMDIŞI OYNAMA (Play Store / ana ekran uygulaması)
  *  Dosya eklediğinde ASSETS'e yaz ve VERSION'ı artır; eski önbellek silinir.
  * ===================================================================== */
-const VERSION = 'h404-v1.2.0';
+const VERSION = 'h404-v1.2.3';
 const ASSETS = [
   './',
   'index.html',
   'manifest.webmanifest',
   'privacy.html',
+  'favicon.ico',
+  'icons/favicon-32.png',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',

@@ -867,3 +867,107 @@ html[lang="en"] .foe.new::after{content:'NEW'}
 }
 /* Ana ekrandan açılan Ayarlar: arkada harita/oyun görünmesin, düz koyu zemin */
 #game.menu #sSet{background:radial-gradient(ellipse at 50% 45%,#0c2017,#040906)}
+
+/* --- Kompakt kahraman başlığı & tıklanınca açılan detay pop-up'ı --- */
+.upBoard{position:relative}
+#hero{
+  gap:10px;
+  padding:5px 9px 5px 7px;
+  background:rgba(0,0,0,.24);
+  cursor:pointer;
+  transition:border-color .12s,background .12s;
+}
+#hero:hover,#hero.open{border-color:var(--gold2);background:rgba(16,42,29,.55)}
+#heroCv{width:40px;height:40px}
+.hInfo{display:flex;flex-direction:column;gap:2px}
+.hTitleRow{gap:7px;flex-wrap:wrap}
+.hRole{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.62;font-size:9.5px}
+.hHint{
+  font:700 9.5px/1 var(--ui);
+  letter-spacing:.05em;
+  padding:2.5px 6px;
+  border-radius:4px;
+  color:var(--gold2);
+  background:rgba(255,179,71,.11);
+  border:1px solid rgba(255,179,71,.34);
+}
+.heroPop{
+  position:absolute;
+  inset:0;
+  z-index:20;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+  border-radius:inherit;
+  background:rgba(4,12,8,.74);
+  backdrop-filter:blur(2px);
+}
+.heroPop.show{display:flex}
+.heroPopCard{
+  width:min(490px,100%);
+  padding:14px 16px;
+  border-radius:9px;
+  background:linear-gradient(180deg,#122d1f,#08170f);
+  border:1.5px solid var(--gold2);
+  box-shadow:0 16px 36px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,255,255,.08);
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.hpHead{display:flex;align-items:flex-start;gap:12px}
+#heroPopCv{width:66px;height:66px;flex:none}
+.hpMeta{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.hpDesc{font-size:12.5px;line-height:1.4;color:var(--silk);opacity:.9}
+.hpClose{width:30px;height:30px !important;padding:0 !important;font-size:18px !important;line-height:1;flex:none}
+.heroPopCard .bars{margin-top:0;gap:6px 16px}
+@media (max-height:430px){
+  #heroCv{width:32px;height:32px}
+  #hero{padding:3px 8px 3px 5px}
+  #heroPopCv{width:50px;height:50px}
+  .heroPopCard{padding:11px 13px;gap:8px}
+  .heroPopCard .bars{gap:4px 12px}
+}
+/* %100 Kusursuz temizlik altın vurgu */
+.subRow.perf{border-color:rgba(255,224,122,.45)}
+.subRow.perf .subTag{color:var(--gold2);text-shadow:0 0 8px rgba(255,224,122,.45)}
+.stamp.perf{color:#a86c14;border-color:#c98a22}
+
+/* Menü modunda tüm ekranlar opak koyu PCB zemini kullanır: panel geçişlerinde harita parlamaz */
+#game.menu .screen{background:radial-gradient(ellipse at 50% 45%,#0c2017,#040906)}
+#game.menu .screen.show{animation:none}
+
+/* Mobil yatay ekranlarda oyun alanı ve bölüm seçme (anakart) ekranına daha fazla alan aç */
+@media (max-height:430px){
+  :root{--railL:72px;--railR:108px}
+  .rail{padding:6px 5px;gap:5px}
+  #railL{padding-left:calc(5px + var(--sl))}
+  #railR{padding-right:calc(5px + var(--sr))}
+  #hud{height:136px}
+  #defs{grid-template-columns:repeat(3,31px);gap:4px 3px}
+  .dkey{width:31px;height:37px;padding:1px 0 2px}
+  .dkey canvas{width:20px;height:20px}
+  .dkey .cnt{min-width:19px;padding:1px 3px;font-size:9.5px}
+  #bAct{width:96px;height:42px;font-size:12.5px}
+  #bClear{width:96px;height:28px;font-size:11px}
+
+  /* Bölüm seçme: kompakt üst/alt şerit + belirgin biçimde büyük anakart haritası */
+  #sMenu .moboBoard{padding:7px 12px;max-height:100%;display:flex;flex-direction:column}
+  #sMenu .mTop{gap:8px}
+  #sMenu #mBoardTitle{font-size:17px}
+  #sMenu #mPts{width:76px;height:24px}
+  #sMenu .moboTabs{margin-top:4px;padding:1px 2px 3px;gap:6px}
+  #sMenu .bTab{height:26px;font-size:11px;padding:0 9px}
+  #sMenu .moboBody{margin-top:4px;gap:10px;flex:1;min-height:0}
+  #sMenu #moboCv{max-height:min(295px,calc(100vh - 116px))}
+  #sMenu .moboInfo{width:218px;padding:7px 8px;gap:5px;max-height:min(295px,calc(100vh - 116px))}
+  #sMenu #mPrevCv{width:50px;height:32px}
+  #sMenu .mHead{padding-bottom:5px;gap:7px}
+  #sMenu .mMeta h2{font-size:15px}
+  #sMenu .subRow{padding:4px 6px;gap:6px}
+  #sMenu .subMid b{font-size:11px}
+  #sMenu .subMid small{font-size:9.5px}
+  #sMenu .mAct .key{height:32px;font-size:12px}
+  #sMenu .mKeys{margin-top:6px;gap:8px}
+  #sMenu .mKeys .key{height:32px;font-size:11.5px;padding:0 11px}
+}

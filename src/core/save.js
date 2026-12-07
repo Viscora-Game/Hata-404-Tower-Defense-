@@ -10,7 +10,7 @@
   const SAVE_KEY = 'antivirus-savunmasi-v3';
 
   function freshSave() {
-    return { v:3, pts:0, tree:{}, cleared:{}, best:{}, muted:false, vib:true, shake:true };
+    return { v:3, pts:0, tree:{}, cleared:{}, best:{}, muted:false, vib:true, shake:true, amb:true };
   }
 
   function loadSave() {
@@ -34,6 +34,7 @@
   const tierOpen = tier => !TIER_GATE[tier] || !!state.save.cleared[TIER_GATE[tier]];
   const nodeCost = (key, tier) => Math.round((TREE[key].sys ? SYS_COST : TIER_COST)[tier] * TREE[key].mul);
   const isUnlocked = t => !DEF[t] || !DEF[t].unlock || !!state.save.cleared[DEF[t].unlock];
+  const benchOpen = () => !!state.save.cleared.cpu3;
   const stageOpen = i => i === 0 || !!state.save.cleared[STAGES[i - 1].id];
   const curStage = () => {
     const i = STAGES.findIndex((s, idx) => stageOpen(idx) && !state.save.cleared[s.id]);
@@ -272,7 +273,7 @@
   }
 
   Object.assign(H404.save, {
-    SAVE_KEY, freshSave, loadSave, store, T, tierOpen, nodeCost, isUnlocked,
+    SAVE_KEY, freshSave, loadSave, store, T, tierOpen, nodeCost, isUnlocked, benchOpen,
     stageOpen, curStage, sysStats, dstats, statList,
     spentOn, forkKey, canAffordNext, nodeState, nodeOf, defaultSel,
   });

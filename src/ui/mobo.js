@@ -461,9 +461,9 @@
       const gap = 2.5, totalW = pips * pipW + (pips - 1) * gap;
       let px = x0 + NODE_W - 7 - totalW;
       for (let i = 0; i < pips; i++) {
-        const si = p.ids[i], cleared = !!state.save.cleared[STAGES[si].id], isNext = si === curIdx;
-        g.fillStyle = cleared ? '#7dff7a' : isNext ? '#ffb347' : '#1b3426';
-        if (cleared || isNext) { g.shadowColor = g.fillStyle; g.shadowBlur = 4; }
+        const si = p.ids[i], sid = STAGES[si].id, cleared = !!state.save.cleared[sid], perf = cleared && (state.save.best[sid] || 0) >= 100, isNext = si === curIdx;
+        g.fillStyle = perf ? '#ffe07a' : cleared ? '#7dff7a' : isNext ? '#ffb347' : '#1b3426';
+        if (cleared || isNext) { g.shadowColor = g.fillStyle; g.shadowBlur = perf ? 6 : 4; }
         g.fillRect(px, y0 + NODE_H - 14, pipW, 4.5);
         g.shadowBlur = 0;
         px += pipW + gap;
@@ -583,10 +583,11 @@
       const op = sv.stageOpen(stageIdx);
       const isCur = stageIdx === curIdx;
       const best = state.save.best[s.id];
+      const perf = ok && (best || 0) >= 100;
 
       const row = document.createElement('button');
       row.type = 'button';
-      row.className = 'subRow' + (ok ? ' ok' : '') + (isCur ? ' cur' : '');
+      row.className = 'subRow' + (ok ? ' ok' : '') + (perf ? ' perf' : '') + (isCur ? ' cur' : '');
       row.disabled = !op;
       row.innerHTML = `
         <span class="subCode">${stageCode(stageIdx)}</span>
@@ -595,7 +596,8 @@
           <small>${T('{n} tehdit', { n:s.total.toLocaleString(loc()) })} · ${fmtTime(s.duration)}${s.events.length ? ` · ${T('{n} patron', { n:s.events.length })}` : ''}</small>
         </span>
         <span class="subTag">${
-          ok ? T('%{p}', { p:best ?? 0 })
+          perf ? `★ ${T('%{p}', { p:100 })}`
+          : ok ? T('%{p}', { p:best ?? 0 })
           : isCur ? T('SIRADAKİ')
           : op ? T('AÇIK')
           : ui.ICON.lock
@@ -721,6 +723,14 @@
     $('mBack').innerHTML = `${ui.ICON.back}<span>${T('Ana ekran')}</span>`;
     const hasAfford = TREE_KEYS.some(sv.canAffordNext);
     $('mUp').innerHTML = `${ui.ICON.tree}<span>${T('Yetenek ağacı')}</span>${hasAfford ? '<i class="led on" style="--c:#2b1504;margin-left:2px"></i>' : ''}`;
+    const mb = $('mBench');
+    if (mb) {
+      const open = sv.benchOpen(), rec = state.save.benchBest;
+      mb.className = 'key dark' + (open ? ' benchOn' : ' locked');
+      mb.innerHTML = open
+        ? `<span>∞ ${T('Stres Testi')}</span>${rec ? `<small style="opacity:.75;margin-left:4px">${fmtTime(rec.time)}</small>` : ''}`
+        : `${ui.ICON.lock}<span>${T('Stres Testi')}</span><small style="opacity:.6;margin-left:3px">6-3</small>`;
+    }
 
     const totalCleared = STAGES.filter(s => state.save.cleared[s.id]).length;
     const prog = $('mProg');

@@ -264,7 +264,14 @@
       sy = (Math.random() * 2 - 1) * t;
     }
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (ox + sx * s), dpr * (oy + sy * s));
-    if (!G) { if (state.menuBg) ctx.drawImage(state.menuBg, 0, 0, W, H); return; }
+    if (!G) {
+      // Menü ekranlarında arkada oyun haritası parlamasın; düz koyu PCB zemini
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const bg = ctx.createRadialGradient(innerWidth * .5, innerHeight * .45, 40, innerWidth * .5, innerHeight * .5, Math.max(innerWidth, innerHeight) * .75);
+      bg.addColorStop(0, '#0c2017'); bg.addColorStop(1, '#040906');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, innerWidth, innerHeight);
+      return;
+    }
 
     ctx.drawImage(G.bg, 0, 0, W, H);
     drawFlow();

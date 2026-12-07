@@ -291,9 +291,18 @@
     return o;
   })();
 
+  // Sonsuz mod: Sistem Stres Testi (6-3 İşlemci temizlenince açılır; 33 bölüm listesine dokunmaz)
+  const BENCH_STAGE = {
+    id:'bench', part:'bench', name:'Stres Testi', sub:'Sonsuz dalga · sistem dayanıklılık testi',
+    label:'BENCH-01', tint:'#101d1c', endless:true, hpMul:12, total:0, duration:0, bonus:0,
+    mix:mixOf('vwtsblmrekgdp'), events:[],
+    map:genMap(404, 4, [3, 4, 4, 3], ['PCIe', 'ETH', 'NVMe', 'DMA']),
+  };
+
   const partOf = st => st.part || st.id;
   const partStages = pid => STAGES.map((s, i) => i).filter(i => partOf(STAGES[i]) === pid);
   function stageCode(i) {
+    if (i === 'bench') return '∞';
     const pid = partOf(STAGES[i]);
     const pi = PARTS.findIndex(p => p.id === pid);
     const li = partStages(pid).indexOf(i);
@@ -302,7 +311,7 @@
   const gateCode = sid => stageCode(STAGES.findIndex(x => x.id === sid));
 
   Object.assign(H404.data, {
-    latticeMap, genMap, BOARDS, PART_META, PARTS, PLANNED_PARTS, HP_MUL, STAGES, FIRST_SEEN,
+    latticeMap, genMap, BOARDS, PART_META, PARTS, PLANNED_PARTS, HP_MUL, STAGES, BENCH_STAGE, FIRST_SEEN,
     partOf, partStages, stageCode, gateCode,
   });
 })(window.H404);
