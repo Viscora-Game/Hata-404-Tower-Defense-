@@ -31,11 +31,13 @@
   state.save = loadSave();
 
   const T = key => state.save.tree[key] || (state.save.tree[key] = { l:0, f1:null, f2:null, f3:null, f4:null });
-  const tierOpen = tier => !TIER_GATE[tier] || !!state.save.cleared[TIER_GATE[tier]];
+  // Test modu (ayarlar > sürüm etiketine 5 kez dokun): tüm bölümler, silahlar ve katmanlar açılır
+  const testOpen = () => state.save.testOpen === true;
+  const tierOpen = tier => testOpen() || !TIER_GATE[tier] || !!state.save.cleared[TIER_GATE[tier]];
   const nodeCost = (key, tier) => Math.round((TREE[key].sys ? SYS_COST : TIER_COST)[tier] * TREE[key].mul);
-  const isUnlocked = t => !DEF[t] || !DEF[t].unlock || !!state.save.cleared[DEF[t].unlock];
-  const benchOpen = () => !!state.save.cleared.cpu3;
-  const stageOpen = i => i === 0 || !!state.save.cleared[STAGES[i - 1].id];
+  const isUnlocked = t => testOpen() || !DEF[t] || !DEF[t].unlock || !!state.save.cleared[DEF[t].unlock];
+  const benchOpen = () => testOpen() || !!state.save.cleared.cpu3;
+  const stageOpen = i => testOpen() || i === 0 || !!state.save.cleared[STAGES[i - 1].id];
   const curStage = () => {
     const i = STAGES.findIndex((s, idx) => stageOpen(idx) && !state.save.cleared[s.id]);
     return i < 0 ? STAGES.length - 1 : i;

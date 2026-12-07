@@ -9,7 +9,7 @@
   const { STAGES } = data;
   const { Snd } = audio;
 
-  const VERSION = '1.2.9';
+  const VERSION = '1.2.10';
   const STUDIO = 'CyberCore Interactive';
   const DEV = 'Hamza Eren KARKIN';
   const MAIL = 'viscoragames@gmail.com';
@@ -109,7 +109,7 @@
         <p class="privLink"><a href="privacy.html" target="_blank" rel="noopener">${L('Tam metni ayrı sayfada aç ›')}</a></p></div>`;
     }
     return `<div class="setHead">&gt; ${L('SİSTEM BİLGİSİ')}</div>` +
-      row(L('Oyun'), 'HATA 404 · Tower Defense', `<span class="setTag">v${VERSION}</span>`) +
+      row(L('Oyun'), 'HATA 404 · Tower Defense', `<span class="setTag" id="setVer" style="cursor:default;user-select:none">v${VERSION}${state.save.testOpen === true ? ' · TEST' : ''}</span>`) +
       row(L('Stüdyo'), STUDIO, '') +
       row(L('Geliştirici'), DEV, '') +
       row(L('İletişim'), `<a href="mailto:${MAIL}">${MAIL}</a>`, '');
@@ -188,7 +188,24 @@
     if (d) { toggle(d.dataset.set); return; }
     const w = ev.target.closest('#setWipe');
     if (w) wipe(w);
+    if (ev.target.closest('#setVer')) tapVersion();
   };
+
+  // Gizli test modu: sürüm etiketine 2 sn içinde 5 kez dokun → tüm bölümler açık/kapalı
+  let verTaps = 0, verT0 = 0;
+  function tapVersion() {
+    const now = performance.now();
+    if (now - verT0 > 2000) verTaps = 0;
+    verT0 = now;
+    if (++verTaps < 5) return;
+    verTaps = 0;
+    const s = state.save;
+    s.testOpen = s.testOpen !== true;
+    H404.save.store();
+    Snd.init(); Snd.play('ui');
+    ui.toast(s.testOpen ? L('Test modu açık: tüm bölümler açıldı') : L('Test modu kapalı'));
+    render();
+  }
 
   Object.assign(H404.ui, { openSettings, closeSettings, VERSION });
 })(window.H404);
