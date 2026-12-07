@@ -25,6 +25,11 @@
 @supports (height:100svh){:root{--vh:100svh}}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{
+  /* Mobil tarayıcılar yatayda yazıyı kendiliğinden büyütmesin: sabit oyun düzeni bozulur */
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}
 html,body{
   margin:0;
   height:100%;
