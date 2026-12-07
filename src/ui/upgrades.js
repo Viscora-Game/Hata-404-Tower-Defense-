@@ -502,18 +502,19 @@
     g.strokeStyle = un ? '#c9a35a' : '#4b5249'; g.lineWidth = 1.5; circ(g, cx, cy, hs * .47); g.stroke();
     if (!un) g.globalAlpha = .25;
     const cyc = (clock * .8) % 1.6, kick = cyc < .2 ? 1 - cyc / .2 : 0;
+    const st = k === 'sys' ? sv.sysStats() : sv.dstats(k);
     if (k === 'wall') {
       g.save(); g.translate(cx, cy); g.scale(hs / 60, hs / 60); g.rotate(-.5);
-      drawBarrier(g, 34, clock, kick > .5, false);
+      drawBarrier(g, 34, clock, kick > .5, false, st);
       g.restore();
     } else {
-      drawUnit(g, k, cx, cy, hs * .3, { t:clock, ang:-0.7 + Math.sin(clock * .7) * .8, kick, s: k === 'sys' ? {} : sv.dstats(k) });
+      drawUnit(g, k, cx, cy, hs * .3, { t:clock, ang:-0.7 + Math.sin(clock * .7) * .8, kick, s:st });
     }
     if (k === 'hunt' && un) {
-      const n = sv.dstats('hunt').agents;
+      const n = st.agents;
       for (let i = 0; i < n; i++) {
         const a = clock * 1.3 + i * TAU / n;
-        drawDrone(g, cx + Math.cos(a) * hs * .38, cy + Math.sin(a) * hs * .38, a + Math.PI / 2, col, .75);
+        drawDrone(g, cx + Math.cos(a) * hs * .38, cy + Math.sin(a) * hs * .38, a + Math.PI / 2, col, .75, false, st);
       }
     }
     g.globalAlpha = 1;

@@ -46,6 +46,11 @@
   function sysStats() {
     const t = T('sys');
     return {
+      lv:      t.l,
+      f1:      t.l >= 2 ? t.f1 : null,
+      f2:      t.l >= 4 ? t.f2 : null,
+      f3:      t.l >= 6 ? t.f3 : null,
+      f4:      t.l >= 8 ? t.f4 : null,
       core:    100 + (t.l >= 1 ? 25 : 0) + (t.l >= 5 ? 50 : 0) + (t.l >= 6 && t.f3 === 'a' ? 75 : 0) + (t.l >= 7 ? 60 : 0) + (t.l >= 9 ? 80 : 0),
       charges: 1 + (t.l >= 2 && t.f1 === 'a' ? 1 : 0) + (t.l >= 6 && t.f3 === 'b' ? 1 : 0) + (t.l >= 8 && t.f4 === 'a' ? 1 : 0),
       ocDur:   t.l >= 8 && t.f4 === 'b' ? 6 : OC.dur,
@@ -57,7 +62,7 @@
   }
 
   function dstats(type) {
-    const t = T(type), b = DEF[type].base, s = { ...b };
+    const t = T(type), b = DEF[type].base, s = { ...b, lv: t.l };
     let dm = 1, rm = 1;
     if (t.l >= 1) dm *= 1.25;
     if (t.l >= 3) { dm *= 1.25; s.count = b.count + 1; }

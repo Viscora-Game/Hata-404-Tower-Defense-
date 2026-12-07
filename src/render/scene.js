@@ -82,7 +82,7 @@
     if (w.ocT > 0 && alive) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, 0, L * .75, '#f0a04b', .9); ctx.restore();
     }
-    drawBarrier(ctx, L, clock + (w.seed || 0), w.ocT > 0, !alive);
+    drawBarrier(ctx, L, clock + (w.seed || 0), w.ocT > 0, !alive, w.s);
     if (alive && w.hp !== undefined && w.hp < w.s.hp) {
       ctx.fillStyle = '#0b100e'; ctx.fillRect(-L / 2 + 4, 8, L - 8, 3);
       ctx.fillStyle = w.hp / w.s.hp > .4 ? '#e0a33a' : '#e0574a'; ctx.fillRect(-L / 2 + 4, 8, (L - 8) * w.hp / w.s.hp, 3);
@@ -179,7 +179,7 @@
       G.fx.push({ kind:'smoke', x:d.x + (Math.random() - .5) * 10, y:d.y - 8, vx:0, vy:-18, t:0, life:.8 });
     }
     if (d.type === 'hunt') {
-      for (const a of d.agents) drawDrone(ctx, a.x, a.y, a.dir, DEF.hunt.color, 1.35 * view.dv, d.ocT > 0);
+      for (const a of d.agents) drawDrone(ctx, a.x, a.y, a.dir, DEF.hunt.color, 1.35 * view.dv, d.ocT > 0, d.s);
     }
   }
 
@@ -352,11 +352,12 @@
     ctx.globalAlpha = 1;
 
     // Yerleştirme hayaleti
-    if (G.mode === 'prep' && G.build && G.ghost) {
+    if (sim.canBuild(G) && G.build && G.ghost) {
       const gp = G.ghost, c = sim.placeCheck(G.build, gp.x, gp.y), col = DEF[G.build].color;
       if (G.build === 'wall') {
-        if (c.ok) drawWall({ x:c.x, y:c.y, E:c.E, ang:Math.atan2(c.E.uy, c.E.ux) }, .8);
-        else { ctx.globalAlpha = .45; drawUnit(ctx, 'wall', gp.x, gp.y, 13, { t:state.clock }); ctx.globalAlpha = 1; }
+        const ws = sv.dstats('wall');
+        if (c.ok) drawWall({ x:c.x, y:c.y, E:c.E, ang:Math.atan2(c.E.uy, c.E.ux), s:ws }, .8);
+        else { ctx.globalAlpha = .45; drawUnit(ctx, 'wall', gp.x, gp.y, 13, { t:state.clock, s:ws }); ctx.globalAlpha = 1; }
       } else if (G.build === 'sandbox') {
         ctx.globalAlpha = c.ok ? .85 : .4;
         drawUnit(ctx, 'sandbox', c.ok ? c.x : gp.x, c.ok ? c.y : gp.y, 14 * view.dv * .95, {
