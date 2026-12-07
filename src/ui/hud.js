@@ -179,18 +179,25 @@
       setHTML(sl.cnt, rem > 0 ? `×${rem}` : '0');
     }
 
-    const prep = G.mode === 'prep', act = $('bAct');
+    const prep = G.mode === 'prep', act = $('bAct'), scan = $('bScan');
     $('bClear').style.display = prep ? '' : 'none';
+    // Başlat sağ panelde, Tam Tarama savaşta sol rayda (1× tuşunun üstünde)
+    act.style.display = prep ? '' : 'none';
+    scan.style.display = prep ? 'none' : '';
     if (prep) {
       setHTML(act, `${ui.ICON.play}<span>${L('Başlat')}</span>`);
       act.disabled = false;
     } else {
-      setHTML(act, `${ui.ICON.scan}<span>${L('Tarama')}</span><span class="chg">${
+      setHTML(scan, `${ui.ICON.scan}<span class="lbl">${L('Tarama')}</span><span class="chg">${
         Array.from({ length:G.sys.charges }, (_, i) => `<i class="${i < G.charges ? '' : 'u'}"></i>`).join('')
       }</span>`);
-      act.disabled = G.charges <= 0 || G.mode !== 'battle';
+      scan.disabled = G.charges <= 0 || G.mode !== 'battle';
     }
+    // Hazırlığa dönünce sağ panel oyuncunun tercihine geri döner
+    if (prep && lastMode !== 'prep') ui.setRailHidden?.(!!state.save.railHid);
+    lastMode = G.mode;
   }
+  let lastMode = '';
 
   // Duraklatmadan dil değişirse: ray başlıklarını ve gösterge yazılarını yenile
   H404.onLang(() => { hudKey = ''; if (state.G) { buildRail(); setInfo(); hudTick(0, true); } });

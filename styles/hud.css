@@ -123,6 +123,12 @@
 #bAct .chg{display:flex;gap:3px}
 #bAct .chg i{width:6px;height:6px;border-radius:50%;background:#2b1504}
 #bAct .chg i.u{opacity:.25}
+/* Sol raydaki Tam Tarama tuşu: simge + şarj noktaları, dar rayda iki satır */
+#bScan{height:auto;min-height:52px;flex-direction:column;gap:3px;padding:6px 2px;font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+#bScan .lbl{line-height:1}
+#bScan .chg{display:flex;gap:3px}
+#bScan .chg i{width:6px;height:6px;border-radius:50%;background:#2b1504}
+#bScan .chg i.u{opacity:.25}
 #bClear{width:112px}
 
 /* --- Harita üstü bilgi şeridi, bildirim ve kaldır menüsü --- */

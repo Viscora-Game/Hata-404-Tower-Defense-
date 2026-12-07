@@ -29,11 +29,17 @@
   $('game').classList.toggle('railHid', !!state.save.railHid);
   paintRailTog();
   H404.onLang(paintRailTog);
+  function setRailHidden(hid) {
+    $('game').classList.toggle('railHid', hid);
+    paintRailTog();
+  }
+  ui.setRailHidden = setRailHidden;
   $('bRailTog').onclick = () => {
     Snd.init(); Snd.play('ui');
-    const hid = $('game').classList.toggle('railHid');
-    state.save.railHid = hid; sv.store();
-    paintRailTog();
+    const hid = !$('game').classList.contains('railHid');
+    setRailHidden(hid);
+    // Elle seçim yalnız hazırlıkta tercih olarak saklanır
+    if (!state.G || state.G.mode === 'prep') { state.save.railHid = hid; sv.store(); }
   };
   $('hStages').onclick   = () => { Snd.init(); Snd.play('ui'); ui.homeTransition('soft', () => ui.openMenu()); };
 
@@ -93,8 +99,13 @@
   $('bAct').onclick = () => {
     const G = state.G;
     if (!G) return;
-    G.mode === 'prep' ? sim.beginBattle() : sim.useAbility();
+    if (G.mode === 'prep') {
+      sim.beginBattle();
+      // Savaş gerçekten başladıysa sağ panel kendiliğinden kapanır (tercih kaydedilmez)
+      if (state.G && state.G.mode !== 'prep') setRailHidden(true);
+    } else sim.useAbility();
   };
+  $('bScan').onclick = () => { if (state.G && state.G.mode !== 'prep') sim.useAbility(); };
   $('bClear').onclick = () => {
     const G = state.G;
     if (G && G.mode === 'prep') {
