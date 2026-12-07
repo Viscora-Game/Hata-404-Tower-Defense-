@@ -1067,3 +1067,13 @@ html[lang="en"] .foe.new::after{content:'NEW'}
 @media (max-height:340px){
   #sMenu .pvDesc{display:none}
 }
+
+/* Parça görünümü geçişleri: panel kayarak gelir, kart seçimde yumuşakça yenilenir */
+@keyframes pvSwapIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes pvCardIn{from{opacity:.25;transform:translateY(5px)}to{opacity:1;transform:none}}
+.moboInfo.pvSwap{animation:pvSwapIn .42s cubic-bezier(.22,.8,.3,1) both}
+.moboInfo.pv .pvCard{animation:pvCardIn .26s ease-out both}
+#sMenu .mTop h1{transition:opacity .2s}
+@media (prefers-reduced-motion:reduce){
+  .moboInfo.pvSwap,.moboInfo.pv .pvCard{animation:none}
+}

@@ -31,11 +31,14 @@
 
   // Parça inceleme görünümü (içi açık büyük model + konum işaretleri)
   const { PART_MODELS, drawPartModel } = gfx;
-  const ZOOM_MS = 420, PIN_H = 98;
+  const ZOOM_IN_MS = 720, ZOOM_OUT_MS = 600, PIN_H = 98;
+  const PIN_DROP_MS = 420, PIN_STAGGER = 110;
+  const MODEL_SPAN = 560;   // modelin anakart düğümüne oturan genişliği (sahne birimi)
   let partView = null;      // görüntülenen parçanın id'si (null → anakart)
   let pvStage = -1;         // seçili alt bölümün STAGES indeksi
   let pvHover = -1;         // fare altındaki işaret (0..2)
   let zoomAnim = null;      // { dir:+1|-1, t0, node:{x,y} }
+  let pinIntro = 0;         // işaretlerin düşmeye başladığı an (performance.now)
   let resumePart = null;    // brifingden dönünce yeniden açılacak parça
 
   // ------------------ kart & parça sorguları ------------------
@@ -526,12 +529,16 @@
     return p ? { ...p, ids: partStages(p.id) } : null;
   }
 
-  function drawPin(g, sp, stageIdx, sel, hov, t) {
+  function drawPin(g, sp, stageIdx, sel, hov, t, k = 1) {
+    if (k <= 0) return;
     const ss = spotState(stageIdx);
+    g.save();
+    g.globalAlpha *= Math.min(1, k * 1.6);
     const [ax, ay] = sp.anchor;
     const col = ss.perf ? '#ffe07a' : ss.ok ? '#7dff7a' : ss.isNext ? '#ffb347' : '#7f8f86';
     const r = sel ? 19 : hov ? 17.5 : 16;
-    const hx = ax, hy = ay - PIN_H;
+    const drop = (1 - easeBack(k)) * 34;
+    const hx = ax, hy = ay - PIN_H - drop;
 
     // Bileşen üzerindeki hedef halkası
     g.save();
@@ -610,14 +617,15 @@
       g.strokeRect(bx - 2.8, by - .6, 5.6, 4.2);
       g.beginPath(); g.arc(bx, by - .8, 2, Math.PI, 0); g.stroke();
     }
+    g.restore();
   }
 
-  function drawPartScene(g, t) {
+  function drawPartScene(g, t, pinK, res) {
     const p = pvPart();
     const m = p && PART_MODELS[p.id];
     if (!m) return;
     const lit = p.ids.map(i => !!state.save.cleared[STAGES[i].id]);
-    drawPartModel(g, p.id, t, lit);
+    drawPartModel(g, p.id, t, lit, res);
 
     // Kilitli bileşenleri karart, seçiliyi vurgula
     m.spots.forEach((sp, i) => {
@@ -644,11 +652,14 @@
     for (const i of order) {
       const idx = p.ids[i];
       if (idx == null) continue;
-      drawPin(g, m.spots[i], idx, idx === pvStage, i === pvHover, t);
+      drawPin(g, m.spots[i], idx, idx === pvStage, i === pvHover, t, pinK(i));
     }
   }
 
-  const easeIO = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  // Yumuşak başlayıp yumuşak biten geçiş (smootherstep) ve hafif yaylanma
+  const easeIO = x => x * x * x * (x * (x * 6 - 15) + 10);
+  const easeBack = x => x >= 1 ? 1 : 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
+  const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
 
   // ------------------ kanvas çizimi: anakart ⇄ parça yakınlaşma geçişi ------------------
   function drawMoboCanvas() {
@@ -675,34 +686,51 @@
     g.beginPath(); g.roundRect(0, 0, MW, MH, 8 / s); g.clip();
 
     // e: 0 → anakart, 1 → parça görünümü
+    const now = performance.now();
     let e = partView ? 1 : 0, node = null;
     if (zoomAnim) {
-      const q = Math.min(1, (performance.now() - zoomAnim.t0) / ZOOM_MS);
+      const q = clamp01((now - zoomAnim.t0) / (zoomAnim.dir > 0 ? ZOOM_IN_MS : ZOOM_OUT_MS));
       e = zoomAnim.dir > 0 ? easeIO(q) : 1 - easeIO(q);
       node = zoomAnim.node;
-      if (q >= 1) { zoomAnim = null; if (!partView) e = 0; }
+      if (q >= 1) {
+        if (zoomAnim.dir > 0) pinIntro = now;
+        zoomAnim = null;
+        if (!partView) e = 0;
+      }
     }
     const t = state.clock;
 
+    // Tek bir "kamera": anakart düğümü büyüyerek modelin kendisine dönüşür.
+    // m0 → modelin düğüm boyunda başladığı ölçek; Z üstel büyür (sabit hızlı his).
+    const m0 = NODE_W / MODEL_SPAN;
+    const Z = Math.pow(1 / m0, e);
+    const cam = (gg, cx, cy) => {
+      if (!node) return;
+      const px = node.x + (MW / 2 - node.x) * e, py = node.y + (MH / 2 - node.y) * e;
+      gg.translate(px, py);
+      gg.scale(Z, Z);
+      gg.translate(-node.x, -node.y);
+      if (cx != null) { gg.translate(node.x, node.y); gg.scale(m0, m0); gg.translate(-cx, -cy); }
+    };
+
     if (e < 1) {
       g.save();
-      if (e > 0 && node) {
-        const z = 1 + 3.2 * e;
-        g.translate(node.x, node.y); g.scale(z, z); g.translate(-node.x, -node.y);
-      }
-      g.globalAlpha = 1 - Math.min(1, Math.max(0, (e - .15) / .6));
+      if (e > 0) cam(g);
+      g.globalAlpha = 1 - clamp01((e - .3) / .45);
       drawBoardScene(g);
       g.restore();
     }
     if (e > 0 && (partView || zoomAnim)) {
       g.save();
-      if (e < 1 && node) {
-        const z = .28 + .72 * e;
-        const cx = node.x + (MW / 2 - node.x) * e, cy = node.y + (MH / 2 - node.y) * e;
-        g.translate(cx, cy); g.scale(z, z); g.translate(-MW / 2, -MH / 2);
-      }
-      g.globalAlpha = Math.min(1, Math.max(0, (e - .2) / .55));
-      drawPartScene(g, t);
+      if (e < 1) cam(g, MW / 2, MH / 2);
+      g.globalAlpha = clamp01((e - .04) / .42);
+      // İşaretler: girişte sırayla düşer, çıkışta erken söner
+      const exiting = zoomAnim && zoomAnim.dir < 0;
+      const pinK = i => exiting ? clamp01((e - .75) / .25)
+        : zoomAnim ? 0
+        : clamp01((now - pinIntro - i * PIN_STAGGER) / PIN_DROP_MS);
+      const res = Math.min(4, Math.max(2, Math.ceil(s * k)));
+      drawPartScene(g, t, pinK, res);
       g.restore();
     }
 
@@ -726,8 +754,10 @@
     const nxt = ids.find(i => !state.save.cleared[STAGES[i].id] && sv.stageOpen(i));
     pvStage = nxt ?? ids[ids.length - 1];
     zoomAnim = animate ? { dir:1, t0:performance.now(), node:partNodePos(id) } : null;
+    pinIntro = performance.now();
     syncChrome();
     renderPartPanel();
+    swapPanel();
     return true;
   }
 
@@ -740,7 +770,17 @@
     zoomAnim = { dir:-1, t0:performance.now(), node };
     syncChrome();
     renderPartPanel();
+    swapPanel();
     return true;
+  }
+
+  // Sağ panel kip değişiminde yumuşak kayarak belirir
+  function swapPanel() {
+    const box = $('moboInfo');
+    if (!box) return;
+    box.classList.remove('pvSwap');
+    void box.offsetWidth;
+    box.classList.add('pvSwap');
   }
 
   // Üst başlık, geri tuşu ve kanvas imleci görünüme göre

@@ -14,7 +14,7 @@
   const { UIF } = util;
   const { circ, metal, glow } = gfx;
   const TAU = Math.PI * 2;
-  const MW = 640, MH = 380, RES = 2;
+  const MW = 640, MH = 380;
 
   // ------------------ ortak yardımcılar ------------------
   function inspectMat(g, tag) {
@@ -88,6 +88,77 @@
     return pts[pts.length - 1];
   }
 
+  // Gölge, parlaklık ve doku yardımcıları (önbellek çiziminde kullanılır)
+  let R = 2;                       // aktif önbellek çözünürlüğü (gölge pikseli için)
+  function shadowed(g, blur, oy, a, draw) {
+    g.save();
+    g.shadowColor = `rgba(0,0,0,${a})`;
+    g.shadowBlur = blur * R;
+    g.shadowOffsetX = oy * .35 * R;
+    g.shadowOffsetY = oy * R;
+    draw();
+    g.restore();
+  }
+  function rng(seed) { let x = seed; return () => (x = (x * 16807) % 2147483647) / 2147483647; }
+  function brushed(g, x, y, w, h, vertical, seed, a = .06) {
+    const r = rng(seed);
+    g.save();
+    g.beginPath(); g.rect(x, y, w, h); g.clip();
+    const n = vertical ? w : h;
+    for (let i = 0; i < n; i += .9) {
+      g.fillStyle = r() > .5 ? `rgba(255,255,255,${a * r()})` : `rgba(0,0,0,${a * 1.4 * r()})`;
+      if (vertical) g.fillRect(x + i, y, .6, h); else g.fillRect(x, y + i, w, .6);
+    }
+    g.restore();
+  }
+  function sheen(g, x, y, w, h, r, a = .16) {
+    const gr = g.createLinearGradient(x, y, x + w * .7, y + h);
+    gr.addColorStop(0, `rgba(255,255,255,${a})`);
+    gr.addColorStop(.35, 'rgba(255,255,255,0)');
+    gr.addColorStop(.8, 'rgba(255,255,255,0)');
+    gr.addColorStop(1, `rgba(255,255,255,${a * .35})`);
+    g.fillStyle = gr;
+    g.beginPath(); g.roundRect(x, y, w, h, r); g.fill();
+  }
+  function copper(g, pts, w) {
+    trace(g, pts, w + 1.8, 'rgba(0,0,0,.28)');
+    trace(g, pts, w, '#3a925d');
+    g.save(); g.translate(-.35, -.45); trace(g, pts, Math.max(.6, w * .35), 'rgba(150,240,180,.35)'); g.restore();
+  }
+  function courtyard(g, x, y, w, h) {
+    g.strokeStyle = 'rgba(236,240,226,.42)'; g.lineWidth = .8;
+    const c = 6;
+    g.beginPath();
+    g.moveTo(x, y + c); g.lineTo(x, y); g.lineTo(x + c, y);
+    g.moveTo(x + w - c, y); g.lineTo(x + w, y); g.lineTo(x + w, y + c);
+    g.moveTo(x + w, y + h - c); g.lineTo(x + w, y + h); g.lineTo(x + w - c, y + h);
+    g.moveTo(x + c, y + h); g.lineTo(x, y + h); g.lineTo(x, y + h - c);
+    g.stroke();
+  }
+  function chipBody(g, x, y, w, h, r) {
+    shadowed(g, 7, 3.5, .7, () => {
+      g.fillStyle = '#16181b';
+      g.beginPath(); g.roundRect(x, y, w, h, r); g.fill();
+    });
+    const gr = g.createLinearGradient(x, y, x, y + h);
+    gr.addColorStop(0, '#34383d'); gr.addColorStop(.08, '#24272b'); gr.addColorStop(1, '#101215');
+    g.fillStyle = gr; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill();
+    // Mat epoksi dokusu
+    const rr = rng(w * 7 + h);
+    g.fillStyle = 'rgba(255,255,255,.025)';
+    for (let i = 0; i < w * h / 18; i++) g.fillRect(x + rr() * w, y + rr() * h, .7, .7);
+    sheen(g, x, y, w, h, r, .12);
+    g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = .8;
+    g.beginPath(); g.moveTo(x + r, y + .6); g.lineTo(x + w - r, y + .6); g.stroke();
+    g.strokeStyle = '#040507'; g.lineWidth = 1;
+    g.beginPath(); g.roundRect(x, y, w, h, r); g.stroke();
+  }
+  function leg(g, x, y, w, h, horiz) {
+    const gr = horiz ? g.createLinearGradient(x, y, x, y + h) : g.createLinearGradient(x, y, x + w, y);
+    gr.addColorStop(0, '#f4f6f7'); gr.addColorStop(.5, '#a9b1b5'); gr.addColorStop(1, '#5f676b');
+    g.fillStyle = gr; g.fillRect(x, y, w, h);
+  }
+
   // ------------------ USB BELLEK ------------------
   // Konnektör → denetleyici: 4 veri hattı (USB 2 + USB 3 çiftleri)
   const USB_BUS_IN = [0, 1, 2, 3].map(i => {
@@ -100,186 +171,317 @@
     const y = 166 + i * 9.6;
     return [[278, y], [238, y]];
   });
+  const SHELL = [66, 104, 384, 192, [34, 10, 10, 34]];
+  const PLUG = [448, 138, 152, 124];
 
   function usbBase(g) {
     inspectMat(g, 'INSPECT · USB-CTRL · REV 3.0');
 
+    // Masaya düşen yumuşak gölge
+    g.save();
+    g.filter = `blur(${14 * R}px)`;
+    g.fillStyle = 'rgba(0,0,0,.55)';
+    g.beginPath(); g.roundRect(64, 120, 548, 190, 40); g.fill();
+    g.restore();
+
     // Askı halkası
-    g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 6; circ(g, 50, 204, 17); g.stroke();
-    g.strokeStyle = metal(g, 34, 184, 66, 220, '#e9eef0', '#6e777b'); g.lineWidth = 4.5;
-    circ(g, 48, 200, 17); g.stroke();
+    shadowed(g, 4, 3, .6, () => {
+      g.strokeStyle = metal(g, 30, 182, 66, 220, '#f4f7f8', '#5f686c'); g.lineWidth = 4.6;
+      circ(g, 48, 200, 17); g.stroke();
+    });
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(48, 200, 17.6, Math.PI * 1.05, Math.PI * 1.45); g.stroke();
 
     // Çıkarılmış üst kapak (patlatılmış görünüm hayaleti)
     g.save();
-    g.globalAlpha = .16;
+    g.globalAlpha = .07;
+    g.fillStyle = '#cfe3d6';
+    g.beginPath(); g.roundRect(58, 92, 384, 192, [34, 10, 10, 34]); g.fill();
+    g.globalAlpha = .2;
     g.setLineDash([5, 4]);
-    g.strokeStyle = '#cfe3d6'; g.lineWidth = 1.4;
-    g.beginPath(); g.roundRect(58, 92, 384, 192, [34, 10, 10, 34]); g.stroke();
+    g.strokeStyle = '#cfe3d6'; g.lineWidth = 1.2;
+    g.stroke();
     g.restore();
 
-    // Alt kabuk tepsisi (anodize alüminyum)
-    g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.roundRect(70, 110, 384, 192, [34, 10, 10, 34]); g.fill();
-    g.fillStyle = metal(g, 0, 104, 0, 296, '#4b545c', '#14181c');
-    g.beginPath(); g.roundRect(66, 104, 384, 192, [34, 10, 10, 34]); g.fill();
-    g.strokeStyle = '#07090b'; g.lineWidth = 1.5; g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(90, 108, 340, 3);
-    // İç boşluk
-    const cav = g.createLinearGradient(0, 116, 0, 284);
-    cav.addColorStop(0, '#07090b'); cav.addColorStop(.5, '#111519'); cav.addColorStop(1, '#07090b');
-    g.fillStyle = cav; g.beginPath(); g.roundRect(78, 116, 362, 168, [26, 6, 6, 26]); g.fill();
+    // Alt kabuk tepsisi (fırçalanmış anodize alüminyum)
+    const [sx, sy, sw, sh, sr] = SHELL;
+    shadowed(g, 12, 6, .75, () => {
+      g.fillStyle = '#20262b';
+      g.beginPath(); g.roundRect(sx, sy, sw, sh, sr); g.fill();
+    });
+    const sg = g.createLinearGradient(0, sy, 0, sy + sh);
+    sg.addColorStop(0, '#6a747d'); sg.addColorStop(.06, '#4a535b'); sg.addColorStop(.5, '#2b3137');
+    sg.addColorStop(.94, '#171b1f'); sg.addColorStop(1, '#0c0e10');
+    g.fillStyle = sg; g.beginPath(); g.roundRect(sx, sy, sw, sh, sr); g.fill();
+    g.save(); g.beginPath(); g.roundRect(sx, sy, sw, sh, sr); g.clip();
+    brushed(g, sx, sy, sw, sh, false, 11, .07);
+    g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(sx + 30, sy + 1); g.lineTo(sx + sw - 10, sy + 1); g.stroke();
+    g.strokeStyle = '#050607'; g.lineWidth = 1.4;
+    g.beginPath(); g.roundRect(sx, sy, sw, sh, sr); g.stroke();
+
+    // İç boşluk + iç gölge
+    const cav = [78, 116, 362, 168, [26, 6, 6, 26]];
+    const cg = g.createLinearGradient(0, 116, 0, 284);
+    cg.addColorStop(0, '#05070a'); cg.addColorStop(.5, '#12161a'); cg.addColorStop(1, '#07090b');
+    g.fillStyle = cg; g.beginPath(); g.roundRect(...cav); g.fill();
+    g.save(); g.beginPath(); g.roundRect(...cav); g.clip();
+    g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowBlur = 10 * R; g.shadowOffsetY = 3 * R;
+    g.strokeStyle = '#000'; g.lineWidth = 8;
+    g.beginPath(); g.roundRect(cav[0] - 4, cav[1] - 4, cav[2] + 8, cav[3] + 8, 28); g.stroke();
+    g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(104, 283.5); g.lineTo(432, 283.5); g.stroke();
+
     // Vida yuvaları
-    for (const [sx, sy] of [[96, 124], [96, 276], [426, 124], [426, 276]]) {
-      g.fillStyle = '#20262b'; circ(g, sx, sy, 5.5); g.fill();
-      g.fillStyle = '#05070a'; circ(g, sx, sy, 2.6); g.fill();
+    for (const [vx, vy] of [[96, 124], [96, 276], [426, 124], [426, 276]]) {
+      const vg = g.createRadialGradient(vx - 1.5, vy - 1.5, .5, vx, vy, 6);
+      vg.addColorStop(0, '#59626a'); vg.addColorStop(1, '#1a1f23');
+      g.fillStyle = vg; circ(g, vx, vy, 5.6); g.fill();
+      g.fillStyle = '#030405'; circ(g, vx, vy, 2.6); g.fill();
     }
 
-    // Ana PCB + konnektör dili
-    g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.roundRect(95, 135, 362, 136, 7); g.fill();
-    g.fillStyle = metal(g, 0, 132, 0, 268, '#1f6a42', '#0f3b24');
-    g.beginPath(); g.roundRect(92, 132, 362, 136, 7); g.fill();
-    g.strokeStyle = '#06180e'; g.lineWidth = 1.2; g.stroke();
-    // PCB dokusu: ince bakır döküm noktaları
-    g.fillStyle = 'rgba(160,230,180,.05)';
-    for (let x = 100; x < 450; x += 8) for (let y = 140; y < 264; y += 8) if ((x + y) % 24 === 0) g.fillRect(x, y, 2, 2);
+    // Ana PCB (lehim maskesi parlaklığı + kenar pahı)
+    shadowed(g, 8, 4, .8, () => {
+      g.fillStyle = '#0f3b24';
+      g.beginPath(); g.roundRect(92, 132, 362, 136, 7); g.fill();
+    });
+    const pg = g.createLinearGradient(0, 132, 0, 268);
+    pg.addColorStop(0, '#24774b'); pg.addColorStop(.5, '#1a5f3b'); pg.addColorStop(1, '#0f3e26');
+    g.fillStyle = pg; g.beginPath(); g.roundRect(92, 132, 362, 136, 7); g.fill();
+    const ps = g.createRadialGradient(200, 150, 10, 200, 150, 260);
+    ps.addColorStop(0, 'rgba(190,255,210,.12)'); ps.addColorStop(1, 'rgba(190,255,210,0)');
+    g.fillStyle = ps; g.fillRect(92, 132, 362, 136);
+    // Bakır döküm tarama deseni
+    g.save(); g.beginPath(); g.roundRect(92, 132, 362, 136, 7); g.clip();
+    g.strokeStyle = 'rgba(120,220,150,.05)'; g.lineWidth = .8;
+    g.beginPath();
+    for (let d = -140; d < 380; d += 7) { g.moveTo(92 + d, 268); g.lineTo(92 + d + 136, 132); }
+    g.stroke();
+    g.restore();
+    g.strokeStyle = 'rgba(200,255,215,.22)'; g.lineWidth = .9;
+    g.beginPath(); g.moveTo(99, 132.8); g.lineTo(447, 132.8); g.stroke();
+    g.strokeStyle = '#05170d'; g.lineWidth = 1.2;
+    g.beginPath(); g.roundRect(92, 132, 362, 136, 7); g.stroke();
+    // Kaplamalı montaj delikleri
+    for (const [hx, hy] of [[104, 144], [104, 256]]) {
+      g.fillStyle = metal(g, hx - 5, hy - 5, hx + 5, hy + 5, '#ffe3a1', '#a8792b'); circ(g, hx, hy, 5); g.fill();
+      g.fillStyle = '#05070a'; circ(g, hx, hy, 2.8); g.fill();
+    }
 
-    // Veri hatları (bakır)
-    for (const p of USB_BUS_IN) trace(g, p, 2.4);
-    for (const p of USB_BUS_NAND) trace(g, p, 2);
-    // Güç hatları
-    trace(g, [[470, 246], [404, 246], [392, 258], [130, 258]], 3.4, '#2f7d50');
-    trace(g, [[470, 154], [404, 154], [392, 142], [250, 142]], 3.4, '#2f7d50');
+    // Veri hatları (bakır, kabarık)
+    for (const p of USB_BUS_IN) copper(g, p, 2.4);
+    for (const p of USB_BUS_NAND) copper(g, p, 2);
+    copper(g, [[470, 246], [404, 246], [392, 258], [130, 258]], 3.4);
+    copper(g, [[470, 154], [404, 154], [392, 142], [250, 142]], 3.4);
     // Vialar
-    g.fillStyle = '#c9a35a';
     for (const [vx, vy] of [[250, 142], [130, 258], [262, 252], [372, 150], [372, 248], [446, 200]]) {
-      circ(g, vx, vy, 2.6); g.fill();
-    }
-    g.fillStyle = '#0a2416';
-    for (const [vx, vy] of [[250, 142], [130, 258], [262, 252], [372, 150], [372, 248], [446, 200]]) {
-      circ(g, vx, vy, 1); g.fill();
+      g.fillStyle = metal(g, vx - 3, vy - 3, vx + 3, vy + 3, '#ffe3a1', '#a8792b'); circ(g, vx, vy, 2.7); g.fill();
+      g.fillStyle = '#0a2416'; circ(g, vx, vy, 1.1); g.fill();
     }
 
     // --- U2: NAND flash (TSOP-48) ---
     const nx = 112, ny = 150, nw = 124, nh = 100;
-    // Bacaklar (üst/alt)
-    g.fillStyle = '#b8bfc2';
+    courtyard(g, nx - 5, ny - 10, nw + 10, nh + 20);
     for (let i = 0; i < 24; i++) {
       const px = nx + 6 + i * ((nw - 12) / 23);
-      g.fillRect(px - 1.1, ny - 6, 2.2, 6);
-      g.fillRect(px - 1.1, ny + nh, 2.2, 6);
+      leg(g, px - 1.15, ny - 6.5, 2.3, 7, false);
+      leg(g, px - 1.15, ny + nh - .5, 2.3, 7, false);
+      g.fillStyle = 'rgba(220,225,228,.35)'; g.fillRect(px - 1.6, ny - 7.5, 3.2, 1.4); g.fillRect(px - 1.6, ny + nh + 6, 3.2, 1.4);
     }
-    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(nx + 2, ny + 3, nw, nh);
-    g.fillStyle = metal(g, 0, ny, 0, ny + nh, '#2a2d31', '#111316');
-    g.beginPath(); g.roundRect(nx, ny, nw, nh, 2); g.fill();
-    g.strokeStyle = '#05060a'; g.lineWidth = 1; g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(nx + 2, ny + 2, nw - 4, 3);
-    g.fillStyle = '#3a3e44'; circ(g, nx + 9, ny + 9, 3); g.fill();
-    silk(g, 'NAND FLASH', nx + nw / 2, ny + 68, 11, 'center', .78);
-    silk(g, '32G · TLC · 3D', nx + nw / 2, ny + 82, 8, 'center', .5);
-    silk(g, 'H404-N3216', nx + nw / 2, ny + 93, 7, 'center', .36);
-    silk(g, 'U2', nx + 2, ny - 13, 8.5, 'left', .7);
+    chipBody(g, nx, ny, nw, nh, 2.5);
+    g.fillStyle = '#0b0c0e'; circ(g, nx + 9, ny + 9, 3.2); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = .6; circ(g, nx + 9, ny + 9, 3.2); g.stroke();
+    silk(g, 'NAND FLASH', nx + nw / 2, ny + 68, 11, 'center', .8);
+    silk(g, '32G · TLC · 3D', nx + nw / 2, ny + 82, 8, 'center', .52);
+    silk(g, 'H404-N3216', nx + nw / 2, ny + 93, 7, 'center', .38);
+    silk(g, 'U2', nx - 4, ny - 16, 8.5, 'left', .72);
 
     // --- U1: denetleyici (QFN-48) ---
     const cx = 318, cy = 200, cs = 78, c0x = cx - cs / 2, c0y = cy - cs / 2;
-    g.fillStyle = '#c7ccce';
+    courtyard(g, c0x - 9, c0y - 9, cs + 18, cs + 18);
     for (let i = 0; i < 12; i++) {
       const o = 8 + i * ((cs - 16) / 11);
-      g.fillRect(c0x + o - 1.2, c0y - 4, 2.4, 4);
-      g.fillRect(c0x + o - 1.2, c0y + cs, 2.4, 4);
-      g.fillRect(c0x - 4, c0y + o - 1.2, 4, 2.4);
-      g.fillRect(c0x + cs, c0y + o - 1.2, 4, 2.4);
+      leg(g, c0x + o - 1.25, c0y - 4.5, 2.5, 5, false);
+      leg(g, c0x + o - 1.25, c0y + cs - .5, 2.5, 5, false);
+      leg(g, c0x - 4.5, c0y + o - 1.25, 5, 2.5, true);
+      leg(g, c0x + cs - .5, c0y + o - 1.25, 5, 2.5, true);
     }
-    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(c0x + 2, c0y + 3, cs, cs);
-    g.fillStyle = metal(g, c0x, c0y, c0x + cs, c0y + cs, '#30353a', '#0f1114');
-    g.beginPath(); g.roundRect(c0x, c0y, cs, cs, 3); g.fill();
-    g.strokeStyle = '#05060a'; g.lineWidth = 1; g.stroke();
-    // Kalıp çerçevesi
-    g.strokeStyle = 'rgba(201,163,90,.35)'; g.lineWidth = 1;
+    chipBody(g, c0x, c0y, cs, cs, 3);
+    // Kalıp çerçevesi ve gömülü logo halkası
+    g.strokeStyle = 'rgba(201,163,90,.45)'; g.lineWidth = 1;
     g.strokeRect(c0x + 12.5, c0y + 12.5, cs - 25, cs - 25);
-    g.fillStyle = '#3a3e44'; circ(g, c0x + 8, c0y + 8, 2.6); g.fill();
-    silk(g, 'H404', cx, cy + 12, 10, 'center', .8);
+    g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1;
+    g.strokeRect(c0x + 13.5, c0y + 13.5, cs - 25, cs - 25);
+    g.fillStyle = '#0b0c0e'; circ(g, c0x + 8, c0y + 8, 2.6); g.fill();
+    silk(g, 'H404', cx, cy + 12, 10, 'center', .82);
     silk(g, 'USB-CTRL', cx, cy + 22, 6.5, 'center', .55);
-    silk(g, 'U1', c0x - 2, c0y - 13, 8.5, 'left', .7);
+    silk(g, 'U1', c0x - 9, c0y - 16, 8.5, 'left', .72);
 
     // --- Y1: kristal osilatör ---
-    g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.roundRect(385, 151, 34, 15, 7); g.fill();
-    g.fillStyle = metal(g, 0, 148, 0, 163, '#f1f4f5', '#8b9498');
-    g.beginPath(); g.roundRect(383, 148, 34, 15, 7); g.fill();
+    shadowed(g, 4, 2, .6, () => {
+      g.fillStyle = '#8b9498'; g.beginPath(); g.roundRect(383, 148, 34, 15, 7); g.fill();
+    });
+    const yg = g.createLinearGradient(0, 148, 0, 163);
+    yg.addColorStop(0, '#ffffff'); yg.addColorStop(.35, '#d7dde0'); yg.addColorStop(1, '#7c868a');
+    g.fillStyle = yg; g.beginPath(); g.roundRect(383, 148, 34, 15, 7); g.fill();
     g.strokeStyle = '#3b4246'; g.lineWidth = .8; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(389, 150.6); g.lineTo(411, 150.6); g.stroke();
     silk(g, 'Y1 12MHz', 400, 173, 7, 'center', .55);
 
     // --- Pasif elemanlar ---
     const caps = [[250, 152], [250, 238], [372, 176], [372, 222], [392, 236], [262, 196], [104, 196]];
-    for (const [x, y] of caps) smd(g, x, y, 12, 6.5, '#b48a52');
     const res = [[392, 192], [392, 204], [254, 212], [104, 214]];
-    for (const [x, y] of res) smd(g, x, y, 12, 6, '#15181b');
+    for (const [x, y] of caps) shadowed(g, 2, 1.2, .6, () => smd(g, x, y, 12, 6.5, '#b48a52'));
+    for (const [x, y] of res) shadowed(g, 2, 1.2, .6, () => smd(g, x, y, 12, 6, '#15181b'));
+    for (const [x, y] of [...caps, ...res]) { g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x + 1, y + .6, 10, 1); }
     silk(g, 'C7', 250, 248, 6.5, 'left', .45);
     silk(g, 'R3', 392, 186, 6.5, 'left', .45);
 
     // --- D1: durum LED'i yuvası ---
-    g.fillStyle = '#d9dcd8'; g.fillRect(410, 243, 4, 8); g.fillRect(426, 243, 4, 8);
-    g.fillStyle = '#5a1a10'; g.fillRect(414, 242, 12, 10);
+    leg(g, 410, 243, 4, 8, true); leg(g, 426, 243, 4, 8, true);
     silk(g, 'D1', 420, 262, 6.5, 'center', .45);
 
     // --- J1: USB 3.0 Tip-A konnektör ---
-    // Arka dil (PCB uzantısı)
-    g.fillStyle = metal(g, 0, 170, 0, 230, '#1f6a42', '#0f3b24');
-    g.fillRect(446, 172, 30, 56);
-    // Metal kılıf
-    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(452, 142, 152, 124);
-    g.fillStyle = metal(g, 0, 138, 0, 262, '#f2f5f6', '#7d878b');
-    g.beginPath(); g.roundRect(448, 138, 152, 124, [2, 4, 4, 2]); g.fill();
-    g.strokeStyle = '#2b3236'; g.lineWidth = 1.2; g.stroke();
-    // Kılıf içi (kesit) — iç boşluk
-    g.fillStyle = '#1a1f22'; g.fillRect(456, 150, 140, 100);
+    g.fillStyle = pg; g.fillRect(446, 172, 30, 56);
+    const [jx, jy, jw, jh] = PLUG;
+    shadowed(g, 10, 5, .75, () => {
+      g.fillStyle = '#7d878b'; g.beginPath(); g.roundRect(jx, jy, jw, jh, [2, 4, 4, 2]); g.fill();
+    });
+    const jg = g.createLinearGradient(0, jy, 0, jy + jh);
+    jg.addColorStop(0, '#ffffff'); jg.addColorStop(.1, '#dde3e6'); jg.addColorStop(.45, '#aab3b7');
+    jg.addColorStop(.55, '#c6ced1'); jg.addColorStop(.9, '#7a8488'); jg.addColorStop(1, '#4f585c');
+    g.fillStyle = jg; g.beginPath(); g.roundRect(jx, jy, jw, jh, [2, 4, 4, 2]); g.fill();
+    brushed(g, jx, jy, jw, jh, true, 29, .08);
+    g.strokeStyle = '#262c30'; g.lineWidth = 1.2;
+    g.beginPath(); g.roundRect(jx, jy, jw, jh, [2, 4, 4, 2]); g.stroke();
+    // Kılıf içi (kesit) — iç boşluk ve iç gölge
+    const ig = g.createLinearGradient(0, 150, 0, 250);
+    ig.addColorStop(0, '#0b0e10'); ig.addColorStop(.5, '#20262a'); ig.addColorStop(1, '#0b0e10');
+    g.fillStyle = ig; g.fillRect(456, 150, 140, 100);
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1;
+    g.strokeRect(456.5, 250.5, 139, 0);
+    // Yaylı tırnaklar
+    for (const tx of [474, 580]) {
+      g.fillStyle = metal(g, tx, 0, tx + 10, 0, '#e9eef0', '#8b9498');
+      g.beginPath(); g.moveTo(tx, 150); g.lineTo(tx + 10, 150); g.lineTo(tx + 7, 160); g.lineTo(tx + 3, 160); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(tx, 250); g.lineTo(tx + 10, 250); g.lineTo(tx + 7, 240); g.lineTo(tx + 3, 240); g.closePath(); g.fill();
+    }
     // Kilit pencereleri
-    g.fillStyle = '#0d1012';
-    g.fillRect(500, 141, 18, 7); g.fillRect(546, 141, 18, 7);
-    g.fillRect(500, 252, 18, 7); g.fillRect(546, 252, 18, 7);
+    for (const [wx, wy] of [[500, 141], [546, 141], [500, 252], [546, 252]]) {
+      g.fillStyle = '#07090a'; g.fillRect(wx, wy, 18, 7);
+      g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(wx, wy + 7, 18, .8);
+    }
     // Mavi USB 3.0 dil
-    g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(470, 172, 128, 60);
-    g.fillStyle = metal(g, 0, 168, 0, 230, '#2f74dc', '#174a9c');
-    g.beginPath(); g.roundRect(468, 168, 128, 62, [2, 3, 3, 2]); g.fill();
-    g.strokeStyle = '#0d2f66'; g.lineWidth = 1; g.stroke();
+    shadowed(g, 5, 2.5, .7, () => {
+      g.fillStyle = '#174a9c'; g.beginPath(); g.roundRect(468, 168, 128, 62, [2, 3, 3, 2]); g.fill();
+    });
+    const bg = g.createLinearGradient(0, 168, 0, 230);
+    bg.addColorStop(0, '#5a9bff'); bg.addColorStop(.12, '#2f74dc'); bg.addColorStop(1, '#123c84');
+    g.fillStyle = bg; g.beginPath(); g.roundRect(468, 168, 128, 62, [2, 3, 3, 2]); g.fill();
+    sheen(g, 468, 168, 128, 62, 3, .18);
+    g.strokeStyle = '#0b285a'; g.lineWidth = 1; g.beginPath(); g.roundRect(468, 168, 128, 62, [2, 3, 3, 2]); g.stroke();
     // USB 2.0 uzun kontaklar (4) ve USB 3.0 kısa kontaklar (5)
-    for (let i = 0; i < 4; i++) {
-      const y = 176 + i * 13.5;
-      g.fillStyle = metal(g, 0, y, 0, y + 7, '#ffe6a3', '#b07c22');
-      g.fillRect(536, y, 54, 7);
-    }
-    for (let i = 0; i < 5; i++) {
-      const y = 174 + i * 11;
-      g.fillStyle = metal(g, 0, y, 0, y + 5, '#ffe6a3', '#b07c22');
-      g.fillRect(492, y, 26, 5);
-    }
-    silk(g, 'J1', 452, 130, 8.5, 'left', .7);
+    const gold = (x, y, w, h) => {
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + .6, y + .8, w, h);
+      g.fillStyle = metal(g, 0, y, 0, y + h, '#fff1c4', '#a8741c'); g.fillRect(x, y, w, h);
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x + 1, y + .5, w - 2, .8);
+    };
+    for (let i = 0; i < 4; i++) gold(536, 176 + i * 13.5, 54, 7);
+    for (let i = 0; i < 5; i++) gold(492, 174 + i * 11, 26, 5);
+    silk(g, 'J1', 452, 130, 8.5, 'left', .72);
     silk(g, 'SS ⇄', 600, 274, 8, 'right', .45);
 
     // Kabuk üstü markalama
-    silk(g, 'H404 · 32GB · USB 3.0', 258, 292, 8, 'center', .4);
+    silk(g, 'H404 · 32GB · USB 3.0', 258, 292, 8, 'center', .42);
+  }
+
+  // Virüs paketi: kırmızı titreşen kare + iz
+  function virusPacket(g, pts, u, size, t, seed) {
+    const [x, y] = along(pts, u);
+    const [x2, y2] = along(pts, Math.max(0, u - .08));
+    glow(g, x, y, size * 2.6, '#ff2a3a', .9);
+    g.strokeStyle = 'rgba(255,60,70,.55)'; g.lineWidth = size * .7;
+    g.beginPath(); g.moveTo(x2, y2); g.lineTo(x, y); g.stroke();
+    const j = Math.sin(t * 40 + seed * 7) > .3 ? 1 : 0;
+    g.fillStyle = j ? '#ff5560' : '#ff1f33';
+    g.fillRect(x - size / 2 + j, y - size / 2, size, size);
   }
 
   function usbLive(g, t, lit) {
-    // Veri darbeleri: temizlenen hatlarda yeşil, aksi halde sönük
-    const inCol = lit[0] ? '#7dff7a' : '#ffb347';
-    const nandCol = lit[1] ? '#7dff7a' : '#ffb347';
+    // Sağlıklı veri (yeşil) her zaman akar
     g.save();
     g.globalCompositeOperation = 'lighter';
     USB_BUS_IN.forEach((p, i) => {
-      const u = ((t * .55 + i * .27) % 1);
-      const [x, y] = along(p, u);
-      glow(g, x, y, 7, inCol, lit[0] ? .9 : .45);
+      const [x, y] = along(p, (t * .55 + i * .27) % 1);
+      glow(g, x, y, 7, '#7dff7a', lit[0] ? .9 : .5);
     });
     USB_BUS_NAND.forEach((p, i) => {
-      const u = ((t * .8 + i * .13) % 1);
-      const [x, y] = along(p, u);
-      glow(g, x, y, 5, nandCol, lit[1] ? .8 : .35);
+      const [x, y] = along(p, (t * .8 + i * .13) % 1);
+      glow(g, x, y, 5, '#7dff7a', lit[1] ? .8 : .4);
     });
-    // Durum LED'i
-    const on = .55 + .45 * Math.sin(t * 6);
-    glow(g, 420, 247, 16, lit[2] ? '#7dff7a' : '#ff6a3d', on);
     g.restore();
-    g.fillStyle = lit[2] ? '#9dff8a' : '#ff7847';
-    g.fillRect(415, 243, 10, 8);
+
+    // Virüs verisi (kırmızı): ilgili bölüm temizlenene kadar sızar
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    if (!lit[0]) {
+      // Konnektör kontaklarından içeri sızan paketler
+      USB_BUS_IN.forEach((p, i) => {
+        const full = [[596, p[0][1]], ...p];
+        virusPacket(g, full, (t * .42 + i * .31 + .5) % 1, 4.2, t, i);
+      });
+      const fl = .35 + .25 * Math.sin(t * 9);
+      glow(g, 560, 200, 60, '#ff2a3a', fl);
+    }
+    if (!lit[1]) {
+      USB_BUS_NAND.forEach((p, i) => {
+        if (i % 2) return;
+        virusPacket(g, p, (t * .6 + i * .17) % 1, 3.4, t, i + 9);
+      });
+      const fl = .4 + .3 * Math.sin(t * 7 + 1);
+      glow(g, 318, 200, 52, '#ff2a3a', fl);
+    }
+    g.restore();
+    if (!lit[1]) {
+      // Ele geçirilmiş denetleyici: kalıp çerçevesi kırmızı atar
+      g.strokeStyle = `rgba(255,50,60,${.35 + .3 * Math.sin(t * 7)})`; g.lineWidth = 1.4;
+      g.strokeRect(318 - 26.5, 200 - 26.5, 53, 53);
+    }
+    if (!lit[2]) {
+      // Bozulmuş NAND blokları
+      const r = rng(Math.floor(t * 6) + 3);
+      for (let i = 0; i < 9; i++) {
+        const bx = 118 + r() * 108, by = 156 + r() * 86;
+        g.fillStyle = `rgba(255,${40 + r() * 50 | 0},60,${.35 + r() * .45})`;
+        g.fillRect(bx, by, 4 + r() * 10, 2 + r() * 3);
+      }
+      g.save(); g.globalCompositeOperation = 'lighter';
+      glow(g, 174, 200, 66, '#ff2a3a', .22 + .14 * Math.sin(t * 5));
+      g.restore();
+    }
+
+    // Kabuk ve konnektör üzerinde gezinen ışık yansıması
+    const sw = ((t * .18) % 1.6) - .3;
+    g.save();
+    g.beginPath(); g.roundRect(...SHELL); g.rect(...PLUG); g.clip();
+    const lx = 40 + sw * 620;
+    const lg = g.createLinearGradient(lx - 60, 0, lx + 60, 0);
+    lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,255,255,.07)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = lg;
+    g.beginPath(); g.moveTo(lx - 80, 300); g.lineTo(lx - 20, 100); g.lineTo(lx + 60, 100); g.lineTo(lx, 300); g.closePath(); g.fill();
+    g.restore();
+
+    // Durum LED'i (plastik mercek)
+    const on = .55 + .45 * Math.sin(t * 6);
+    const lc = lit[2] ? '#7dff7a' : '#ff3b30';
+    g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 420, 247, 18, lc, on); g.restore();
+    const lgr = g.createLinearGradient(0, 242, 0, 252);
+    lgr.addColorStop(0, lit[2] ? '#d6ffcf' : '#ffb3a6'); lgr.addColorStop(1, lit[2] ? '#3fb83a' : '#b3180f');
+    g.fillStyle = lgr; g.beginPath(); g.roundRect(414, 242, 12, 10, 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(416, 243.5, 5, 1.2);
   }
 
   const MODELS = {
@@ -301,22 +503,26 @@
     },
   };
 
+  // Önbellek ekrandaki gerçek boyuta göre çözünürlük seçer (bulanıklık olmasın)
   const cache = {};
-  function modelBase(id) {
-    if (cache[id]) return cache[id];
+  function modelBase(id, res) {
+    const key = id + '@' + res;
+    if (cache[id] && cache[id].key === key) return cache[id].c;
     const c = document.createElement('canvas');
-    c.width = MW * RES; c.height = MH * RES;
+    c.width = MW * res; c.height = MH * res;
     const g = c.getContext('2d');
-    g.scale(RES, RES);
+    g.scale(res, res);
+    R = res;
     MODELS[id].base(g);
-    return (cache[id] = c);
+    cache[id] = { key, c };
+    return c;
   }
 
   // Sahneyi (640×380) çizer; lit[i] → i. bileşenin bölümü temizlendi mi
-  function drawPartModel(g, id, t, lit) {
+  function drawPartModel(g, id, t, lit, res = 2) {
     const m = MODELS[id];
     if (!m) return;
-    g.drawImage(modelBase(id), 0, 0, MW, MH);
+    g.drawImage(modelBase(id, res), 0, 0, MW, MH);
     if (m.live) m.live(g, t, lit || []);
   }
 
