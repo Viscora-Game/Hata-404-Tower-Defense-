@@ -12,7 +12,7 @@
   const { cv, view, toWorld } = vw;
 
   // ------------------ ekran ve menü tuşları ------------------
-  $('bUpgrades').onclick = () => { Snd.init(); Snd.play('ui'); ui.openUpgrades('home'); };
+  $('bUpgrades').onclick = () => { Snd.init(); Snd.play('ui'); ui.homeTransition('soft', () => ui.openUpgrades('home')); };
   $('mUp').onclick       = () => { Snd.init(); Snd.play('ui'); ui.openUpgrades('menu'); };
   $('mBench').onclick    = () => {
     Snd.init();
@@ -21,7 +21,7 @@
     sim.startStage('bench');
   };
   $('mBack').onclick     = () => { Snd.play('ui'); if (!ui.moboEscape()) ui.openHome(); };
-  $('hStages').onclick   = () => { Snd.init(); Snd.play('ui'); ui.openMenu(); };
+  $('hStages').onclick   = () => { Snd.init(); Snd.play('ui'); ui.homeTransition('soft', () => ui.openMenu()); };
 
   $('bReset').onclick = () => {
     if (confirm(L('Tüm ilerleme ve puanlar silinsin mi?'))) {

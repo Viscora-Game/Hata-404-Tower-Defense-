@@ -11,9 +11,10 @@
   const { circ, metal, glow, mkCanvas, paintCanvas, paintDisp, pcbTexCanvas, renderBoardCached, SPR } = gfx;
 
   let homeBg = null;
-  // OYNA geçişi: işlemcinin içine dalış (başlangıç saati, hedef bölüm)
+  // Ana ekrandan çıkış geçişleri: 'play' işlemciye dalış, 'soft' kısa yakınlaşma + karartma
+  // Not: parıltılar bilinçli olarak sade tutuldu (göz yormasın)
   let homeGo = null;
-  const GO_DUR = .72;
+  const GO_DUR = { play: .7, soft: .36 };
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let briefFrom = 'home';
   let briefIdx = null;
@@ -101,7 +102,8 @@
     if ('letterSpacing' in g) g.letterSpacing = '0px';
   }
 
-  function drawHome(g, w, h, t, go = 0) {
+  function drawHome(g, w, h, t, go = 0, kind = 'play') {
+    const soft = kind === 'soft';
     const S = Math.min(h * .56, w * .3), cx = w / 2, cy = h * .43;
     const key = `${w}x${h}`;
     if (!homeBg || homeBg.key !== key) { homeBg = buildHomeBg(w, h, cx, cy, S); homeBg.key = key; }
@@ -109,13 +111,13 @@
     const ez = go * go * go;
     g.save();
     if (go) {
-      const z = 1 + ez * 2.6;
+      const z = soft ? 1 + (go * go) * .35 : 1 + ez * 2.4;
       g.translate(cx, cy); g.scale(z, z); g.translate(-cx, -cy);
     }
     g.drawImage(homeBg.c, 0, 0, w, h);
 
-    // Enerji dalgası: işlemciden kenarlara doğru izler sırayla yanar
-    if (go) {
+    // Enerji dalgası: işlemciden kenarlara doğru izler sırayla yanar (yalnız OYNA)
+    if (go && !soft) {
       g.save(); g.globalCompositeOperation = 'lighter';
       g.lineCap = 'round'; g.lineJoin = 'round';
       const reach = Math.min(1, go * 1.6) * 900;
@@ -128,8 +130,8 @@
           g.lineTo(ax + (bx - ax) * f, ay + (by - ay) * f);
           left -= l;
         }
-        g.strokeStyle = `rgba(255,190,90,${.55 * Math.min(1, go * 3)})`; g.lineWidth = 3.2; g.stroke();
-        g.strokeStyle = `rgba(255,245,210,${.5 * Math.min(1, go * 3)})`; g.lineWidth = 1.2; g.stroke();
+        g.strokeStyle = `rgba(255,180,80,${.28 * Math.min(1, go * 3)})`; g.lineWidth = 2.6; g.stroke();
+        g.strokeStyle = `rgba(255,236,200,${.22 * Math.min(1, go * 3)})`; g.lineWidth = 1; g.stroke();
       });
       g.restore();
     }
@@ -204,37 +206,44 @@
     engrave(g, 'TOWER DEFENSE', cx, cy + I * .33, `700 ${I * .075}px ${UIF}`, I * .022);
     g.textBaseline = 'alphabetic';
 
-    if (go) {
-      // Kapak altından sızan sıcak ışık
+    if (go && !soft) {
+      // Kapak altından hafif sıcak ışık
       g.save(); g.globalCompositeOperation = 'lighter';
-      glow(g, cx, cy, S * (.6 + go * .5), '#ffb347', .3 * Math.min(1, go * 2));
+      glow(g, cx, cy, S * (.6 + go * .4), '#ffb347', .14 * Math.min(1, go * 2));
       g.restore();
     }
     g.restore();
 
     if (go) {
-      // Kısa parlama, ardından karartma: brifing ekranına bağlanır
-      const fl = Math.max(0, 1 - Math.abs(go - .62) / .18);
-      if (fl) { g.fillStyle = `rgba(255,226,170,${fl * .18})`; g.fillRect(0, 0, w, h); }
-      const dk = Math.max(0, (go - .55) / .45);
+      // Karartma: hedef ekrana yumuşak bağlanır (parlama yok)
+      const from = soft ? .25 : .5, dk = Math.max(0, (go - from) / (1 - from));
       if (dk) { g.fillStyle = `rgba(3,8,5,${Math.min(1, dk * dk * 1.1)})`; g.fillRect(0, 0, w, h); }
     }
   }
 
-  // OYNA: işlemciye dalış animasyonu, bitince brifing açılır
-  function playGo(idx) {
+  // Ana ekrandan çıkış: animasyon biter, hedef ekran açılır ve hafifçe belirir
+  function homeTransition(kind, open) {
     if (homeGo) return;
-    if (reduceMotion()) { openBrief(idx, 'home'); return; }
-    homeGo = { t0: performance.now(), idx };
+    if (reduceMotion() || !$('sHome').classList.contains('show')) { open(); return; }
+    homeGo = { t0: performance.now(), kind };
     $('sHome').classList.add('going');
-    Snd.play('sweep');
+    if (kind === 'play') Snd.play('sweep');
     setTimeout(() => {
       const go = homeGo;
       homeGo = null;
       $('sHome').classList.remove('going');
-      if (go && $('sHome').classList.contains('show')) openBrief(go.idx, 'home', true);
-    }, GO_DUR * 1000);
+      if (!go || !$('sHome').classList.contains('show')) return;
+      open();
+      const scr = document.querySelector('.screen.show');
+      if (scr && scr.id !== 'sHome') {
+        scr.classList.remove('softIn');
+        void scr.offsetWidth;
+        scr.classList.add('softIn');
+        setTimeout(() => scr.classList.remove('softIn'), 500);
+      }
+    }, GO_DUR[kind] * 1000);
   }
+  const playGo = idx => homeTransition('play', () => openBrief(idx, 'home'));
 
   function openHome() {
     sim.leaveGame();
@@ -261,8 +270,8 @@
       }
       const g = c.getContext('2d');
       g.setTransform(k, 0, 0, k, 0, 0);
-      const go = homeGo ? Math.min(1, (performance.now() - homeGo.t0) / (GO_DUR * 1000)) : 0;
-      drawHome(g, w, h, state.clock, go);
+      const go = homeGo ? Math.min(1, (performance.now() - homeGo.t0) / (GO_DUR[homeGo.kind] * 1000)) : 0;
+      drawHome(g, w, h, state.clock, go, homeGo?.kind);
     };
     state.homeDraw();
   }
@@ -312,15 +321,11 @@
     }
   }
 
-  function openBrief(i, from, dive) {
+  function openBrief(i, from) {
     briefFrom = from || briefFrom;
     briefIdx = i;
     const st = STAGES[i], m = mp.buildMap(st.map);
     show('sBrief');
-    // Dalıştan gelindiyse kart içeriden yaklaşarak belirir
-    const sb = $('sBrief');
-    sb.classList.remove('dive');
-    if (dive) { void sb.offsetWidth; sb.classList.add('dive'); }
     const foes = [...new Set([...st.mix.map(x => x[0]), ...st.events.map(x => x[1])])];
     const ok = state.save.cleared[st.id];
     $('bInfo').innerHTML = `
@@ -368,6 +373,6 @@
 
   Object.assign(H404.ui, {
     hideScreens, show, screenOpen, fsEl, fsOk, appMode, paintFull,
-    openHome, openMenu, openBrief, refreshBriefMap,
+    openHome, openMenu, openBrief, refreshBriefMap, homeTransition,
   });
 })(window.H404);
