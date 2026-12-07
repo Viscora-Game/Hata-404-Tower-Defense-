@@ -9,7 +9,7 @@
   const { STAGES } = data;
   const { Snd } = audio;
 
-  const VERSION = '1.2.15';
+  const VERSION = '1.2.16';
   const STUDIO = 'CyberCore Interactive';
   const DEV = 'Hamza Eren KARKIN';
   const MAIL = 'viscoragames@gmail.com';

@@ -18,6 +18,9 @@
   let zoomFrom = null;      // yakınlaşma/uzaklaşma geçişinin başladığı kart merkezi
   // Çatal (iki yoldan biri) onayı: ilk basış kurmaz, onay ister
   let forkArm = null;
+  // Sıfırla onayı: ilk basış kurar, 3 sn içinde ikinci basış sıfırlar
+  let resetArm = null;
+  let resetTimer = 0;
   // Telefonda (kısa ekran) ağaç iki sayfaya bölünür: kademe 1–5 ve 5–9.
   // 5. kademe iki sayfada da görünür, böylece bağlantı kopmaz.
   const PAGED = matchMedia('(max-height:430px)');
@@ -257,7 +260,9 @@
         </div>
         <span class="silk hRole">${role}</span>
       </div>
-      ${un ? `<button class="key dark sm" id="bRespec" ${refund ? '' : 'disabled'}>${ui.ICON.reset}<span>${L('Sıfırla')}${refund ? ` +${refund}` : ''}</span></button>` : ''}`;
+      ${un ? (resetArm === k && refund
+        ? `<button class="key red sm armed" id="bRespec">${ui.ICON.reset}<span>${L('Emin misin? +{r} iade', { r:refund })}</span></button>`
+        : `<button class="key dark sm" id="bRespec" ${refund ? '' : 'disabled'}>${ui.ICON.reset}<span>${L('Sıfırla')}${refund ? ` +${refund}` : ''}</span></button>`) : ''}`;
 
     hero.onclick = ev => {
       if (ev.target.closest('#bRespec')) return;
@@ -265,7 +270,21 @@
       Snd.play('ui');
       renderUpgrades();
     };
-    if (un) $('bRespec').onclick = ev => { ev.stopPropagation(); resetTree(k); };
+    if (un) $('bRespec').onclick = ev => {
+      ev.stopPropagation();
+      clearTimeout(resetTimer);
+      if (resetArm !== k) {
+        resetArm = k;
+        Snd.play('ui');
+        buzz(10);
+        resetTimer = setTimeout(() => { if (resetArm) { resetArm = null; if ($('sUp').classList.contains('show')) renderUpgrades(); } }, 3000);
+        renderUpgrades();
+        return;
+      }
+      resetArm = null;
+      resetTree(k);
+    };
+    if (resetArm && resetArm !== k) resetArm = null;
 
     // Tıklanınca açılan detaylı kahraman pop-up'ı
     const pop = $('heroPop');

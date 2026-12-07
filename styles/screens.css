@@ -1276,3 +1276,5 @@ html[lang="en"] .foe.new::after{content:'NEW'}
 .nd.next:not(.can){animation:nextRing 2.2s ease-in-out infinite}
 @keyframes nextRing{50%{box-shadow:0 0 0 2.5px #e0b060,0 0 0 4px #081209,0 0 9px rgba(255,179,71,.3)}}
 @media (prefers-reduced-motion:reduce){#treeSvg .forkPill.act,.nd.next:not(.can){animation:none}}
+#bRespec.armed{animation:armBlink .7s ease-in-out infinite}
+@keyframes armBlink{50%{filter:brightness(1.25)}}
