@@ -1077,3 +1077,58 @@ html[lang="en"] .foe.new::after{content:'NEW'}
 @media (prefers-reduced-motion:reduce){
   .moboInfo.pvSwap,.moboInfo.pv .pvCard{animation:none}
 }
+
+/* --- Anakart görünümü: sağ panel yok, harita tam genişlik; panel yalnızca parça görünümünde kayarak gelir --- */
+#sMenu{--pvW:264px;--pvGap:14px}
+@media (min-height:431px){ #sMenu{--pvW:300px} }
+@media (max-height:430px){ #sMenu{--pvW:218px;--pvGap:10px} }
+#sMenu .moboBody{overflow-x:clip}
+#sMenu .moboInfo{
+  width:var(--pvW);
+  transition:margin-right .5s cubic-bezier(.22,.8,.3,1),opacity .35s ease;
+}
+#sMenu:not(.partMode) .moboInfo{
+  margin-right:calc(-1 * (var(--pvW) + var(--pvGap)));
+  opacity:0;
+  pointer-events:none;
+}
+#sMenu:not(.partMode) .moboInfo.pvSwap{animation:none}
+@media (min-height:431px){
+  #moboCv{max-height:min(640px,calc(100vh - 190px))}
+  .moboInfo{max-height:min(640px,calc(100vh - 190px))}
+}
+
+/* Telefon: kart sekmeleri ve tuşlar haritanın sağındaki sütuna taşınır, harita ekran yüksekliğini kullanır */
+@media (max-height:430px){
+  #sMenu .moboBoard{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto auto minmax(0,1fr);
+    column-gap:10px;
+  }
+  #sMenu .mTop{grid-column:1 / -1;grid-row:1}
+  #sMenu .moboBody{grid-column:1;grid-row:2 / 4;margin-top:6px}
+  #sMenu .moboTabs{grid-column:2;grid-row:2;flex-direction:column;margin-top:6px;padding:0 10px 0 0;gap:6px}
+  #sMenu .moboTabs .bTab{justify-content:space-between}
+  #sMenu .mKeys{
+    grid-column:2;grid-row:3;
+    flex-direction:column;align-items:stretch;align-self:end;
+    margin:0 0 10px;padding:0 10px 0 0;gap:6px;
+  }
+  #sMenu .mKeys .spacer{display:none}
+  #sMenu .mKeys .linkbtn{text-align:center;padding:4px 0 0}
+  #sMenu.partMode .mKeys{display:none}
+  #sMenu.partMode .moboBody{grid-column:1 / -1}
+  #sMenu #moboCv{max-height:calc(100vh - 64px)}
+  #sMenu .moboInfo{max-height:calc(100vh - 64px)}
+}
+/* Masaüstü: harita alanının yüksekliği sabit; panel açılıp kapanırken kart zıplamaz */
+@media (min-height:431px){
+  #sMenu .moboStage{height:min(640px,calc(100vh - 190px),calc((min(1240px,96vw) - 44px) / 1.6842))}
+  #sMenu #moboCv{max-height:100%}
+  #sMenu .moboInfo{max-height:100%}
+}
+@media (max-height:430px){
+  /* Sağ alt köşe vidasından uzak dur */
+  #sMenu.partMode .moboBody{padding-right:12px}
+}

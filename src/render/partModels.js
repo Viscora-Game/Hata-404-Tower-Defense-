@@ -734,6 +734,67 @@
     },
   };
 
+  // ------------------ ŞEMATİK ÖNİZLEME (ayrıntılı modeli henüz çizilmemiş parçalar) ------------------
+  // Parçanın küçük donanım çizimi büyütülür; 3 sektör işareti eşit aralıkla dizilir.
+  const GEN_SPOTS = [
+    { name:'Sektör A', rect:[132, 136, 120, 128], anchor:[192, 206] },
+    { name:'Sektör B', rect:[260, 136, 120, 128], anchor:[320, 206] },
+    { name:'Sektör C', rect:[388, 136, 120, 128], anchor:[448, 206] },
+  ];
+  const generic = {};
+  function genericModel(id) {
+    if (generic[id]) return generic[id];
+    const meta = (H404.data.PARTS || []).find(p => p.id === id) || {};
+    return (generic[id] = {
+      tag: meta.label || id,
+      generic: true,
+      spots: GEN_SPOTS.map(sp => ({ ...sp, desc:'' })),
+      base(g) {
+        inspectMat(g, `INSPECT · ${meta.label || id} · SCHEMATIC`);
+        g.save();
+        g.filter = `blur(${12 * R}px)`;
+        g.fillStyle = 'rgba(0,0,0,.5)';
+        g.beginPath(); g.ellipse(322, 290, 250, 22, 0, 0, TAU); g.fill();
+        g.restore();
+        g.save();
+        g.translate(40, 70);
+        gfx.drawHW(g, id, 560, 260);
+        g.restore();
+        // Sektör ayırıcı kesikli kılavuzlar yerine ince ölçü çizgileri
+        g.strokeStyle = 'rgba(214,232,220,.16)'; g.lineWidth = 1;
+        for (const x of [256, 384]) { g.beginPath(); g.moveTo(x, 300); g.lineTo(x, 316); g.stroke(); }
+        g.beginPath(); g.moveTo(132, 308); g.lineTo(508, 308); g.stroke();
+        silk(g, 'A', 192, 322, 9, 'center', .45);
+        silk(g, 'B', 320, 322, 9, 'center', .45);
+        silk(g, 'C', 448, 322, 9, 'center', .45);
+      },
+      live(g, t, lit) {
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        GEN_SPOTS.forEach((sp, i) => {
+          const [ax, ay] = sp.anchor;
+          if (!lit[i]) {
+            glow(g, ax, ay, 58, '#ff2a3a', .22 + .16 * Math.sin(t * 6 + i * 2));
+            for (let k = 0; k < 3; k++) {
+              const u = (t * .7 + k / 3 + i * .2) % 1;
+              glow(g, ax - 50 + u * 100, ay + 40 - k * 30, 5, '#ff2a3a', .8 * Math.sin(u * Math.PI));
+            }
+          } else {
+            const u = (t * .5 + i * .3) % 1;
+            glow(g, ax - 50 + u * 100, ay + 30, 6, '#7dff7a', .7 * Math.sin(u * Math.PI));
+          }
+        });
+        g.restore();
+      },
+    });
+  }
+  // Oynanabilir her parça için model: ayrıntılı varsa o, yoksa şematik önizleme
+  function partModel(id) {
+    if (MODELS[id]) return MODELS[id];
+    const st = H404.data.partStages ? H404.data.partStages(id) : [];
+    return st.length ? genericModel(id) : null;
+  }
+
   // Önbellek ekrandaki gerçek boyuta göre çözünürlük seçer (bulanıklık olmasın)
   const cache = {};
   function modelBase(id, res) {
@@ -744,18 +805,18 @@
     const g = c.getContext('2d');
     g.scale(res, res);
     R = res;
-    MODELS[id].base(g);
+    partModel(id).base(g);
     cache[id] = { key, c };
     return c;
   }
 
   // Sahneyi (640×380) çizer; lit[i] → i. bileşenin bölümü temizlendi mi
   function drawPartModel(g, id, t, lit, res = 2) {
-    const m = MODELS[id];
+    const m = partModel(id);
     if (!m) return;
     g.drawImage(modelBase(id, res), 0, 0, MW, MH);
     if (m.live) m.live(g, t, lit || []);
   }
 
-  Object.assign(H404.gfx, { PART_MODELS: MODELS, drawPartModel });
+  Object.assign(H404.gfx, { PART_MODELS: MODELS, partModel, drawPartModel });
 })(window.H404);

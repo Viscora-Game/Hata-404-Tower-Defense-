@@ -30,7 +30,7 @@
   let cvBound = false;
 
   // Parça inceleme görünümü (içi açık büyük model + konum işaretleri)
-  const { PART_MODELS, drawPartModel } = gfx;
+  const { partModel, drawPartModel } = gfx;
   const ZOOM_IN_MS = 720, ZOOM_OUT_MS = 600, PIN_H = 98;
   const PIN_DROP_MS = 420, PIN_STAGGER = 110;
   const MODEL_SPAN = 560;   // modelin anakart düğümüne oturan genişliği (sahne birimi)
@@ -623,7 +623,7 @@
 
   function drawPartScene(g, t, pinK, res) {
     const p = pvPart();
-    const m = p && PART_MODELS[p.id];
+    const m = p && partModel(p.id);
     if (!m) return;
     const lit = p.ids.map(i => !!state.save.cleared[STAGES[i].id]);
     drawPartModel(g, p.id, t, lit, res);
@@ -742,7 +742,7 @@
 
   function enterPartView(id, animate = true) {
     const p = PARTS.find(x => x.id === id);
-    if (!p || !PART_MODELS[id]) return false;
+    if (!p || !partModel(id)) return false;
     const ids = partStages(id);
     partView = id;
     selectedPartId = id;
@@ -765,9 +765,8 @@
     partView = null;
     pvHover = -1;
     zoomAnim = { dir:-1, t0:performance.now(), node };
+    // Panel içeriği kayarak çıkarken değişmesin: yeniden çizilmez
     syncChrome();
-    renderPartPanel();
-    swapPanel();
     return true;
   }
 
@@ -795,16 +794,19 @@
       $('mBack').innerHTML = `${ui.ICON.back}<span>${T('Ana ekran')}</span>`;
     }
     const hint = document.querySelector('#sMenu .mHint');
-    if (hint) hint.textContent = p ? T('Bir işarete dokun · ayrıntılar sağda') : T('Parçaya dokun · alt bölümleri sağdan seç');
+    if (hint) hint.textContent = p ? T('Bir işarete dokun · ayrıntılar sağda') : T('Bir parçaya dokun · içine yakınlaş');
     const tabs = $('moboTabs');
-    if (tabs && p) tabs.style.display = 'none';
-    else if (tabs) renderBoardTabs();
+    if (tabs) {
+      renderBoardTabs();
+      // Parça görünümünde sekmeler yer tutmaya devam eder (kart zıplamasın)
+      tabs.style.visibility = p ? 'hidden' : '';
+    }
   }
 
   // ------------------ sağ panel: parça görünümünde seçili alt bölüm ------------------
   function renderPartViewPanel(box) {
     const p = PARTS.find(x => x.id === partView);
-    const m = PART_MODELS[p.id];
+    const m = partModel(p.id);
     const ids = partStages(p.id);
     const globalIdx = PARTS.indexOf(p);
     const done = ids.filter(i => state.save.cleared[STAGES[i].id]).length;
@@ -830,7 +832,7 @@
       <div class="pvCard${ss.perf ? ' perf' : ss.ok ? ' ok' : ss.isNext ? ' cur' : ss.open ? '' : ' locked'}">
         <span class="silk pvComp">${stageCode(pvStage)} · ${up(T(sp.name))}</span>
         <h3>${s.sub}</h3>
-        <p class="pvDesc">${T(sp.desc)}</p>
+        ${sp.desc ? `<p class="pvDesc">${T(sp.desc)}</p>` : ''}
         <div class="pvStats">
           <span>${T('Tehdit')}</span><b>${s.total.toLocaleString(loc())}</b>
           <span>${T('Süre')}</span><b>${fmtTime(s.duration)}</b>
@@ -978,7 +980,7 @@
         }</span>`;
       row.onclick = () => {
         Snd.init(); Snd.play('ui');
-        if (PART_MODELS[p.id]) { enterPartView(p.id); pvStage = stageIdx; renderPartPanel(); }
+        if (partModel(p.id)) { enterPartView(p.id); pvStage = stageIdx; renderPartPanel(); }
         else ui.openBrief(stageIdx, 'menu');
       };
       list.append(row);
@@ -1054,7 +1056,7 @@
 
   // Parça görünümünde: konum işareti başı veya bileşen alanı → 0..2
   function hitSpot(clientX, clientY) {
-    const p = pvPart(), m = p && PART_MODELS[p.id];
+    const p = pvPart(), m = p && partModel(p.id);
     if (!m) return -1;
     const [mx, my] = toScene(clientX, clientY);
     for (let i = 0; i < m.spots.length; i++) {
@@ -1102,21 +1104,8 @@
       }
       const hit = hitPart(ev.clientX, ev.clientY);
       if (!hit) return;
-      // İnceleme modeli olan, açık parça: doğrudan içine yakınlaş
-      if (PART_MODELS[hit.id] && partStatus(hit, sv.curStage()).open) {
-        Snd.play('ui');
-        enterPartView(hit.id);
-        return;
-      }
-      if (selectedPartId !== hit.id) {
-        selectedPartId = hit.id;
-        Snd.play('ui');
-        renderPartPanel();
-      } else {
-        const st = partStatus(hit, sv.curStage());
-        if (st.open) { Snd.play('ui'); ui.openBrief(st.nextIdx, 'menu'); }
-        else if (!st.planned) { Snd.play('deny'); }
-      }
+      selectedPartId = hit.id;
+      tryEnter(hit);
     });
   }
 
@@ -1137,14 +1126,24 @@
     renderPartPanel();
   }
 
+  // Parçaya gir: açıksa içine yakınlaş, değilse nedenini kısa bildirimle söyle
+  function tryEnter(p) {
+    const st = partStatus(p, sv.curStage());
+    if (st.planned) { Snd.play('deny'); ui.toast(T('{n} · tasarım aşamasında', { n:p.name })); return; }
+    if (!st.open) {
+      const prev = p.globalIdx > 0 ? PARTS[p.globalIdx - 1] : null;
+      Snd.play('deny');
+      ui.toast(prev ? T('{n} temizlenince açılır.', { n:prev.name }) : T('Kilitli'));
+      return;
+    }
+    Snd.play('ui');
+    if (!enterPartView(p.id)) ui.openBrief(st.nextIdx, 'menu');
+  }
+
   function openSelectedBrief() {
     if (partView) { openPvBrief(); return; }
     const p = allPartsForBoard(activeBoardId).find(x => x.id === selectedPartId);
-    if (!p) return;
-    const st = partStatus(p, sv.curStage());
-    if (st.open && PART_MODELS[p.id]) { Snd.play('ui'); enterPartView(p.id); }
-    else if (st.open) { Snd.play('ui'); ui.openBrief(st.nextIdx, 'menu'); }
-    else if (!st.planned) { Snd.play('deny'); }
+    if (p) tryEnter(p);
   }
 
   // ------------------ ana giriş noktası ------------------

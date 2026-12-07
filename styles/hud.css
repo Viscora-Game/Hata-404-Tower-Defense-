@@ -126,7 +126,7 @@
   transform:translateX(-50%);
   padding:7px 16px;
   display:none;
-  z-index:6;
+  z-index:30;
   max-width:min(520px,calc(100% - 280px));
   text-align:center;
   pointer-events:none;

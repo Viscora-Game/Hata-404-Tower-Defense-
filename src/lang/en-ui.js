@@ -128,7 +128,7 @@
       'A tower defense game set inside a computer: stop the viruses with antivirus defenses before they reach the core.',
 
     /* --- parça inceleme görünümü --- */
-    'Anakart':'Motherboard', 'Test modu açık: tüm bölümler açıldı':'Test mode on: all stages unlocked', 'Test modu kapalı':'Test mode off', 'Bir işarete dokun · ayrıntılar sağda':'Tap a marker · details on the right',
+    'Anakart':'Motherboard', 'Bir parçaya dokun · içine yakınlaş':'Tap a part · zoom inside', '{n} · tasarım aşamasında':'{n} · in design', 'Sektör A':'Sector A', 'Sektör B':'Sector B', 'Sektör C':'Sector C', 'Test modu açık: tüm bölümler açıldı':'Test mode on: all stages unlocked', 'Test modu kapalı':'Test mode off', 'Bir işarete dokun · ayrıntılar sağda':'Tap a marker · details on the right',
     'USB Konnektörü':'USB Connector', 'Denetleyici Yonga':'Controller Chip', 'NAND Bellek':'NAND Memory',
     'Virüsün ilk temas noktası: enfeksiyon veri hatlarından içeri sızıyor.':'First point of contact: the infection seeps in through the data lines.',
     'Tüm trafiği yöneten beyin. Ele geçerse veri akışı bozulur.':'The brain routing all traffic. If it falls, the data flow is corrupted.',
