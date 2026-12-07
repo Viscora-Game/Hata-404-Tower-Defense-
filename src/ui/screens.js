@@ -11,6 +11,10 @@
   const { circ, metal, glow, mkCanvas, paintCanvas, paintDisp, pcbTexCanvas, renderBoardCached, SPR } = gfx;
 
   let homeBg = null;
+  // OYNA geçişi: işlemcinin içine dalış (başlangıç saati, hedef bölüm)
+  let homeGo = null;
+  const GO_DUR = .72;
+  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let briefFrom = 'home';
   let briefIdx = null;
 
@@ -97,11 +101,38 @@
     if ('letterSpacing' in g) g.letterSpacing = '0px';
   }
 
-  function drawHome(g, w, h, t) {
+  function drawHome(g, w, h, t, go = 0) {
     const S = Math.min(h * .56, w * .3), cx = w / 2, cy = h * .43;
     const key = `${w}x${h}`;
     if (!homeBg || homeBg.key !== key) { homeBg = buildHomeBg(w, h, cx, cy, S); homeBg.key = key; }
+    // Geçişte kamera işlemciye doğru hızlanarak yaklaşır
+    const ez = go * go * go;
+    g.save();
+    if (go) {
+      const z = 1 + ez * 2.6;
+      g.translate(cx, cy); g.scale(z, z); g.translate(-cx, -cy);
+    }
     g.drawImage(homeBg.c, 0, 0, w, h);
+
+    // Enerji dalgası: işlemciden kenarlara doğru izler sırayla yanar
+    if (go) {
+      g.save(); g.globalCompositeOperation = 'lighter';
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      const reach = Math.min(1, go * 1.6) * 900;
+      homeBg.tr.forEach(pts => {
+        g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+        let left = reach;
+        for (let j = 1; j < pts.length && left > 0; j++) {
+          const [ax, ay] = pts[j - 1], [bx, by] = pts[j];
+          const l = Math.hypot(bx - ax, by - ay), f = Math.min(1, left / l);
+          g.lineTo(ax + (bx - ax) * f, ay + (by - ay) * f);
+          left -= l;
+        }
+        g.strokeStyle = `rgba(255,190,90,${.55 * Math.min(1, go * 3)})`; g.lineWidth = 3.2; g.stroke();
+        g.strokeStyle = `rgba(255,245,210,${.5 * Math.min(1, go * 3)})`; g.lineWidth = 1.2; g.stroke();
+      });
+      g.restore();
+    }
 
     // İzlerde akan veri darbeleri
     g.save(); g.globalCompositeOperation = 'lighter';
@@ -172,6 +203,37 @@
     g.fillStyle = 'rgba(52,58,60,.5)'; g.fillRect(cx - I * .34, cy + I * .24, I * .68, 1.2);
     engrave(g, 'TOWER DEFENSE', cx, cy + I * .33, `700 ${I * .075}px ${UIF}`, I * .022);
     g.textBaseline = 'alphabetic';
+
+    if (go) {
+      // Kapak altından sızan sıcak ışık
+      g.save(); g.globalCompositeOperation = 'lighter';
+      glow(g, cx, cy, S * (.6 + go * .5), '#ffb347', .3 * Math.min(1, go * 2));
+      g.restore();
+    }
+    g.restore();
+
+    if (go) {
+      // Kısa parlama, ardından karartma: brifing ekranına bağlanır
+      const fl = Math.max(0, 1 - Math.abs(go - .62) / .18);
+      if (fl) { g.fillStyle = `rgba(255,226,170,${fl * .18})`; g.fillRect(0, 0, w, h); }
+      const dk = Math.max(0, (go - .55) / .45);
+      if (dk) { g.fillStyle = `rgba(3,8,5,${Math.min(1, dk * dk * 1.1)})`; g.fillRect(0, 0, w, h); }
+    }
+  }
+
+  // OYNA: işlemciye dalış animasyonu, bitince brifing açılır
+  function playGo(idx) {
+    if (homeGo) return;
+    if (reduceMotion()) { openBrief(idx, 'home'); return; }
+    homeGo = { t0: performance.now(), idx };
+    $('sHome').classList.add('going');
+    Snd.play('sweep');
+    setTimeout(() => {
+      const go = homeGo;
+      homeGo = null;
+      $('sHome').classList.remove('going');
+      if (go && $('sHome').classList.contains('show')) openBrief(go.idx, 'home', true);
+    }, GO_DUR * 1000);
   }
 
   function openHome() {
@@ -181,7 +243,7 @@
     const n = STAGES.filter(s => state.save.cleared[s.id]).length;
     const cur = sv.curStage();
     $('hGo').innerHTML = `${ui.ICON.play}<span>${n === STAGES.length ? L('Tekrar oyna') : n ? L('Devam') : L('Oyna')}</span><small>${stageCode(cur)}</small>`;
-    $('hGo').onclick = () => { Snd.init(); Snd.play('ui'); openBrief(cur, 'home'); };
+    $('hGo').onclick = () => { Snd.init(); Snd.play('ui'); playGo(cur); };
     $('hStages').innerHTML = `${ui.ICON.grid}<span>${L('Bölümler')}</span>`;
     $('bUpgrades').innerHTML = `${ui.ICON.tree}<span>${L('Ağaç')}</span>`;
     $('bSound').innerHTML = state.save.muted ? `${ui.ICON.sndOff}<span>${L('Ses kapalı')}</span>` : `${ui.ICON.sndOn}<span>${L('Ses')}</span>`;
@@ -199,7 +261,8 @@
       }
       const g = c.getContext('2d');
       g.setTransform(k, 0, 0, k, 0, 0);
-      drawHome(g, w, h, state.clock);
+      const go = homeGo ? Math.min(1, (performance.now() - homeGo.t0) / (GO_DUR * 1000)) : 0;
+      drawHome(g, w, h, state.clock, go);
     };
     state.homeDraw();
   }
@@ -249,11 +312,15 @@
     }
   }
 
-  function openBrief(i, from) {
+  function openBrief(i, from, dive) {
     briefFrom = from || briefFrom;
     briefIdx = i;
     const st = STAGES[i], m = mp.buildMap(st.map);
     show('sBrief');
+    // Dalıştan gelindiyse kart içeriden yaklaşarak belirir
+    const sb = $('sBrief');
+    sb.classList.remove('dive');
+    if (dive) { void sb.offsetWidth; sb.classList.add('dive'); }
     const foes = [...new Set([...st.mix.map(x => x[0]), ...st.events.map(x => x[1])])];
     const ok = state.save.cleared[st.id];
     $('bInfo').innerHTML = `

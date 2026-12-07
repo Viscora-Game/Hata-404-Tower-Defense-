@@ -1279,3 +1279,17 @@ html[lang="en"] .foe.new::after{content:'NEW'}
 @media (prefers-reduced-motion:reduce){#treeSvg .forkPill.act,.nd.next:not(.can){animation:none}}
 #bRespec.armed{animation:armBlink .7s ease-in-out infinite}
 @keyframes armBlink{50%{filter:brightness(1.25)}}
+
+/* OYNA geçişi: ana ekran tuşları çekilir, brifing içeriden yaklaşır */
+#sHome .hKeys,#sHome .hCorner{transition:opacity .22s ease,transform .3s ease}
+#sHome.going .hKeys{opacity:0;transform:translateY(18px);pointer-events:none}
+#sHome.going .hCorner{opacity:0;transform:translateY(-12px);pointer-events:none}
+#sBrief.dive{animation:diveBg .45s ease-out both}
+#sBrief.dive .briefB{animation:diveIn .5s cubic-bezier(.2,.9,.25,1) both}
+@keyframes diveBg{from{background-color:#030805}}
+@keyframes diveIn{
+  from{opacity:0;transform:scale(.82);filter:brightness(1.8)}
+  60%{opacity:1}
+  to{opacity:1;transform:none;filter:none}
+}
+@media (prefers-reduced-motion:reduce){#sBrief.dive,#sBrief.dive .briefB{animation:none}}
