@@ -133,6 +133,10 @@
     'Virüsün ilk temas noktası: enfeksiyon veri hatlarından içeri sızıyor.':'First point of contact: the infection seeps in through the data lines.',
     'Tüm trafiği yöneten beyin. Ele geçerse veri akışı bozulur.':'The brain routing all traffic. If it falls, the data flow is corrupted.',
     'Verilerin saklandığı hücreler. Burası düşerse sürücü kaybedilir.':'The cells where data lives. If this falls, the drive is lost.',
+    'NAND Flaş Dizisi':'NAND Flash Array', 'DRAM Önbellek':'DRAM Cache', 'NVMe Denetleyici':'NVMe Controller',
+    'Verinin yazıldığı flaş blokları. Virüs önce burada yuvalanıyor.':'The flash blocks where data is written. The virus nests here first.',
+    'Hızlı önbellek katmanı. Bozulursa her okuma zehirlenir.':'The fast cache layer. If corrupted, every read gets poisoned.',
+    'Tüm kanalları yöneten çok çekirdekli beyin. Son kale.':'The multi-core brain managing every channel. The last stronghold.',
   });
 
   // index.html'deki sabit metinler: metin düğümleri, title ve meta açıklaması.

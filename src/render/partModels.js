@@ -473,6 +473,232 @@
     g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(416, 243.5, 5, 1.2);
   }
 
+  // ------------------ SSD (M.2 2280 NVMe) ------------------
+  // PCIe x4 hatları: kenar konnektörü → denetleyici
+  const SSD_LANES = [0, 1, 2, 3].map(i => {
+    const y = 172 + i * 16, y2 = 177 + i * 15;
+    return [[44, y], [92, y], [104, y2], [125, y2]];
+  });
+  // Denetleyici → DRAM
+  const SSD_DRAM = [0, 1, 2, 3, 4, 5].map(i => [[205, 178 + i * 9], [226, 178 + i * 9]]);
+  // Denetleyici → NAND (üst veri yolu NAND1'e, alt veri yolu NAND2'ye)
+  const SSD_NAND = [
+    ...[0, 1, 2].map(k => [[150 + k * 8, 160], [150 + k * 8, 140 - k * 4], [334 + k * 8, 140 - k * 4], [334 + k * 8, 143]]),
+    ...[0, 1, 2].map(k => [[176 + k * 8, 240], [176 + k * 8, 262 + k * 4], [478 + k * 8, 262 + k * 4], [478 + k * 8, 257]]),
+  ];
+  const SSD_CTRL = [125, 160, 80, 80];
+
+  function ssdBoardPath(g) {
+    g.beginPath();
+    g.moveTo(62, 124);
+    g.lineTo(590, 124); g.arcTo(596, 124, 596, 130, 6);
+    g.lineTo(596, 191);
+    g.arc(596, 200, 9, -Math.PI / 2, Math.PI / 2, true);
+    g.lineTo(596, 270); g.arcTo(596, 276, 590, 276, 6);
+    g.lineTo(62, 276);
+    g.lineTo(62, 268); g.lineTo(40, 268); g.lineTo(40, 240); g.lineTo(53, 240);
+    g.lineTo(53, 230); g.lineTo(40, 230); g.lineTo(40, 132); g.lineTo(62, 132);
+    g.closePath();
+  }
+
+  function ssdBase(g) {
+    inspectMat(g, 'INSPECT · NVME-SSD · M.2 2280');
+
+    // Masaya düşen yumuşak gölge
+    g.save();
+    g.filter = `blur(${12 * R}px)`;
+    g.fillStyle = 'rgba(0,0,0,.6)';
+    g.beginPath(); g.roundRect(44, 136, 566, 154, 10); g.fill();
+    g.restore();
+
+    // Sökülmüş bakır ısı etiketi (kartın yanında masada duruyor)
+    g.save();
+    g.translate(452, 330); g.rotate(-.045);
+    shadowed(g, 8, 4, .6, () => { g.fillStyle = '#1b1208'; g.beginPath(); g.roundRect(-112, -17, 224, 34, 3); g.fill(); });
+    const lg0 = g.createLinearGradient(0, -17, 0, 17);
+    lg0.addColorStop(0, '#d9a56a'); lg0.addColorStop(.5, '#a86e35'); lg0.addColorStop(1, '#7a4c22');
+    g.fillStyle = lg0; g.beginPath(); g.roundRect(-112, -17, 224, 34, 3); g.fill();
+    brushed(g, -112, -17, 224, 34, true, 41, .07);
+    g.fillStyle = '#120c06'; g.fillRect(-104, -10, 150, 20);
+    silk(g, 'NVMe · PCIe 4.0 · 1TB', -29, 0, 9, 'center', .92);
+    silk(g, 'H404', 80, 0, 11, 'center', .55);
+    // Kıvrılmış köşe
+    g.fillStyle = '#e8c08a';
+    g.beginPath(); g.moveTo(112, -17); g.lineTo(96, -17); g.lineTo(112, -3); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.35)';
+    g.beginPath(); g.moveTo(96, -17); g.lineTo(112, -3); g.lineTo(99, -6); g.closePath(); g.fill();
+    g.restore();
+
+    // Pirinç ara parça (çentiğin altından görünür)
+    shadowed(g, 4, 2, .6, () => {
+      g.fillStyle = metal(g, 588, 190, 606, 210, '#f6d48a', '#8a5f1f');
+      g.beginPath();
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.lineTo(597 + Math.cos(a) * 11, 200 + Math.sin(a) * 11); }
+      g.closePath(); g.fill();
+    });
+
+    // PCB (mat siyah-lacivert lehim maskesi)
+    shadowed(g, 9, 4, .8, () => { g.fillStyle = '#0e161d'; ssdBoardPath(g); g.fill(); });
+    const pg = g.createLinearGradient(0, 124, 0, 276);
+    pg.addColorStop(0, '#22323f'); pg.addColorStop(.5, '#16222c'); pg.addColorStop(1, '#0c141a');
+    g.fillStyle = pg; ssdBoardPath(g); g.fill();
+    g.save(); ssdBoardPath(g); g.clip();
+    const ps = g.createRadialGradient(240, 140, 10, 240, 140, 320);
+    ps.addColorStop(0, 'rgba(180,215,255,.10)'); ps.addColorStop(1, 'rgba(180,215,255,0)');
+    g.fillStyle = ps; g.fillRect(40, 124, 560, 152);
+    g.strokeStyle = 'rgba(140,190,230,.045)'; g.lineWidth = .8;
+    g.beginPath();
+    for (let d = -160; d < 600; d += 7) { g.moveTo(40 + d, 276); g.lineTo(40 + d + 152, 124); }
+    g.stroke();
+    g.restore();
+    g.strokeStyle = 'rgba(200,225,255,.2)'; g.lineWidth = .9;
+    g.beginPath(); g.moveTo(66, 124.8); g.lineTo(588, 124.8); g.stroke();
+    g.strokeStyle = '#05090c'; g.lineWidth = 1.2; ssdBoardPath(g); g.stroke();
+
+    // Kenar konnektörü altın parmakları (M-key)
+    for (let y = 135; y < 266; y += 5.6) {
+      if (y > 226 && y < 243) continue;
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(41.5, y + .8, 18, 3.4);
+      g.fillStyle = metal(g, 0, y, 0, y + 3.4, '#fff1c4', '#a8741c'); g.fillRect(41, y, 18, 3.4);
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(43, y + .4, 14, .6);
+    }
+    silk(g, 'M', 49, 248, 7, 'center', .5);
+
+    // Bakır yollar (mavi-gri kartta altın tonlu)
+    const cu = (pts, w) => {
+      trace(g, pts, w + 1.8, 'rgba(0,0,0,.3)');
+      trace(g, pts, w, '#4a6a7c');
+      g.save(); g.translate(-.35, -.45); trace(g, pts, Math.max(.6, w * .35), 'rgba(190,225,250,.3)'); g.restore();
+    };
+    for (const p of SSD_LANES) cu(p, 2.4);
+    for (const p of SSD_DRAM) cu(p, 1.8);
+    for (const p of SSD_NAND) cu(p, 1.9);
+    for (const [vx, vy] of [[112, 140], [112, 262], [220, 150], [292, 250], [300, 150], [428, 140], [428, 262], [560, 138], [560, 262]]) {
+      g.fillStyle = metal(g, vx - 3, vy - 3, vx + 3, vy + 3, '#ffe3a1', '#a8792b'); circ(g, vx, vy, 2.5); g.fill();
+      g.fillStyle = '#0a1218'; circ(g, vx, vy, 1); g.fill();
+    }
+
+    // Güç bölümü: PMIC + bobin + pasifler
+    chipBody(g, 76, 136, 22, 22, 2);
+    silk(g, 'PMIC', 87, 166, 6, 'center', .5);
+    shadowed(g, 4, 2, .7, () => { g.fillStyle = '#2a2f33'; g.beginPath(); g.roundRect(74, 240, 26, 26, 3); g.fill(); });
+    const ind = g.createLinearGradient(0, 240, 0, 266);
+    ind.addColorStop(0, '#5a6166'); ind.addColorStop(1, '#22272a');
+    g.fillStyle = ind; g.beginPath(); g.roundRect(74, 240, 26, 26, 3); g.fill();
+    silk(g, '1R0', 87, 253, 7, 'center', .6);
+    const caps = [[70, 196], [70, 206], [104, 230], [212, 140], [212, 252], [292, 140], [292, 260], [424, 196], [424, 208], [560, 196]];
+    for (const [x, y] of caps) shadowed(g, 2, 1.2, .6, () => smd(g, x, y, 11, 6, '#b48a52'));
+    for (const [x, y] of caps) { g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x + 1, y + .6, 9, 1); }
+
+    // --- U1: NVMe denetleyici (nikel kaplı metal kapak) ---
+    const [cx0, cy0, cw, ch] = SSD_CTRL;
+    courtyard(g, cx0 - 7, cy0 - 7, cw + 14, ch + 14);
+    shadowed(g, 7, 3.5, .75, () => { g.fillStyle = '#6a7277'; g.beginPath(); g.roundRect(cx0, cy0, cw, ch, 4); g.fill(); });
+    g.fillStyle = '#0b0d0f'; g.beginPath(); g.roundRect(cx0 - 1.5, cy0 - 1.5, cw + 3, ch + 3, 5); g.fill();
+    const lid = g.createLinearGradient(cx0, cy0, cx0 + cw, cy0 + ch);
+    lid.addColorStop(0, '#f4f7f8'); lid.addColorStop(.45, '#b9c1c5'); lid.addColorStop(.55, '#cfd6d9'); lid.addColorStop(1, '#7c868a');
+    g.fillStyle = lid; g.beginPath(); g.roundRect(cx0, cy0, cw, ch, 4); g.fill();
+    brushed(g, cx0, cy0, cw, ch, false, 57, .05);
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(cx0 + 4, cy0 + .8); g.lineTo(cx0 + cw - 4, cy0 + .8); g.stroke();
+    g.fillStyle = '#2a3034'; g.font = `800 11px ${UIF}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('H404', cx0 + cw / 2, cy0 + 52);
+    g.font = `700 6.5px ${UIF}`; g.fillStyle = '#3a4246';
+    g.fillText('NVMe CTRL · 8CH', cx0 + cw / 2, cy0 + 63);
+    g.fillText('PCIe 4.0 x4', cx0 + cw / 2, cy0 + 71);
+    g.fillStyle = '#4a5256'; circ(g, cx0 + 7, cy0 + 7, 2.2); g.fill();
+    silk(g, 'U1', cx0 - 7, cy0 - 16, 8.5, 'left', .72);
+
+    // --- U2: DRAM önbellek ---
+    courtyard(g, 221, 161, 64, 78);
+    chipBody(g, 226, 166, 54, 68, 2.5);
+    g.fillStyle = '#0b0c0e'; circ(g, 233, 173, 2.4); g.fill();
+    silk(g, 'DDR4', 253, 212, 9.5, 'center', .8);
+    silk(g, 'H404-D1G', 253, 224, 6.5, 'center', .45);
+    silk(g, 'U2', 221, 152, 8.5, 'left', .72);
+
+    // --- U3 / U4: NAND flaş paketleri ---
+    for (const [nx, tag] of [[306, 'U3'], [436, 'U4']]) {
+      courtyard(g, nx - 5, 137, 120, 126);
+      chipBody(g, nx, 142, 110, 116, 3);
+      g.fillStyle = '#0b0c0e'; circ(g, nx + 9, 151, 3); g.fill();
+      silk(g, 'NAND', nx + 55, 222, 12, 'center', .8);
+      silk(g, '512GB · TLC', nx + 55, 236, 7.5, 'center', .5);
+      silk(g, 'H404-N5T', nx + 55, 247, 6.5, 'center', .36);
+      silk(g, tag, nx - 5, 129, 8.5, 'left', .72);
+    }
+
+    // --- D1: aktivite LED yuvası ---
+    leg(g, 566, 146, 3, 8, true); leg(g, 579, 146, 3, 8, true);
+    silk(g, 'D1', 574, 164, 6.5, 'center', .45);
+  }
+
+  function ssdLive(g, t, lit) {
+    // Sağlıklı veri (mavi-yeşil) her zaman akar
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    SSD_LANES.forEach((p, i) => { const [x, y] = along(p, (t * .6 + i * .25) % 1); glow(g, x, y, 7, '#7dff7a', .6); });
+    SSD_DRAM.forEach((p, i) => { const [x, y] = along(p, (t * 1.1 + i * .17) % 1); glow(g, x, y, 4.5, '#7dff7a', lit[1] ? .8 : .4); });
+    SSD_NAND.forEach((p, i) => { const [x, y] = along(p, (t * .32 + i * .19) % 1); glow(g, x, y, 5.5, '#7dff7a', lit[0] ? .8 : .4); });
+    g.restore();
+
+    // Virüs verisi (kırmızı): ilgili bölüm temizlenene kadar sızar
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    if (!lit[2]) {
+      SSD_LANES.forEach((p, i) => virusPacket(g, p, (t * .45 + i * .29 + .5) % 1, 4.2, t, i));
+      glow(g, 165, 200, 62, '#ff2a3a', .35 + .25 * Math.sin(t * 7));
+    }
+    if (!lit[1]) {
+      SSD_DRAM.forEach((p, i) => { if (i % 2 === 0) virusPacket(g, p, (t * .9 + i * .21) % 1, 3.2, t, i + 5); });
+      glow(g, 253, 200, 46, '#ff2a3a', .3 + .2 * Math.sin(t * 6 + 1));
+    }
+    if (!lit[0]) {
+      SSD_NAND.forEach((p, i) => { if (i % 2 === 0) virusPacket(g, p, (t * .38 + i * .23) % 1, 3.6, t, i + 11); });
+    }
+    g.restore();
+    if (!lit[0]) {
+      // Bozulmuş flaş blokları (iki pakette de)
+      const r = rng(Math.floor(t * 6) + 17);
+      for (const nx of [306, 436]) {
+        for (let i = 0; i < 7; i++) {
+          const bx = nx + 8 + r() * 86, by = 160 + r() * 46;
+          g.fillStyle = `rgba(255,${40 + r() * 50 | 0},60,${.35 + r() * .45})`;
+          g.fillRect(bx, by, 4 + r() * 12, 2 + r() * 3);
+        }
+      }
+      g.save(); g.globalCompositeOperation = 'lighter';
+      glow(g, 361, 200, 70, '#ff2a3a', .2 + .12 * Math.sin(t * 5));
+      glow(g, 491, 200, 70, '#ff2a3a', .2 + .12 * Math.sin(t * 5 + 2));
+      g.restore();
+    }
+    if (!lit[2]) {
+      const [x, y, w, h] = SSD_CTRL;
+      g.strokeStyle = `rgba(255,50,60,${.4 + .3 * Math.sin(t * 7)})`; g.lineWidth = 1.6;
+      g.beginPath(); g.roundRect(x - 1, y - 1, w + 2, h + 2, 5); g.stroke();
+    }
+
+    // Metal kapakta gezinen ışık yansıması
+    const [x, y, w, h] = SSD_CTRL;
+    g.save();
+    g.beginPath(); g.roundRect(x, y, w, h, 4); g.clip();
+    const lx = x - 40 + (((t * .22) % 1.8) - .2) * (w + 80);
+    const lg = g.createLinearGradient(lx - 30, 0, lx + 30, 0);
+    lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,255,255,.28)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = lg;
+    g.beginPath(); g.moveTo(lx - 40, y + h); g.lineTo(lx - 10, y); g.lineTo(lx + 30, y); g.lineTo(lx, y + h); g.closePath(); g.fill();
+    g.restore();
+
+    // Aktivite LED'i
+    const on = .55 + .45 * Math.sin(t * 8);
+    const lc = lit[2] ? '#7dff7a' : '#ff3b30';
+    g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 574, 150, 16, lc, on); g.restore();
+    const lgr = g.createLinearGradient(0, 146, 0, 154);
+    lgr.addColorStop(0, lit[2] ? '#d6ffcf' : '#ffb3a6'); lgr.addColorStop(1, lit[2] ? '#3fb83a' : '#b3180f');
+    g.fillStyle = lgr; g.beginPath(); g.roundRect(569, 146, 10, 8, 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(571, 147.2, 4, 1);
+  }
+
   const MODELS = {
     usb: {
       tag: 'USB-CTRL',
@@ -489,6 +715,22 @@
       ],
       base: usbBase,
       live: usbLive,
+    },
+    ssd: {
+      tag: 'NVME-SSD',
+      spots: [
+        { key:'nand', name:'NAND Flaş Dizisi',
+          desc:'Verinin yazıldığı flaş blokları. Virüs önce burada yuvalanıyor.',
+          rect:[300, 136, 252, 128], anchor:[361, 200] },
+        { key:'dram', name:'DRAM Önbellek',
+          desc:'Hızlı önbellek katmanı. Bozulursa her okuma zehirlenir.',
+          rect:[222, 162, 62, 76], anchor:[253, 200], pinH:128 },
+        { key:'ctrl', name:'NVMe Denetleyici',
+          desc:'Tüm kanalları yöneten çok çekirdekli beyin. Son kale.',
+          rect:[121, 156, 88, 88], anchor:[165, 200] },
+      ],
+      base: ssdBase,
+      live: ssdLive,
     },
   };
 

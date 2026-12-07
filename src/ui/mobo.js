@@ -538,7 +538,8 @@
     const col = ss.perf ? '#ffe07a' : ss.ok ? '#7dff7a' : ss.isNext ? '#ffb347' : '#7f8f86';
     const r = sel ? 19 : hov ? 17.5 : 16;
     const drop = (1 - easeBack(k)) * 34;
-    const hx = ax, hy = ay - PIN_H - drop;
+    const ph = sp.pinH || PIN_H;
+    const hx = ax, hy = ay - ph - drop;
 
     // Bileşen üzerindeki hedef halkası
     g.save();
@@ -1057,8 +1058,8 @@
     if (!m) return -1;
     const [mx, my] = toScene(clientX, clientY);
     for (let i = 0; i < m.spots.length; i++) {
-      const [ax, ay] = m.spots[i].anchor;
-      if (Math.hypot(mx - ax, my - (ay - PIN_H)) <= 26 || Math.abs(my - (ay - PIN_H - 34)) <= 9 && Math.abs(mx - ax) <= 50) return i;
+      const [ax, ay] = m.spots[i].anchor, ph = m.spots[i].pinH || PIN_H;
+      if (Math.hypot(mx - ax, my - (ay - ph)) <= 26 || Math.abs(my - (ay - ph - 34)) <= 9 && Math.abs(mx - ax) <= 50) return i;
     }
     for (let i = 0; i < m.spots.length; i++) {
       const [x, y, w, h] = m.spots[i].rect;
