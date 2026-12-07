@@ -192,17 +192,6 @@
     g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.2;
     g.beginPath(); g.arc(48, 200, 17.6, Math.PI * 1.05, Math.PI * 1.45); g.stroke();
 
-    // Çıkarılmış üst kapak (patlatılmış görünüm hayaleti)
-    g.save();
-    g.globalAlpha = .07;
-    g.fillStyle = '#cfe3d6';
-    g.beginPath(); g.roundRect(58, 92, 384, 192, [34, 10, 10, 34]); g.fill();
-    g.globalAlpha = .2;
-    g.setLineDash([5, 4]);
-    g.strokeStyle = '#cfe3d6'; g.lineWidth = 1.2;
-    g.stroke();
-    g.restore();
-
     // Alt kabuk tepsisi (fırçalanmış anodize alüminyum)
     const [sx, sy, sw, sh, sr] = SHELL;
     shadowed(g, 12, 6, .75, () => {

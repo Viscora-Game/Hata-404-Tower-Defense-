@@ -637,14 +637,10 @@
         g.fillStyle = 'rgba(4,8,6,.55)';
         g.beginPath(); g.roundRect(x, y, w, h, 6); g.fill();
       }
-      if (idx === pvStage) {
-        g.save();
-        g.strokeStyle = 'rgba(255,224,122,.55)'; g.lineWidth = 1.5; g.setLineDash([3, 4]);
-        g.beginPath(); g.roundRect(x - 3, y - 3, w + 6, h + 6, 8); g.stroke();
-        g.restore();
-      } else if (i === pvHover) {
-        g.strokeStyle = 'rgba(236,240,226,.35)'; g.lineWidth = 1.2;
-        g.beginPath(); g.roundRect(x - 3, y - 3, w + 6, h + 6, 8); g.stroke();
+      if (i === pvHover && idx !== pvStage) {
+        // Fare üstündeyken bileşen hafifçe aydınlanır (çerçeve yok)
+        g.fillStyle = 'rgba(255,255,255,.05)';
+        g.beginPath(); g.roundRect(x, y, w, h, 6); g.fill();
       }
     });
     // Seçili olmayanlar önce, seçili en üstte
