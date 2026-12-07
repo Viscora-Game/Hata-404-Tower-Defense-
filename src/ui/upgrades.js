@@ -13,6 +13,9 @@
   let upReturn = 'menu';
   let upTab = 'scan';
   let upSel = null;
+  // İki katman: 'grid' → savunma kartları, 'tree' → seçili savunmanın ağacı
+  let upView = 'grid';
+  let zoomFrom = null;      // yakınlaşma/uzaklaşma geçişinin başladığı kart merkezi
   // Çatal (iki yoldan biri) onayı: ilk basış kurmaz, onay ister
   let forkArm = null;
   // Telefonda (kısa ekran) ağaç iki sayfaya bölünür: kademe 1–5 ve 5–9.
@@ -93,11 +96,58 @@
     upReturn = from;
     upSel = null;
     heroOpen = false;
+    upView = 'grid';
+    zoomFrom = null;
     ui.show('sUp');
     renderUpgrades();
   }
 
+  // Izgaradaki karttan ağaca yakınlaş
+  function enterTree(k, fromEl) {
+    upTab = k;
+    upSel = null;
+    forkArm = null;
+    upView = 'tree';
+    upPage = pageFor(sv.defaultSel(k).tier);
+    zoomFrom = fromEl ? cardCenter(fromEl) : null;
+    Snd.play('ui');
+    renderUpgrades();
+    playZoom('.upBody', 'upZoomIn');
+  }
+
+  // Ağaçtan ızgaraya uzaklaş
+  function leaveTree() {
+    upView = 'grid';
+    upSel = null;
+    forkArm = null;
+    closeHeroPop();
+    Snd.play('ui');
+    renderUpgrades();
+    const c = document.querySelector(`#defGrid [data-k="${upTab}"]`);
+    zoomFrom = c ? cardCenter(c) : null;
+    playZoom('#defGrid', 'upZoomOut');
+  }
+
+  function cardCenter(el) {
+    const host = document.querySelector('#sUp .upBoard').getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return [r.left + r.width / 2 - host.left, r.top + r.height / 2 - host.top];
+  }
+
+  function playZoom(sel, cls) {
+    const el = document.querySelector('#sUp ' + sel);
+    if (!el) return;
+    if (zoomFrom) {
+      const host = el.getBoundingClientRect(), board = document.querySelector('#sUp .upBoard').getBoundingClientRect();
+      el.style.transformOrigin = `${zoomFrom[0] - (host.left - board.left)}px ${zoomFrom[1] - (host.top - board.top)}px`;
+    } else el.style.transformOrigin = '';
+    el.classList.remove('upZoomIn', 'upZoomOut');
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
   function closeUpgrades() {
+    if (upView === 'tree') { leaveTree(); return; }
     forkArm = null;
     closeHeroPop();
     Snd.play('ui');
@@ -139,35 +189,42 @@
     paintDisp($('uPts'), state.save.pts, '#ffb347', 4);
     $('bUpBack').innerHTML = `${ui.ICON.back}<span>${L('Geri')}</span>`;
 
-    // Üst savunma sekmeleri + seviye ilerleme göstergesi
+    const sUp = $('sUp');
+    sUp.classList.toggle('gridMode', upView === 'grid');
+    $('bUpBack').innerHTML = `${ui.ICON.back}<span>${upView === 'tree' ? L('Savunmalar') : L('Geri')}</span>`;
+    if (upView === 'grid') { renderDefGrid(); return; }
+
+    // Başlık: ağaç adı + önceki/sonraki savunmaya hızlı geçiş
+    const ti = TREE_KEYS.indexOf(upTab);
     const tabs = $('tabs');
-    tabs.innerHTML = '';
-    for (const k of TREE_KEYS) {
-      const unTab = sv.isUnlocked(k), lvl = sv.T(k).l, maxLvl = TREE[k].nodes.length;
-      const b = document.createElement('button');
-      b.className = 'key tab' + (k === upTab ? ' down' : '') + (unTab ? '' : ' locked');
-      b.title = `${treeName(k)} (${lvl}/${maxLvl})`;
-      b.appendChild(iconCanvas(k, 28));
-      if (unTab && lvl > 0) {
-        b.insertAdjacentHTML('beforeend', `<span class="tProg"><i style="width:${Math.round(lvl / maxLvl * 100)}%"></i></span>`);
-      }
-      if (sv.canAffordNext(k)) b.insertAdjacentHTML('beforeend', '<span class="dot"></span>');
-      b.onclick = () => { upTab = k; upSel = null; forkArm = null; closeHeroPop(); Snd.play('ui'); renderUpgrades(); };
-      tabs.appendChild(b);
-    }
+    tabs.innerHTML = `<button type="button" class="key dark sm upStep" id="bUpPrev" title="${L('Önceki')}">‹</button>
+      <span class="upCrumb"><span class="silk">${L('Yetenek ağacı')}</span><b>${ti + 1}/${TREE_KEYS.length}</b></span>
+      <button type="button" class="key dark sm upStep" id="bUpNext" title="${L('Sonraki')}">›</button>`;
+    const stepTree = d => {
+      upTab = TREE_KEYS[(ti + d + TREE_KEYS.length) % TREE_KEYS.length];
+      upSel = null; forkArm = null; closeHeroPop();
+      upPage = pageFor(sv.defaultSel(upTab).tier);
+      Snd.play('ui');
+      renderUpgrades();
+    };
+    $('bUpPrev').onclick = () => stepTree(-1);
+    $('bUpNext').onclick = () => stepTree(1);
 
     const k = upTab, tr = TREE[k], col = treeColor(k);
     const hero = $('hero'), colsEl = $('treeCols'), grid = $('treeGrid'), card = $('card');
     const un = sv.isUnlocked(k);
     const curLvl = sv.T(k).l, maxLvl = tr.nodes.length;
 
-    if (un && (!upSel || upSel.k !== k)) { upSel = sv.defaultSel(k); upPage = pageFor(upSel.tier); }
-    const paged = PAGED.matches && un;
+    if (upSel && upSel.k !== k) upSel = null;
+    // Detay kartı yalnızca bir düğüm seçiliyken açılır; yoksa ağaç tam genişlik kullanır
+    sUp.classList.toggle('noSel', un && !upSel);
+    // Telefonda sayfalama yalnızca detay kartı açıkken gerekir; kart kapalıyken 9 kademe tek ekrana sığar
+    const paged = PAGED.matches && un && !!upSel;
     const [pA, pB] = paged ? PAGES[upPage] : [0, tr.nodes.length - 1];
     const inPage = tier => tier >= pA && tier <= pB;
     $('upMain').classList.toggle('paged', paged);
     $('upMain').classList.toggle('p1', paged && upPage === 1);
-    const preview = un ? computeDelta(k, upSel.tier, upSel.choice) : { diffs:[], isNext:false, before:[], after:[] };
+    const preview = un && upSel ? computeDelta(k, upSel.tier, upSel.choice) : { diffs:[], isNext:false, before:[], after:[] };
 
     // Kompakt kahraman başlığı (tıklayınca tam açıklama + LED istatistik pop-up'ı açılır)
     const sub = k === 'sys' ? L('Çekirdek · Tam Tarama · hız aşırtma') : `${DEF[k].job} · ${DEF[k].desc}`;
@@ -234,35 +291,7 @@
       }
     }
 
-    const paintHeroCv = cvEl => {
-      if (!cvEl) return;
-      const hs = cvEl.clientWidth || 42;
-      if (cvEl.width !== hs * 3) cvEl.width = cvEl.height = hs * 3;
-      const clock = state.clock;
-      const g = cvEl.getContext('2d');
-      g.setTransform(3, 0, 0, 3, 0, 0);
-      g.clearRect(0, 0, hs, hs);
-      const cx = hs / 2, cy = hs / 2;
-      g.fillStyle = '#06100a'; circ(g, cx, cy, hs * .47); g.fill();
-      g.strokeStyle = '#c9a35a'; g.lineWidth = 1.5; circ(g, cx, cy, hs * .47); g.stroke();
-      if (!un) g.globalAlpha = .25;
-      const cyc = (clock * .8) % 1.6, kick = cyc < .2 ? 1 - cyc / .2 : 0;
-      if (k === 'wall') {
-        g.save(); g.translate(cx, cy); g.scale(hs / 60, hs / 60); g.rotate(-.5);
-        drawBarrier(g, 34, clock, kick > .5, false);
-        g.restore();
-      } else {
-        drawUnit(g, k, cx, cy, hs * .3, { t:clock, ang:-0.7 + Math.sin(clock * .7) * .8, kick, s: k === 'sys' ? {} : sv.dstats(k) });
-      }
-      if (k === 'hunt' && un) {
-        const n = sv.dstats('hunt').agents;
-        for (let i = 0; i < n; i++) {
-          const a = clock * 1.3 + i * TAU / n;
-          drawDrone(g, cx + Math.cos(a) * hs * .38, cy + Math.sin(a) * hs * .38, a + Math.PI / 2, col, .75);
-        }
-      }
-      g.globalAlpha = 1;
-    };
+    const paintHeroCv = cvEl => paintUnitCv(cvEl, k, un);
     const hc = $('heroCv');
     state.heroDraw = () => {
       paintHeroCv(hc);
@@ -301,7 +330,7 @@
       opts.forEach((o, oi) => {
         const choice = Array.isArray(node) ? (oi ? 'b' : 'a') : null;
         const st = sv.nodeState(k, tier, choice), cost = sv.nodeCost(k, tier);
-        const sel = upSel.tier === tier && upSel.choice === choice;
+        const sel = !!upSel && upSel.tier === tier && upSel.choice === choice;
 
         const cell = document.createElement('div');
         cell.className = 'ncell' + (choice ? '' : ' single') + (st.gated ? ' gatedCol' : '');
@@ -327,6 +356,7 @@
         b.onclick = () => {
           if (sel && st.next && st.can) { tryBuy(k, tier, choice); return; }
           upSel = { k, tier, choice };
+          upPage = tier > 4 ? 1 : tier < 4 ? 0 : upPage;
           forkArm = null;
           Snd.play('ui');
           renderUpgrades();
@@ -361,6 +391,11 @@
     }
 
     // Sağ detay kartı: çok renkli büyük simge + etki + canlı Önce→Sonra farkları + çatal karşılaştırması
+    if (!upSel) {
+      card.innerHTML = '';
+      requestAnimationFrame(drawTreeLines);
+      return;
+    }
     const { tier, choice } = upSel;
     const o = sv.nodeOf(k, tier, choice), st = sv.nodeState(k, tier, choice), cost = sv.nodeCost(k, tier);
     const tag = choice ? L('Seçim {n} · iki yoldan biri', { n:['I', 'II', 'III', 'IV'][(tier - 1) / 2] }) : L('Kademe {n}', { n:tier + 1 });
@@ -407,7 +442,7 @@
       action = `<div class="state">${ui.ICON.lock} ${L('Önce önceki kademe · {c} puan', { c:cost })}</div>`;
     }
 
-    card.innerHTML = `<div class="ch"></div><div class="eff">${o.eff}</div>${deltaHTML}${altHTML}<div class="cAct">${action}</div>`;
+    card.innerHTML = `<button type="button" class="cardX" id="bCardX" title="${L('Kapat')}">×</button><div class="ch"></div><div class="eff">${o.eff}</div>${deltaHTML}${altHTML}<div class="cAct">${action}</div>`;
     card.querySelector('.ch').append(nodeIcon(skillIconKey(k, tier, choice, o.ic), 48));
     card.querySelector('.ch').insertAdjacentHTML('beforeend', `<div><span class="silk">${tag}</span><h3>${o.name}</h3></div>`);
 
@@ -419,9 +454,89 @@
         renderUpgrades();
       };
     }
+    $('bCardX').onclick = () => { upSel = null; forkArm = null; Snd.play('ui'); renderUpgrades(); };
     if (st.next && st.can) $('bBuy').onclick = () => tryBuy(k, tier, choice);
     if ($('bBuyCancel')) $('bBuyCancel').onclick = () => { forkArm = null; Snd.play('ui'); renderUpgrades(); };
     requestAnimationFrame(drawTreeLines);
+  }
+
+  // Savunma kartının canlı birimi (kahraman bandı ve ızgara kartları ortak)
+  function paintUnitCv(cvEl, k, un) {
+    if (!cvEl) return;
+    const hs = cvEl.clientWidth || 42;
+    if (!hs) return;
+    if (cvEl.width !== hs * 3) cvEl.width = cvEl.height = hs * 3;
+    const clock = state.clock, col = treeColor(k);
+    const g = cvEl.getContext('2d');
+    g.setTransform(3, 0, 0, 3, 0, 0);
+    g.clearRect(0, 0, hs, hs);
+    const cx = hs / 2, cy = hs / 2;
+    g.fillStyle = '#06100a'; circ(g, cx, cy, hs * .47); g.fill();
+    g.strokeStyle = un ? '#c9a35a' : '#4b5249'; g.lineWidth = 1.5; circ(g, cx, cy, hs * .47); g.stroke();
+    if (!un) g.globalAlpha = .25;
+    const cyc = (clock * .8) % 1.6, kick = cyc < .2 ? 1 - cyc / .2 : 0;
+    if (k === 'wall') {
+      g.save(); g.translate(cx, cy); g.scale(hs / 60, hs / 60); g.rotate(-.5);
+      drawBarrier(g, 34, clock, kick > .5, false);
+      g.restore();
+    } else {
+      drawUnit(g, k, cx, cy, hs * .3, { t:clock, ang:-0.7 + Math.sin(clock * .7) * .8, kick, s: k === 'sys' ? {} : sv.dstats(k) });
+    }
+    if (k === 'hunt' && un) {
+      const n = sv.dstats('hunt').agents;
+      for (let i = 0; i < n; i++) {
+        const a = clock * 1.3 + i * TAU / n;
+        drawDrone(g, cx + Math.cos(a) * hs * .38, cy + Math.sin(a) * hs * .38, a + Math.PI / 2, col, .75);
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  // ------------------ birinci katman: savunma kartları ızgarası ------------------
+  function renderDefGrid() {
+    closeHeroPop();
+    const tabs = $('tabs');
+    const ready = TREE_KEYS.filter(k => sv.canAffordNext(k)).length;
+    tabs.innerHTML = `<span class="upCrumb"><b class="upTitle">${L('Yetenek ağacı')}</b>
+      <span class="silk">${ready ? L('{n} savunmada kurulabilir yükseltme var', { n:ready }) : L('Bir savunmaya dokun · ağacına yakınlaş')}</span></span>`;
+    const box = $('defGrid');
+    box.innerHTML = '';
+    const cvs = [];
+    for (const k of TREE_KEYS) {
+      const un = sv.isUnlocked(k), lvl = sv.T(k).l, max = TREE[k].nodes.length;
+      const can = sv.canAffordNext(k), full = lvl >= max;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.k = k;
+      b.className = 'defCard' + (un ? '' : ' locked') + (can ? ' can' : '') + (full ? ' full' : '') + (k === upTab ? ' last' : '');
+      b.style.setProperty('--dc', treeColor(k));
+      let status;
+      if (!un) {
+        const st = STAGES.find(x => x.id === DEF[k].unlock);
+        status = `<span class="dcSt lock">${ui.ICON.lock}${gateCode(st.id)}</span>`;
+      } else if (full) status = `<span class="dcSt ok">${ui.ICON.check}${L('TAMAM')}</span>`;
+      else if (can) status = `<span class="dcSt can"><i class="led on blink" style="--c:#ffb347"></i>${L('KURULABİLİR')}</span>`;
+      else status = `<span class="dcSt">${lvl ? L('{l}/{m} kurulu', { l:lvl, m:max }) : L('Başlanmadı')}</span>`;
+      b.innerHTML = `<canvas class="dcCv"></canvas>
+        <span class="dcName">${treeName(k)}</span>
+        <span class="silk dcJob">${k === 'sys' ? L('Çekirdek') : DEF[k].job}</span>
+        <span class="dcProg"><i style="width:${Math.round(lvl / max * 100)}%"></i></span>
+        ${status}`;
+      b.onclick = () => {
+        Snd.init();
+        if (!un) {
+          Snd.play('deny'); buzz(10);
+          const st = STAGES.find(x => x.id === DEF[k].unlock);
+          if (ui.toast) ui.toast(L('{n} · {c} bölümünü geçince açılır.', { n:treeName(k), c:`${st.name} ${gateCode(st.id)}` }));
+          return;
+        }
+        enterTree(k, b);
+      };
+      box.append(b);
+      cvs.push([b.querySelector('canvas'), k, un]);
+    }
+    state.heroDraw = () => { for (const [c, k, un] of cvs) paintUnitCv(c, k, un); };
+    state.heroDraw();
   }
 
   function flipPage(p) {
@@ -443,6 +558,13 @@
       if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) flipPage(dx < 0 ? 1 : 0);
     });
     area.addEventListener('pointercancel', () => { sx = null; });
+    // Boş alana dokununca seçim kalkar, ağaç tam genişliğe döner
+    area.addEventListener('click', ev => {
+      if (!upSel || ev.target.closest('.nd, .pager')) return;
+      upSel = null; forkArm = null;
+      Snd.play('ui');
+      renderUpgrades();
+    });
   }
 
   // Devre izi bağlantıları (yatay → 45° → yatay) + çatal sütunlarında 'VEYA' ayırıcısı

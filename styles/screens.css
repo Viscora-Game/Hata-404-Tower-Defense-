@@ -1139,3 +1139,116 @@ html[lang="en"] .foe.new::after{content:'NEW'}
 .pvSoon{margin:0;font-size:11px;line-height:1.35;color:#9fcfe0}
 .pvAct .state.soon{color:#7ec8e3;border-color:rgba(126,200,227,.4)}
 @media (max-height:500px){#sMenu .pvSoon{font-size:10px}}
+
+/* =====================================================================
+ *  YETENEK AĞACI · İKİ KATMAN: savunma kartları → ağaca yakınlaş
+ * ===================================================================== */
+#sUp.gridMode .upBody{display:none}
+#sUp:not(.gridMode) #defGrid{display:none}
+#tabs .upCrumb{display:flex;flex-direction:column;gap:2px;min-width:0}
+#tabs .upCrumb .upTitle{font:800 17px/1.1 var(--ui);color:var(--silk);letter-spacing:.02em}
+#tabs .upCrumb .silk{opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tabs .upStep{width:34px;min-width:34px;padding:0;font-size:20px;line-height:1}
+#sUp:not(.gridMode) #tabs{align-items:center;gap:8px;flex-wrap:nowrap}
+#sUp:not(.gridMode) #tabs .upCrumb{flex-direction:row;align-items:baseline;gap:8px}
+#sUp:not(.gridMode) #tabs .upCrumb b{font:800 12px/1 var(--ui);color:var(--gold2)}
+
+#defGrid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+}
+.defCard{
+  position:relative;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  grid-template-rows:auto auto auto auto;
+  column-gap:10px;
+  row-gap:3px;
+  align-items:center;
+  text-align:left;
+  padding:10px 11px;
+  border-radius:8px;
+  border:1.5px solid rgba(230,238,224,.2);
+  background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.28));
+  color:var(--silk);
+  cursor:pointer;
+  font:inherit;
+  transition:transform .14s ease,border-color .14s ease,background .14s ease;
+}
+.defCard:hover{border-color:color-mix(in srgb,var(--dc) 70%,transparent);transform:translateY(-1px)}
+.defCard:active{transform:scale(.98)}
+.defCard.last{border-color:rgba(201,163,90,.55)}
+.defCard.can{border-color:rgba(255,179,71,.7);box-shadow:0 0 0 1px rgba(255,179,71,.25),0 0 14px rgba(255,179,71,.15)}
+.defCard.full{border-color:rgba(125,255,122,.4)}
+.defCard.locked{opacity:.55;cursor:default}
+.defCard.locked:hover{transform:none;border-color:rgba(230,238,224,.2)}
+.dcCv{grid-row:1/5;width:56px;height:56px}
+.dcName{font:800 13.5px/1.15 var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcJob{font-size:8.5px;opacity:.6}
+.dcProg{height:4px;border-radius:2px;background:rgba(0,0,0,.4);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(230,238,224,.08)}
+.dcProg i{display:block;height:100%;background:var(--dc);box-shadow:0 0 6px var(--dc)}
+.defCard.full .dcProg i{background:var(--green);box-shadow:0 0 6px var(--green)}
+.dcSt{display:inline-flex;align-items:center;gap:4px;font:700 9px/1 var(--ui);letter-spacing:.06em;color:var(--muted)}
+.dcSt svg.i{width:10px;height:10px}
+.dcSt.can{color:var(--amber)}
+.dcSt.ok{color:var(--green)}
+.dcSt .led{width:6px;height:6px}
+
+/* Detay kartı yalnızca seçimle: yoksa ağaç tam genişlik */
+#sUp.noSel #card{display:none}
+#card{position:relative;animation:cardIn .22s ease-out both}
+@keyframes cardIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.cardX{
+  position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:5px;
+  border:1px solid rgba(230,238,224,.22);background:rgba(0,0,0,.35);color:var(--silk);
+  font:700 15px/1 var(--ui);cursor:pointer;padding:0;z-index:2;
+}
+.cardX:hover{border-color:var(--amber);color:var(--amber)}
+#card .ch{padding-right:22px}
+
+/* Yakınlaşma geçişleri */
+.upZoomIn{animation:upZoomIn .42s cubic-bezier(.2,.8,.2,1) both}
+.upZoomOut{animation:upZoomOut .38s cubic-bezier(.2,.8,.2,1) both}
+@keyframes upZoomIn{from{opacity:0;transform:scale(.3)}60%{opacity:1}to{opacity:1;transform:none}}
+@keyframes upZoomOut{from{opacity:0;transform:scale(1.8)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.upZoomIn,.upZoomOut,#card{animation:none}}
+
+@media (max-width:900px){#defGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Telefon (kısa ekran): 6×2 kompakt kartlar */
+@media (max-height:430px){
+  #defGrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .defCard{grid-template-columns:1fr;grid-template-rows:auto;justify-items:center;text-align:center;padding:7px 5px 6px;row-gap:3px}
+  .dcCv{grid-row:auto;width:46px;height:46px}
+  .dcName{font-size:10.5px;max-width:100%}
+  .dcJob{display:none}
+  .dcProg{width:80%}
+  .dcSt{font-size:7.5px;letter-spacing:.03em}
+  #tabs .upCrumb .upTitle{font-size:14px}
+  #tabs .upCrumb .silk{font-size:8px}
+  #tabs .upStep{width:30px;min-width:30px;height:30px}
+}
+@media (max-height:340px){.dcCv{width:38px;height:38px}.defCard{padding:5px 4px}}
+/* Masaüstü: ağaç tam genişlikte, daha büyük düğümler ve kartlar */
+@media (min-height:600px) and (min-width:900px){
+  #sUp .upBoard{max-width:1180px !important}
+  #sUp #treeArea{min-height:300px}
+  #sUp .nd{width:56px;height:56px}
+  #sUp .nd canvas{width:34px;height:34px}
+  #sUp .nname{font-size:11px}
+  #sUp #treeGrid{row-gap:40px;padding:14px 0}
+  #defGrid{gap:12px}
+  .defCard{padding:16px 14px;column-gap:14px;row-gap:5px}
+  .dcCv{width:76px;height:76px}
+  .dcName{font-size:15px}
+  .dcJob{font-size:9.5px}
+  .dcSt{font-size:10px}
+}
+/* Telefon, kart kapalı: 9 kademe tek ekranda */
+@media (max-height:430px){
+  #sUp.noSel #treeGrid{row-gap:14px;padding-top:9px;padding-bottom:11px}
+  #sUp.noSel .nd{width:42px;height:42px}
+  #sUp.noSel .nd canvas{width:26px;height:26px}
+  #sUp.noSel .nname{-webkit-line-clamp:1;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%;font-size:9px}
+  #sUp.noSel .tCol{font-size:7px;letter-spacing:.04em}
+}
