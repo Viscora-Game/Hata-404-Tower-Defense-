@@ -1,2 +1,5 @@
 .claude/
 claude-hata-raporu.txt
+twa/
+*.keystore
+*.jks
