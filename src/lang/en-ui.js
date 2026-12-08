@@ -51,6 +51,9 @@
     'Stres Testi · Dalga {w} · +{b} Bayt':'Stress Test · Wave {w} · +{b} Bytes',
     'Dalga {w}/{n}':'Wave {w}/{n}', 'Dalga {w} tamam · +{b} Bayt · sonraki dalga {s} sn':'Wave {w} cleared · +{b} Bytes · next wave in {s}s',
     'Yetersiz Bayt':'Not enough Bytes', 'Fiyat':'Price', 'Bayt':'Bytes',
+    /* --- Açılış introsu --- */
+    '> Bellek denetimi ............ OK':'> Memory check .............. OK', '> Çekirdek ................... OK':'> Core ...................... OK',
+    '> Ağ taraması ................ ':'> Network scan .............. ', 'TEHDİT ALGILANDI · SAVUNMA BAŞLATILIYOR':'THREAT DETECTED · STARTING DEFENSE',
     /* --- Bellek ağacı ve Mikrokod --- */
     'Bellek':'Memory', 'Savunmalar':'Defenses', 'Mikrokod':'Microcode', 'Merkez':'Core', 'sende {n}':'you have {n}',
     'Yama ve Mikrokod ile kurulur':'Installed with Patch and Microcode', 'Nadir yükseltme çipi':'Rare upgrade chip',

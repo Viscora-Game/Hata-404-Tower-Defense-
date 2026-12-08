@@ -1419,3 +1419,16 @@ html[lang="en"] .foe.new::after{content:'NEW'}
   .mkWays{font-size:10.5px;gap:4px}
   .mkParts{gap:3px}
 }
+
+/* ------------------ Açılış introsu (oturumda bir kez) ------------------ */
+#intro{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+  background:#06140D;transition:opacity .4s ease;cursor:pointer}
+#intro.out{opacity:0;pointer-events:none}
+#intro .inTerm{font:600 clamp(12px,1.9vw,17px)/1.75 var(--mono);color:#7dff7a;letter-spacing:.04em;white-space:pre;
+  min-width:min(560px,86vw)}
+#intro .inL{opacity:0;transform:translateY(4px);transition:opacity .18s ease,transform .18s ease}
+#intro .inL.on{opacity:1;transform:none}
+#intro .inL.dim{color:rgba(230,238,224,.55);margin-bottom:6px}
+#intro .inL.warn{color:#ff6d54;margin-top:8px}
+#intro.alert .inL.warn.on{animation:inBlink .5s steps(2) 2}
+@keyframes inBlink{50%{opacity:.25}}

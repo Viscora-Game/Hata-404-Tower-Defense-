@@ -7,10 +7,33 @@
   const { state, util, data, view: vw, sim, gfx, ui } = H404;
   const { $ } = util;
 
+  // Eski sayfa + yeni kod karışması (önbellek yarım güncellenmişse): bu sürümün beklediği öğeler
+  // sayfada yoksa önbellekleri boşalt, dosyaları sunucudan tazele ve bir kez yeniden yükle.
+  const NEED = ['ram', 'uMk', 'mkBox', 'memView', 'memCard'];
+  if (NEED.some(id => !$(id))) {
+    const key = 'h404-repair';
+    if (!sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, '1');
+      (async () => {
+        try {
+          if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+          if (self.caches) for (const k of await caches.keys()) await caches.delete(k);
+          const files = [...document.scripts].map(s => s.src).concat([...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.href));
+          await Promise.all(files.concat([location.href.split('#')[0]]).map(u => fetch(u, { cache:'reload' }).catch(() => {})));
+        } catch (e) { /* onarım denemesi başarısızsa da yeniden yükle */ }
+        location.replace(location.pathname + '?r=' + Date.now());
+      })();
+      return;
+    }
+  } else {
+    sessionStorage.removeItem('h404-repair');
+  }
+
   gfx.buildSprites();
   // Menü arka planı kart baskısı içerir: dil değişince yeniden çiz
   H404.onLang(() => { state.menuBg = gfx.renderBoardCached(data.STAGES[1]); });
   ui.openHome();
+  ui.playIntro();
 
   // Uyarlanabilir kalite: kareler sürekli uzarsa (≈ 55 fps altı) çizim çözünürlüğü kademeli düşer,
   // uzun süre rahat kalırsa geri çıkar. Sekme arka plandayken / takılmalarda gelen uzun kareler sayılmaz.
@@ -31,8 +54,14 @@
     vw.layoutView();
   }
 
-  let last = performance.now(), ambMode = '';
+  let last = performance.now(), ambMode = '', errN = 0;
+  // Bir karede çıkan hata oyun döngüsünü durdurmasın: sonraki kare yine çizilir
   function frame(now) {
+    requestAnimationFrame(frame);
+    try { step(now); }
+    catch (e) { if (errN++ < 5) console.error(e); }
+  }
+  function step(now) {
     qualityTick(now - last);
     const dt = Math.min(.05, (now - last) / 1000);
     last = now;
@@ -66,7 +95,6 @@
       pop.style.left = sp.x + 'px';
       pop.style.top = sp.y + 'px';
     }
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 

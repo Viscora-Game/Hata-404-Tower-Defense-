@@ -249,6 +249,47 @@
   }
   const playGo = idx => homeTransition('play', () => openBrief(idx, 'home'));
 
+  // ------------------ açılış introsu ------------------
+  // Uygulama açılırken (oturumda bir kez): kısa bir sistem açılışı → tehdit uyarısı → ana ekrana yumuşak geçiş.
+  // Dokunma / tuş ile atlanır; hareket azaltma açıksa yalnızca kısa bir kararma geçişi.
+  function playIntro() {
+    if (sessionStorage.getItem('h404-intro') || /[?&]r=/.test(location.search)) return;
+    sessionStorage.setItem('h404-intro', '1');
+    const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const el = document.createElement('div');
+    el.id = 'intro';
+    const lines = [
+      ['dim', 'HATA-404 BIOS · ANTIVIRUS-DEFENSE'],
+      ['',    L('> Bellek denetimi ............ OK')],
+      ['',    L('> Çekirdek ................... OK')],
+      ['',    L('> Ağ taraması ................ ')],
+    ];
+    el.innerHTML = `<div class="inTerm">${lines.map(([c, t], i) => `<div class="inL ${c}" data-i="${i}">${t}</div>`).join('')}` +
+      `<div class="inL warn" data-i="${lines.length}">${L('TEHDİT ALGILANDI · SAVUNMA BAŞLATILIYOR')}</div></div>`;
+    $('game').append(el);
+    let done = false;
+    const timers = [];
+    const finish = () => {
+      if (done) return;
+      done = true;
+      timers.forEach(clearTimeout);
+      el.classList.add('out');
+      if (!reduce) {
+        const h = $('sHome');
+        h.classList.add('back');
+        setTimeout(() => h.classList.remove('back'), 450);
+      }
+      setTimeout(() => el.remove(), 420);
+    };
+    if (reduce) { timers.push(setTimeout(finish, 350)); return; }
+    const show = (i, t) => timers.push(setTimeout(() => el.querySelector(`[data-i="${i}"]`)?.classList.add('on'), t));
+    show(0, 150); show(1, 450); show(2, 700); show(3, 950); show(4, 1350);
+    timers.push(setTimeout(() => el.classList.add('alert'), 1350));
+    timers.push(setTimeout(finish, 2500));
+    el.addEventListener('pointerdown', finish);
+    addEventListener('keydown', finish, { once:true });
+  }
+
   function openHome() {
     sim.leaveGame();
     const prev = document.querySelector('.screen.show');
@@ -397,6 +438,6 @@
 
   Object.assign(H404.ui, {
     hideScreens, show, screenOpen, fsEl, fsOk, appMode, paintFull,
-    openHome, openMenu, openBrief, refreshBriefMap, homeTransition,
+    openHome, openMenu, openBrief, refreshBriefMap, homeTransition, playIntro,
   });
 })(window.H404);

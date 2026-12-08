@@ -163,6 +163,7 @@
   let ramKey = '';
   function drawRam() {
     const G = state.G, c = $('ram');
+    if (!c) return;
     const W = c.clientWidth, Hh = c.clientHeight;
     if (!W || !Hh) return;
     const cap = G.ramCap, used = Math.min(cap, G.ramUsed), eat = Math.min(used, G.ramEat);

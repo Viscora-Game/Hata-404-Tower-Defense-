@@ -281,6 +281,7 @@
   }
 
   function paintDisp(c, text, col = '#ffb347', digits = 0, kind = null) {
+    if (!c) return;
     const w = c.clientWidth || parseFloat(c.style.width) || 90, h = c.clientHeight || 30, k = 3;
     const key = `${text}|${w}|${h}|${col}|${kind}`;
     if (c._k === key) return;

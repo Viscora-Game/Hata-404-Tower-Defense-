@@ -2,7 +2,7 @@
  *  SERVİS ÇALIŞANI — ÇEVRİMDIŞI OYNAMA (Play Store / ana ekran uygulaması)
  *  Dosya eklediğinde ASSETS'e yaz ve VERSION'ı artır; eski önbellek silinir.
  * ===================================================================== */
-const VERSION = 'h404-v1.2.48';
+const VERSION = 'h404-v1.2.50';
 const ASSETS = [
   './',
   'index.html',
@@ -48,7 +48,11 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache:'reload' → tarayıcının HTTP önbelleği atlanır; sunucu dosyaları 10 dk önbelleğe aldığı için
+  // aksi hâlde yeni sürümün önbelleğine eski index.html ile yeni kod karışık girebilir
+  e.waitUntil(caches.open(VERSION)
+    .then(c => c.addAll(ASSETS.map(u => new Request(u, { cache:'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -59,9 +63,15 @@ self.addEventListener('activate', e => {
   );
 });
 
-// Önce önbellek; yoksa ağ (ve başarılı yanıtı önbelleğe ekle)
+// Sayfanın kendisi (gezinme): önce ağ, çevrimdışıysa önbellek → güncel HTML her zaman güncel koda denk gelir
+// Diğer dosyalar: önce önbellek; yoksa ağ (ve başarılı yanıtı önbelleğe ekle)
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  if (e.request.mode === 'navigate') {
+    e.respondWith(fetch(e.request, { cache:'no-store' })
+      .catch(() => caches.match(e.request, { ignoreSearch:true }).then(hit => hit || caches.match('index.html'))));
+    return;
+  }
   e.respondWith(
     caches.match(e.request, { ignoreSearch:true }).then(hit => hit || fetch(e.request).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }

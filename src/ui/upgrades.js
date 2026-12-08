@@ -198,9 +198,9 @@
 
   function renderUpgrades() {
     paintDisp($('uPts'), state.save.pts, '#ffb347', 4, 'y');
-    paintDisp($('uMk'), sv.memSave().mk, '#c79bff', 2);
-    const mkIc = $('mkBox').querySelector('.mkIc');
-    if (!mkIc.firstChild) mkIc.append(nodeIcon('mem_mk', 22));
+    if ($('uMk')) paintDisp($('uMk'), sv.memSave().mk, '#c79bff', 2);
+    const mkIc = $('mkBox')?.querySelector('.mkIc');
+    if (mkIc && !mkIc.firstChild) mkIc.append(nodeIcon('mem_mk', 22));
 
     const sUp = $('sUp');
     sUp.classList.toggle('gridMode', upView === 'grid');
