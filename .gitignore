@@ -3,3 +3,10 @@ claude-hata-raporu.txt
 twa/
 *.keystore
 *.jks
+
+# Fragman araçları: bağımlılıklar, ara kayıtlar ve çıktılar
+trailer/node_modules/
+trailer/work/
+trailer/out/
+trailer/audio/
+trailer/__pycache__/
