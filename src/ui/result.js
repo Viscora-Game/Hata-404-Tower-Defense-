@@ -32,6 +32,10 @@
       '-'.repeat(32),
       ...(G.perfBonus ? [lead(T('KUSURSUZ'), `+${G.perfBonus} P`)] : []),
       lead(T('KAZANILAN'), `+${earned} P`),
+      ...(G.mkParts || []).flatMap(p => [
+        lead(T('PARÇA ÖDÜLÜ'), `+${data.MK.partYama} P`),
+        lead(T('MİKROKOD'), `+1 · ${up((data.PARTS.find(x => x.id === p) || {}).name || p)}`),
+      ]),
       lead(T('TOPLAM'), `${state.save.pts} P`),
     ];
     if (G.firstClear) {
@@ -40,6 +44,7 @@
       for (const n of un) lines.push(`+ ${T('SAVUNMA')}: ${n}`);
       if (STAGES[G.idx + 1]) lines.push(`+ ${T('BÖLÜM')}: ${stageCode(G.idx + 1)} ${STAGES[G.idx + 1].name}`);
     }
+    if (STAGES[G.idx + 1]) H404.sim.prewarm(G.idx + 1);
     const stampCls = G.perfect ? 'stamp perf' : 'stamp';
     const stampTxt = G.perfect ? T('KUSURSUZ') : T('TEMİZ');
     $('resBody').innerHTML = `<div class="paper"><div class="ph">HATA 404 · TOWER DEFENSE<br>${T('TARAMA RAPORU')} · #${String(G.idx + 1).padStart(4, '0')}</div><pre>${esc(lines.join('\n'))}</pre><div class="${stampCls}">${stampTxt}</div></div>`;
@@ -48,7 +53,7 @@
   function renderLose(earned) {
     const G = state.G, tok = state.resToken, best = topDef(G);
     const top = Object.entries(G.leaks).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    const pr = Math.min(99, Math.round(G.time / G.st.duration * 100));
+    const pr = Math.min(99, Math.round(G.si / Math.max(1, G.spawns.length) * 100));
     const code = (0xC0000000 + ((G.kills * 2654435761) >>> 8 & 0xffffff)).toString(16).toUpperCase();
     const L = [
       ['r', T('*** ÇEKİRDEK HATASI ***')],
@@ -109,6 +114,7 @@
       lead(T('REKOR'), fmtTime(rec.time)),
       '-'.repeat(32),
       lead(T('KAZANILAN'), `+${earned} P`),
+      ...(G.mkBench ? [lead(T('MİKROKOD'), T('+1 (günlük)'))] : []),
       lead(T('TOPLAM'), `${state.save.pts} P`),
     ];
     const stampCls = G.newRecord ? 'stamp perf' : 'stamp';

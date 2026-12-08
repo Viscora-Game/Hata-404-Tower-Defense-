@@ -23,9 +23,10 @@
   }
 
   function layoutView() {
-    view.dpr = Math.min(2, window.devicePixelRatio || 1);
+    view.dpr = Math.min(2, state.dprCap || 2, window.devicePixelRatio || 1);
     cv.width = Math.round(innerWidth * view.dpr);
     cv.height = Math.round(innerHeight * view.dpr);
+    view.gen = (view.gen || 0) + 1;
     const inGame = !!state.G;
     const l = inGame ? $('railL').getBoundingClientRect().right : 0;
     // Harita sağ panelin altına uzanır: panel açılıp kapanınca boyut değişmez

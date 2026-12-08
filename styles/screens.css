@@ -65,6 +65,15 @@
 
 /* --- Bölümler: etkileşimli anakart haritası + parça inceleme paneli --- */
 .moboBoard{max-width:960px !important}
+/* Anakart paneli: devre izi dokusu yok (göz yormasın), yalnızca düz zemin ve köşe delikleri */
+.board.moboBoard{
+  background:
+    radial-gradient(circle at 14px 14px,#040705 0 4px,var(--gold) 4.5px 7.5px,transparent 8px),
+    radial-gradient(circle at calc(100% - 14px) 14px,#040705 0 4px,var(--gold) 4.5px 7.5px,transparent 8px),
+    radial-gradient(circle at 14px calc(100% - 14px),#040705 0 4px,var(--gold) 4.5px 7.5px,transparent 8px),
+    radial-gradient(circle at calc(100% - 14px) calc(100% - 14px),#040705 0 4px,var(--gold) 4.5px 7.5px,transparent 8px),
+    linear-gradient(160deg,#16392a,#0b2116);
+}
 .moboBoard .mTop{gap:10px}
 #mBoardTitle{font-size:22px;white-space:nowrap;flex:none}
 .moboTabs{
@@ -867,7 +876,6 @@ html[lang="en"] .foe.new::after{content:'NEW'}
   #sUp .upHead{padding:0 10px 0 11px}
 }
 /* Ana ekrandan açılan Ayarlar: arkada harita/oyun görünmesin, düz koyu zemin */
-#game.menu #sSet{background:radial-gradient(ellipse at 50% 45%,#0c2017,#040906)}
 
 /* --- Kompakt kahraman başlığı & tıklanınca açılan detay pop-up'ı --- */
 .upBoard{position:relative}
@@ -935,7 +943,23 @@ html[lang="en"] .foe.new::after{content:'NEW'}
 .stamp.perf{color:#a86c14;border-color:#c98a22}
 
 /* Menü modunda tüm ekranlar opak koyu PCB zemini kullanır: panel geçişlerinde harita parlamaz */
-#game.menu .screen{background:radial-gradient(ellipse at 50% 45%,#0c2017,#040906)}
+#game.menu .screen,#game.menu #sSet{
+  /* Sade ama boş durmayan zemin: yalnızca büyük, yumuşak ışık alanları (ince desen yok, göz yormaz) */
+  background:
+    radial-gradient(ellipse 65% 55% at 12% 8%,rgba(46,120,82,.20),transparent 70%),
+    radial-gradient(ellipse 60% 50% at 90% 95%,rgba(201,163,90,.06),transparent 70%),
+    radial-gradient(ellipse at 50% 45%,#0e271b,#040906);
+}
+/* Kart çerçevesi: ekran kenarında yalnızca ince bir hat */
+#game.menu .screen:not(#sHome):not(#sMenu)::before{
+  content:'';
+  position:absolute;
+  inset:calc(10px + env(safe-area-inset-top,0px)) calc(10px + var(--sr)) calc(10px + env(safe-area-inset-bottom,0px)) calc(10px + var(--sl));
+  border:1px solid rgba(120,200,150,.09);
+  border-radius:16px;
+  pointer-events:none;
+  z-index:-1;
+}
 #game.menu .screen.show{animation:none}
 
 /* Mobil yatay ekranlarda oyun alanı ve bölüm seçme (anakart) ekranına daha fazla alan aç */
@@ -947,10 +971,21 @@ html[lang="en"] .foe.new::after{content:'NEW'}
   #hud{height:136px}
   #defs{grid-template-columns:repeat(3,31px);gap:4px 3px}
   .dkey{width:31px;height:37px;padding:1px 0 2px}
-  .dkey canvas{width:20px;height:20px}
+  .dkey canvas{width:22px !important;height:22px !important}
   .dkey .cnt{min-width:19px;padding:1px 3px;font-size:9.5px}
   #bAct{width:96px;height:42px;font-size:12.5px}
   #bClear{width:96px;height:28px;font-size:11px}
+  #stageName{letter-spacing:.06em;font-size:10px}
+  #bayt{height:20px}
+  #ram{height:19px;margin-top:0}
+  .baytBox{gap:1px}
+  /* Bilgi şeridi telefonda tek satır: açıklama gizlenir, ad ve değerler yan yana; haritayı kapatmaz */
+  #info{bottom:5px}
+  #infoIn{gap:7px;padding:3px 10px 3px 4px;font-size:11px;line-height:1.25}
+  #infoIn canvas{width:24px !important;height:24px !important}
+  #infoIn .iD{display:none}
+  #infoIn .iBody{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}
+  #infoIn .chips{margin-top:0;gap:7px;font-size:10.5px}
 
   /* Bölüm seçme: kompakt üst/alt şerit + belirgin biçimde büyük anakart haritası */
   #sMenu .moboBoard{padding:7px 12px;max-height:100%;display:flex;flex-direction:column}
@@ -1284,7 +1319,103 @@ html[lang="en"] .foe.new::after{content:'NEW'}
 #sHome .hKeys,#sHome .hCorner{transition:opacity .22s ease,transform .3s ease}
 #sHome.going .hKeys{opacity:0;transform:translateY(18px);pointer-events:none}
 #sHome.going .hCorner{opacity:0;transform:translateY(-12px);pointer-events:none}
+#sHome.back .hKeys{animation:hBackKeys .34s cubic-bezier(.2,.8,.3,1) both}
+#sHome.back .hCorner{animation:hBackCorner .34s cubic-bezier(.2,.8,.3,1) both}
+@keyframes hBackKeys{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes hBackCorner{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+.screen.leaving{display:flex;pointer-events:none;z-index:11;animation:screenOut .28s ease-in both}
+.screen.leaving > .board,.screen.leaving > .resWrap{animation:softOut .28s cubic-bezier(.5,0,.75,.4) both}
+@keyframes screenOut{from{opacity:1}to{opacity:0}}
+@keyframes softOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}
+@media (prefers-reduced-motion:reduce){#sHome.back .hKeys,#sHome.back .hCorner{animation:none}}
 /* Hedef ekran: kısa, sade beliriş (parlama yok) */
 .screen.softIn > .board,.screen.softIn > .resWrap{animation:softIn .32s cubic-bezier(.2,.8,.3,1) both}
 @keyframes softIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.screen.softIn > .board{animation:none}}
+
+/* ------------------ Bellek ağacı (yetenek ağacının 2. sayfası) ------------------ */
+.upSeg{display:inline-flex;flex:none;border:1.5px solid rgba(230,238,224,.22);border-radius:7px;overflow:hidden;background:rgba(0,0,0,.3)}
+.upSeg button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:7px 12px;font:800 12.5px/1 var(--ui);letter-spacing:.03em;color:var(--muted);transition:background .14s,color .14s}
+.upSeg button + button{border-left:1.5px solid rgba(230,238,224,.16)}
+.upSeg button.on{background:rgba(201,163,90,.2);color:var(--silk)}
+.upSeg button:not(.on):hover{color:var(--silk)}
+.upSeg .led{width:6px;height:6px}
+#sUp.gridMode #tabs,#sUp.memMode #tabs{align-items:center;gap:10px;flex-wrap:nowrap;min-width:0}
+.mkBox{flex-direction:row !important;align-items:center;gap:6px}
+.mkBox .mkIc{display:inline-flex;color:#c79bff}
+.mkBox .mkIc canvas{width:22px !important;height:22px !important;display:block}
+#uMk{width:38px;height:30px}
+#memView{display:none;gap:14px;align-items:stretch;min-height:0}
+#sUp.memMode #memView{display:flex}
+#sUp.memMode .upBody,#sUp.memMode #defGrid{display:none}
+#memArea{position:relative;flex:1;min-width:0;min-height:340px;border-radius:8px;
+  background:radial-gradient(circle at 50% 50%,rgba(199,155,255,.08),transparent 60%),rgba(0,0,0,.22);
+  border:1.5px solid rgba(230,238,224,.12)}
+#memSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#memSvg path{fill:none;stroke-width:2.2;vector-effect:non-scaling-stroke;stroke:rgba(230,238,224,.14)}
+#memSvg path.open{stroke:color-mix(in srgb,var(--mc) 45%,transparent);stroke-dasharray:4 5}
+#memSvg path.on{stroke:var(--mc);stroke-width:3;stroke-dasharray:6 8;animation:flow 1.2s linear infinite}
+#memNodes{position:absolute;inset:0}
+.mnd{all:unset;position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;width:72px;text-align:center}
+.mnd .mic{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#0a120e;
+  border:2px solid color-mix(in srgb,var(--mc) 35%,#2a3a30);color:color-mix(in srgb,var(--mc) 55%,#6f7d74);transition:transform .14s,border-color .14s}
+.mnd .mic canvas{width:32px !important;height:32px !important}
+.mnd.ctr .mic{width:56px;height:56px}
+.mnd.ctr .mic canvas{width:40px !important;height:40px !important}
+.mnd .mnm{font:700 10.5px/1.1 var(--ui);color:var(--silk);text-shadow:0 1px 2px #000}
+.mnd .mco{display:inline-flex;align-items:center;gap:4px;font:700 9.5px/1 var(--ui);color:var(--amber);background:rgba(0,0,0,.55);padding:2px 5px;border-radius:4px}
+.mnd .mco svg.i{width:10px;height:10px}
+.mnd .mkI{display:inline-flex;align-items:center;gap:1px;color:#c79bff}
+.mnd .mkI svg.i{width:11px;height:11px}
+.mbr{position:absolute;transform:translate(-50%,-50%);font:800 9.5px/1 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:color-mix(in srgb,var(--mc) 70%,#8a968f);pointer-events:none;white-space:nowrap}
+.mnd:hover .mic{transform:scale(1.06)}
+.mnd.own .mic{border-color:var(--mc);color:var(--mc);background:color-mix(in srgb,var(--mc) 14%,#0a120e)}
+.mnd.own .mco{color:var(--mc)}
+.mnd.can .mic{border-color:var(--amber);color:var(--silk);box-shadow:0 0 0 3px rgba(255,179,71,.18)}
+.mnd.lock{opacity:.5}
+.mnd.lock .mco{color:var(--muted)}
+.mnd.sel .mic{outline:2px solid var(--silk);outline-offset:3px}
+#memCard{width:236px;flex:none;padding:12px;display:flex;flex-direction:column;gap:9px;position:relative;
+  border:1.5px solid rgba(230,238,224,.28);border-radius:7px;background:rgba(0,0,0,.32);animation:cardIn .22s ease-out both}
+#memCard .ch{display:flex;gap:10px;align-items:center}
+#memCard h3{margin:2px 0 0;font:800 15px/1.15 var(--ui);color:var(--silk)}
+#memCard .eff{font-size:12.5px;line-height:1.35;color:var(--text)}
+.mic.big{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:#0a120e;border:2px solid var(--mc);color:var(--mc)}
+.mic.big canvas{width:32px !important;height:32px !important}
+.mcost{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted)}
+.mcost b{color:var(--silk)}
+.mcost small{opacity:.75}
+.mkHint{font-size:10.5px;line-height:1.35;color:#c9b3ef}
+.mkWays{display:flex;flex-direction:column;gap:6px;font-size:11.5px;line-height:1.35;color:var(--text)}
+.mkWays > div{display:flex;gap:6px;align-items:flex-start}
+.mkWays svg.i{width:13px;height:13px;flex:none;margin-top:1px;color:#c79bff}
+.mkWays b{color:#d9c2ff}
+.mkParts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.mkPart{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:3px 6px;border-radius:4px;background:rgba(0,0,0,.35);font:700 9.5px/1.2 var(--ui);color:var(--muted)}
+.mkPart b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkPart i{font-style:normal;flex:none}
+.mkPart.got{color:#c79bff}
+.mkPart svg.i{width:10px;height:10px}
+.pgIn{animation:pvSwapIn .26s cubic-bezier(.22,.8,.3,1) both}
+@media (prefers-reduced-motion:reduce){#memSvg path.on,.pgIn,#memCard{animation:none}}
+@media (max-height:430px){
+  .upSeg button{padding:6px 8px;font-size:11px}
+  #sUp.gridMode #tabs .upCrumb,#sUp.memMode #tabs .upCrumb{display:none}
+  #uMk{width:30px;height:24px}
+  .mkBox .silk{display:none}
+  #sUp.memMode .upBoard{display:flex;flex-direction:column}
+  #memView{flex:1;gap:8px}
+  #memArea{min-height:calc(var(--vh) - 92px)}
+  .mbr{font-size:8px;letter-spacing:.1em}
+  #memCard{width:200px;padding:8px;gap:6px;overflow-y:auto;scrollbar-width:thin}
+  #memCard .eff{font-size:11px}
+  .mnd{width:64px;gap:2px}
+  .mnd .mic{width:34px;height:34px}
+  .mnd .mic canvas{width:25px !important;height:25px !important}
+  .mnd.ctr .mic{width:42px;height:42px}
+  .mnd.ctr .mic canvas{width:31px !important;height:31px !important}
+  .mnd .mnm{font-size:9px}
+  .mnd .mco{font-size:8.5px;padding:1px 4px}
+  .mkWays{font-size:10.5px;gap:4px}
+  .mkParts{gap:3px}
+}

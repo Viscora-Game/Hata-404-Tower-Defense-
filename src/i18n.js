@@ -45,5 +45,6 @@
   document.documentElement.lang = lang;
 
   Object.assign(H404, { lang, L, EN, onLang, setLang });
-  Object.assign(H404.util, { L, up, loc });
+  const num = n => (+n).toLocaleString(loc(), { maximumFractionDigits:1 });
+  Object.assign(H404.util, { L, up, loc, num });
 })(window.H404);

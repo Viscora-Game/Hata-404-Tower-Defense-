@@ -38,13 +38,30 @@
     return gr;
   }
 
-  function glow(g, x, y, r, col, a = 1) {
-    const gr = g.createRadialGradient(x, y, 0, x, y, r);
-    gr.addColorStop(0, rgba(col, Math.min(1, .55 * a)));
+  // Işıma: her çağrıda degrade kurmak yerine renk başına bir kez çizilen 64 px'lik
+  // radyal görüntü ölçeklenir (aynı doğrusal düşüş; CPU ve GPU yükü çok daha az)
+  const GLOW = new Map();
+  function glowSprite(col) {
+    let c = GLOW.get(col);
+    if (c) return c;
+    c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, rgba(col, 1));
     gr.addColorStop(1, rgba(col, 0));
     g.fillStyle = gr;
-    circ(g, x, y, r);
-    g.fill();
+    g.fillRect(0, 0, 64, 64);
+    GLOW.set(col, c);
+    return c;
+  }
+  function glow(g, x, y, r, col, a = 1) {
+    if (r <= 0) return;
+    const k = Math.min(1, .55 * a);
+    if (k <= 0) return;
+    const ga = g.globalAlpha;
+    g.globalAlpha = ga * k;
+    g.drawImage(glowSprite(col), x - r, y - r, r * 2, r * 2);
+    g.globalAlpha = ga;
   }
 
   function lens(g, x, y, r, col) {
@@ -226,22 +243,71 @@
     g.restore();
   }
 
-  function paintDisp(c, text, col = '#ffb347', digits = 0) {
+  // ------------------ Para birimi sembolleri ------------------
+  // y = Yama (köşeli Y + altında yama bandı), b = Bayt (pahlı köşeli çip B + ortada çizgi).
+  // Ortak kutu: x 2..36, y 3..41 (34×38).
+  const CUR = {
+    y: { s:['M8 5 L20 19 L32 5', 'M20 19 V39'], f:['M14 24 H31 L27 29 H14 Z'], cap:'square' },
+    b: { s:['M13 6 H27 L31 10 V17 L27 21 H13 Z', 'M13 21 H28 L33 26 V34 L28 38 H13 Z'], r:['M4 21 H20'], cap:'square' },
+  };
+  const CUR_W = 34 / 38;
+  const curP = {};
+  const curPath = d => curP[d] || (curP[d] = new Path2D(d));
+
+  // Kanvasa sembol: (x, y) sol üst köşe, h yükseklik
+  function drawCur(g, kind, x, y, h, col, glowOn = true) {
+    const C = CUR[kind], s = h / 38;
+    g.save();
+    g.translate(x - 2 * s, y - 3 * s);
+    g.scale(s, s);
+    g.strokeStyle = g.fillStyle = col;
+    g.lineWidth = 4.6;
+    g.lineJoin = 'miter';
+    if (glowOn) { g.shadowColor = col; g.shadowBlur = h * .3 / s; }
+    g.lineCap = C.cap;
+    for (const d of C.s) g.stroke(curPath(d));
+    g.lineCap = 'round';
+    for (const d of C.r || []) g.stroke(curPath(d));
+    for (const d of C.f || []) g.fill(curPath(d));
+    g.restore();
+  }
+
+  // Metin içi sembol (rengi yazıdan alır)
+  function cur(kind) {
+    const C = CUR[kind];
+    return `<svg class="cur cur-${kind}" viewBox="2 3 34 38" aria-label="${kind === 'y' ? 'Yama' : 'Bayt'}"><g fill="none" stroke="currentColor" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="${C.cap}">${
+      C.s.map(d => `<path d="${d}"/>`).join('')}${(C.r || []).map(d => `<path d="${d}" stroke-linecap="round"/>`).join('')}</g>${
+      (C.f || []).map(d => `<path d="${d}" fill="currentColor"/>`).join('')}</svg>`;
+  }
+
+  function paintDisp(c, text, col = '#ffb347', digits = 0, kind = null) {
     const w = c.clientWidth || parseFloat(c.style.width) || 90, h = c.clientHeight || 30, k = 3;
-    const key = `${text}|${w}|${h}|${col}`;
+    const key = `${text}|${w}|${h}|${col}|${kind}`;
     if (c._k === key) return;
     c._k = key;
     c.width = w * k;
     c.height = h * k;
     const g = c.getContext('2d');
     g.scale(k, k);
-    const str = String(text).padStart(digits, ' ');
-    const sh = h * .6;
-    drawSeg(g, str, w - 8, (h - sh) / 2, sh, col, 'right');
+    const sh = h * .6, y = (h - sh) / 2;
+    let str = String(text).padStart(digits, ' ');
+    if (kind) {
+      // Sembol solda durur; sığmazsa boş (sönük) haneler kısılır
+      const ch = sh * 1.08, cw = ch * CUR_W, room = () => w - 8 - segWidth(str, sh) - sh * .3 - cw;
+      while (room() < 3 && str[0] === ' ') str = str.slice(1);
+      const cx = Math.max(3, Math.min(5, room()));
+      g.save();
+      g.translate(0, y + sh);
+      g.transform(1, 0, -.07, 1, 0, 0);
+      g.translate(0, -(y + sh));
+      drawCur(g, kind, cx, y + (sh - ch) / 2, ch, col);
+      g.restore();
+    }
+    drawSeg(g, str, w - 8, y, sh, col, 'right');
   }
 
   Object.assign(H404.gfx, {
     hexRgb, shade, rgba, poly, circ, metal, glow, lens, plate, screws,
-    mkCanvas, paintCanvas, pcbTexCanvas, segWidth, drawSeg, paintDisp,
+    mkCanvas, paintCanvas, pcbTexCanvas, segWidth, drawSeg, paintDisp, drawCur, cur,
   });
 })(window.H404);

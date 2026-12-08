@@ -65,15 +65,24 @@
   opacity:.62;
 }
 #stageName .nm{
-  display:block;
+  /* Uzun parça adları kesilmez, en fazla iki satıra iner (ör. USB / BELLEK) */
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
   max-width:100%;
   overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
+  white-space:normal;
+  overflow-wrap:break-word;
 }
 #hud{width:100%;height:160px;display:block}
 .keys{display:flex;flex-direction:column;gap:9px;width:100%}
 .keys .key{width:100%;padding:0}
+/* Para birimi sembolleri: Yama (Y) ve Bayt (B), yazının rengini alır */
+svg.cur{display:inline-block;width:.78em;height:.9em;vertical-align:-.08em;margin-right:.08em;overflow:visible;flex:none}
+/* Sağ panel başlığı: bölüm içi para (Bayt) göstergesi */
+.baytBox{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%}
+#bayt{width:100%;max-width:112px;height:26px}
+#ram{width:100%;max-width:112px;height:24px;display:block;margin-top:2px}
 
 /* --- Savunma slotları --- */
 #defs{display:grid;grid-template-columns:repeat(3,36px);gap:5px 5px}
@@ -118,6 +127,16 @@
 .dkey.locked{--kf:#5f5c54;--kf2:#4b4841;--ks:#262420;--kt:#d8cfb8}
 .dkey.locked canvas,.dkey.locked .cnt{visibility:hidden}
 .dkey.locked .lk{display:grid}
+/* Yüksekliği yeten ekranlarda (masaüstü, tablet) 3 küçük sütun yerine 2 büyük sütun:
+   panel genişliği aynı kalır (harita kapanmaz), boş kalan dikey alan kullanılır */
+@media (min-height:600px){
+  #defs{grid-template-columns:repeat(2,52px);gap:7px 8px}
+  .dkey{width:52px;height:62px;padding:2px 0 4px}
+  .dkey canvas{width:40px !important;height:40px !important;margin-top:2px}
+  .dkey .k{top:3px;left:4px;font-size:8px}
+  .dkey .cnt{min-width:26px;font-size:11.5px;padding:2px 5px}
+  .dkey.down::after{top:4px;right:5px}
+}
 
 #bAct{width:112px;height:50px;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
 #bAct .chg{display:flex;gap:3px}

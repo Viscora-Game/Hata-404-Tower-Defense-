@@ -6,7 +6,7 @@
 
   const { state, util, data, save: sv, map: mp, audio, view: vw } = H404;
   const { W, H, TAU, $, d2 } = util;
-  const { ENEMY, DEF, OC, STAGES, BENCH_STAGE, gateCode, stageCode } = data;
+  const { ENEMY, DEF, OC, STAGES, BENCH_STAGE, gateCode, stageCode, PRICE, ECON, WAVE, MEM, RAM } = data;
   const { Snd, buzz } = audio;
   const { L } = H404;
 
@@ -24,27 +24,133 @@
       }
       return pool[0][0];
     };
-    for (let i = 0; i < st.total; i++) {
-      const f = i / st.total;
-      list.push({ time: st.duration * Math.pow(f, .75) + Math.random() * .4, frac:f, type:pick(f) });
+    // Dalgalar: süre nW pencereye bölünür, aralarına WAVE.gap sn mola girer.
+    // Düşman sayısı spawnK ile azalır, canları aynı oranda artar (toplam can korunur).
+    const nW = Math.max(WAVE.min, Math.min(WAVE.max, Math.round(st.duration / WAVE.per)));
+    const win = st.duration / nW, n = Math.max(1, Math.round(st.total * WAVE.spawnK));
+    const at = f => {
+      const w = Math.min(nW - 1, Math.floor(f * nW)), lf = f * nW - w;
+      return w * (win + WAVE.gap) + win * lf;
+    };
+    for (let i = 0; i < n; i++) {
+      const f = i / n;
+      list.push({ time: at(f) + Math.random() * .4, frac:f, type:pick(f), hpK:1 / WAVE.spawnK });
     }
+    // Patronlar bulundukları dalganın sonuna doğru gelir
     for (const [f, type] of st.events) {
-      list.push({ time: st.duration * Math.pow(f, .75), frac:f, type });
+      const w = Math.min(nW - 1, Math.floor(f * nW));
+      list.push({ time: w * (win + WAVE.gap) + win * .8, frac:f, type, hpK:1 });
     }
-    return list.sort((a, b) => a.time - b.time);
+    list.sort((a, b) => a.time - b.time);
+    list.waves = Array.from({ length:nW }, (_, w) => ({ start:w * (win + WAVE.gap), end:w * (win + WAVE.gap) + win }));
+    return list;
+  }
+
+  // ------------------ Bayt ekonomisi ------------------
+  const priceAt = (type, owned) => Math.round(PRICE[type] * (1 + ECON.esc * owned) / 5) * 5;
+  const priceOf = type => priceAt(type, countOf(type));
+  // Ağaçtaki haklarla kurulabilecek ordunun Bayt değeri: bütçenin ölçeği
+  function armyValue() {
+    let v = 0;
+    for (const type in DEF) {
+      if (!sv.isUnlocked(type)) continue;
+      const c = sv.dstats(type).count;
+      for (let i = 0; i < c; i++) v += priceAt(type, i);
+    }
+    return v;
+  }
+  // ------------------ RAM ------------------
+  // Ağaçta açılan ordunun belleği: kapasite bundan türetilir
+  function armyMem() {
+    let m = 0;
+    for (const type in DEF) if (sv.isUnlocked(type)) m += MEM[type] * sv.dstats(type).count;
+    return m;
+  }
+  // Bir savunmanın gerçek bellek kullanımı (bellek ağacı verimi dahil)
+  const memOf = type => MEM[type] * (state.G ? state.G.ms.useK : 1);
+  const memStatic = G => { let m = 0; for (const d of G.defs) m += memOf(d.type); return m; };
+  // Anlık kullanım: kurulu savunmalar + hız aşırtma fazlası + belleği yiyen tehditler
+  function ramCalc(G) {
+    let m = 0;
+    const ocK = G.ms.ocFree ? 0 : RAM.ocK;
+    for (const d of G.defs) m += memOf(d.type) * (d.ocT > 0 ? 1 + ocK : 1);
+    let eat = 0;
+    if (G.mode === 'battle') for (const e of G.enemies) { const k = RAM.eat[e.type]; if (k && !e.dead) eat += k; }
+    eat = Math.min(eat * G.ms.eatK, RAM.eatMax) * G.ramCap;
+    G.ramUsed = m + eat;
+    G.ramEat = eat;
+    G.ramFree = 1 - G.ramUsed / G.ramCap;
+    const f = G.ramFree;
+    const ok = G.ms.okAt, sk = G.ms.slowK;
+    G.ramM = f >= ok ? 1 : f <= RAM.low ? 1 - sk : 1 - sk * (ok - f) / (ok - RAM.low);
+  }
+  const ramFits = (G, type) => memStatic(G) + memOf(type) <= G.ramCap + 1e-6;
+  // Bellek darlığında takılmalar: önce uyarı (lagW), sonra kısa donma (lagF)
+  function ramLag(G, dt) {
+    if (G.ramFree > RAM.low) { G.lagT = Math.max(G.lagT, 2); return; }
+    G.lagT -= dt;
+    if (G.lagT > 0) return;
+    const k = Math.max(0, G.ramFree) / RAM.low;
+    G.lagT = (RAM.every[1] + (RAM.every[0] - RAM.every[1]) * k) * G.ms.lagK;
+    const pool = G.defs.filter(d => d.type !== 'wall' && !(d.lagW > 0) && !(d.lagF > 0));
+    if (!pool.length) return;
+    const d = pool[Math.floor(Math.random() * pool.length)];
+    d.lagW = RAM.warn;
+    if (!G.seenLag) {
+      G.seenLag = true;
+      H404.ui.toast(L('Bellek doldu: savunmalar ara ara takılıyor. Fazla savunmayı azalt ya da belleği yiyen tehditleri temizle.'));
+    }
+  }
+
+  function earn(n) {
+    const G = state.G;
+    if (!G || n <= 0) return;
+    G.bayt += n;
+  }
+
+  // Bölüm zemini önbelleği: brifing/sonuç ekranındayken boşta çizilir, Başlat'ta takılma olmaz
+  let bgCache = null;
+  const bgKey = idx => `${idx}|${H404.lang}`;
+  function boardFor(idx, map, st) {
+    if (bgCache && bgCache.k === bgKey(idx)) return bgCache.bg;
+    const bg = H404.gfx.renderBoard(map, 11 + (idx === 'bench' ? 404 : idx) * 977, st);
+    bgCache = { k:bgKey(idx), bg };
+    return bg;
+  }
+  function prewarm(idx) {
+    if (idx == null || (bgCache && bgCache.k === bgKey(idx))) return;
+    const st = idx === 'bench' ? BENCH_STAGE : STAGES[idx];
+    if (!st) return;
+    const run = () => { if (!(bgCache && bgCache.k === bgKey(idx))) boardFor(idx, mp.buildMap(st.map), st); };
+    if (window.requestIdleCallback) requestIdleCallback(run, { timeout:600 });
+    else setTimeout(run, 120);
   }
 
   function startStage(idx) {
     const endless = idx === 'bench';
     const st = endless ? BENCH_STAGE : STAGES[idx], map = mp.buildMap(st.map), sys = sv.sysStats();
+    const spawns = endless ? [] : makeSpawns(st), val = armyValue();
+    const ms = sv.memStats();
+    const ramCap = Math.round(Math.max(RAM.min, Math.ceil(armyMem() / RAM.ref * 2) / 2) * ms.capK * 2) / 2;
+    const E = endless ? ECON.bench : ECON;
+    // Parça ilerledikçe başlangıç Baytı büyür (her parça +%10); fazlası dalga ödüllerinden düşülür,
+    // bölüm boyunca gelen toplam Bayt (ve botla kurulan denge) değişmez
+    const partK = endless ? 1 : 1 + ECON.partStep * Math.max(0, data.PARTS.findIndex(p => p.id === st.part));
+    const extra = endless ? 0 : val * E.start * (partK - 1);
+    const bosses = spawns.filter(sp => ENEMY[sp.type].boss).length;
     state.G = {
-      idx, st, map, sys, endless, mode:'prep', time:0, spawns:endless ? [] : makeSpawns(st), si:0,
-      wave:1, benchSpawnT:0, benchBossT:40, benchBossN:0,
+      idx, st, map, sys, endless, mode:'prep', time:0, spawns, si:0,
+      waves:spawns.waves || [], nW:endless ? 0 : spawns.waves.length, paidW:0,
+      bayt:Math.round(val * E.start * partK * ms.startK), ms,
+      waveBonus:Math.round(endless ? val * E.wave : Math.max(val * E.wave * .3, val * E.wave - extra) / Math.max(1, spawns.waves.length - 1)),
+      killPay:endless ? val * E.kill : val * E.kill / Math.max(1, spawns.length + 9 * bosses),
+      wave:endless ? 1 : 0, benchSpawnT:0, benchBossT:40, benchBossN:0,
       enemies:[], defs:[], proj:[], fx:[], zones:[],
+      ramCap, ramUsed:0, ramEat:0, ramFree:1, ramM:1, lagT:2, seenLag:false,
       integ:sys.core, integMax:sys.core, kills:0,
       charges:sys.charges, revealT:0, build:null, sel:null, mouse:null, ghost:null,
       speed:1, paused:false, coreFlash:0, trauma:0, hitstop:0, seen:{}, ocHint:true, leaks:{}, dmgBy:{},
-      bg: H404.gfx.renderBoard(map, 11 + (endless ? 404 : idx) * 977, st),
+      bg: boardFor(idx, map, st),
     };
     $('game').classList.remove('menu');
     H404.ui.hideScreens();
@@ -70,8 +176,8 @@
   function placeCheck(type, x, y) {
     const G = state.G;
     if (!sv.isUnlocked(type)) return { ok:false, why:L('Kilitli') };
-    const s = sv.dstats(type);
-    if (countOf(type) >= s.count) return { ok:false, why:L('Hak kalmadı') };
+    if (G.bayt < priceOf(type)) return { ok:false, why:L('Yetersiz Bayt') };
+    if (!ramFits(G, type)) return { ok:false, why:L('Yetersiz RAM') };
     if (DEF[type].place === 'channel') {
       const n = mp.nearestEdge(G.map, x, y);
       if (!n || n.dd > n.E.w / 2 + 10) return { ok:false, why:L('Kanalın içine kur') };
@@ -97,6 +203,7 @@
 
   function placeDef(type, c, silent) {
     const G = state.G, s = sv.dstats(type);
+    G.bayt -= priceOf(type);
     const d = { type, s, x:c.x, y:c.y, cd:Math.random() * .3, ang:-Math.PI / 2, ocT:0, heatT:0, cool:0, pop:.25, kick:0, seed:Math.random() * 10 };
     if (type === 'wall') {
       d.E = c.E; d.sa = c.sa; d.hp = s.hp; d.rebuild = 0; d.ang = Math.atan2(c.E.uy, c.E.ux);
@@ -114,8 +221,9 @@
       }
     }
     G.defs.push(d);
+    ramCalc(G);
     if (!silent) { fxRing(c.x, c.y, 24, DEF[type].color); Snd.play('place'); }
-    if (countOf(type) >= s.count) G.build = null;
+    if (G.bayt < priceOf(type)) G.build = null;
     H404.ui.setInfo();
   }
 
@@ -127,6 +235,9 @@
       d.E.traps = d.E.traps.filter(w => w !== d);
     }
     if (G.sel === d) G.sel = null;
+    ramCalc(G);
+    // Hazırlıkta kaldırma/taşıma tam iade: son kopyanın fiyatı geri gelir (yeniden kurmak aynı tutar)
+    if (G.mode === 'prep') G.bayt += priceOf(d.type);
   }
 
   function defAt(x, y, rad = 26) {
@@ -149,8 +260,13 @@
       Snd.play('deny');
       return;
     }
-    if (countOf(type) >= sv.dstats(type).count) {
-      H404.ui.toast(L('{n}: hakkın doldu. Yetenek ağacında Sürüm 3 +1 hak verir.', { n:DEF[type].name }));
+    if (G.bayt < priceOf(type)) {
+      H404.ui.toast(L('{n}: {p} Bayt gerekiyor. Dalgaları temizledikçe ve tehdit yok ettikçe Bayt kazanırsın.', { n:DEF[type].name, p:priceOf(type) }));
+      Snd.play('deny');
+      return;
+    }
+    if (G.build !== type && !ramFits(G, type)) {
+      H404.ui.toast(L('{n}: {m} GB RAM gerekiyor, bellek dolu. Bir savunmayı kaldır ya da daha az bellek kullananı seç.', { n:DEF[type].name, m:util.num(memOf(type)) }));
       Snd.play('deny');
       return;
     }
@@ -196,7 +312,7 @@
     }
   }
   const ocMult = d => d.ocT > 0 ? state.G.sys.ocMult : 1;
-  const disabled = d => d.heatT > 0;
+  const disabled = d => d.heatT > 0 || d.lagF > 0;
 
   // ------------------ düşmanlar ------------------
   function placeEnemy(e) {
@@ -300,7 +416,10 @@
     e.sh = e.shMax = e.max * .16;
     const r2 = 175 * 175;
     for (const d of G.defs) {
-      if (d.type !== 'wall' && d.type !== 'sandbox' && d2(d, e) < r2) { d.heatT = Math.max(d.heatT, 2.5); d.pop = .2; }
+      if (d2(d, e) >= r2 || d.type === 'sandbox') continue;
+      // Duvarlar bozulmaz ama dayanıklılıklarının %30'unu kaybeder
+      if (d.type === 'wall') { if (d.hp > 0) { d.hp = Math.max(1, d.hp - d.s.hp * .3); d.pop = .2; } continue; }
+      d.heatT = Math.max(d.heatT, 2.5); d.pop = .2;
     }
     fxRing(e.x, e.y, 175, '#e8ecef');
     G.fx.push({ kind:'ring', x:e.x, y:e.y, r:110, t:0, life:.6, color:'#7fe0ff' });
@@ -327,6 +446,7 @@
     const G = state.G;
     e.dead = true;
     G.kills++;
+    if (!e.ghost && !e.gen && e.type !== 'mini') earn(G.killPay * (e.d.boss ? 10 : 1) * (RAM.eat[e.type] ? G.ms.eaterPay : 1));
     if (e.d.emp) emp(e);
     if (e.d.echo && !e.ghost) {
       const g = makeEnemy(e.type, e.from, e.to, e.e, e.t, e.hs * .5);
@@ -336,7 +456,7 @@
     }
     if (e.d.split) {
       for (let i = 0; i < e.d.split; i++) {
-        makeEnemy('mini', e.from, e.to, e.e, Math.max(0, e.t - i * 6), G.st.hpMul);
+        makeEnemy('mini', e.from, e.to, e.e, Math.max(0, e.t - i * 6), e.hs);
       }
     }
     if (e.d.boss) {
@@ -377,6 +497,7 @@
     const G = state.G;
     e.dead = true;
     G.kills++;
+    if (!e.ghost && !e.gen && e.type !== 'mini') earn(G.killPay * (RAM.eat[e.type] ? G.ms.eaterPay : 1));
     G.dmgBy.sandbox = (G.dmgBy.sandbox || 0) + Math.max(0, e.hp) + (e.sh || 0);
     p.n++;
     p.kick = 1;
@@ -443,7 +564,7 @@
     return best;
   }
 
-  const rateM = d => ocMult(d) * (1 + (d.rB || 0));
+  const rateM = d => ocMult(d) * (1 + (d.rB || 0)) * state.G.ramM;
   const dmul = d => 1 + (d.dB || 0);
 
   function updateHunt(d, dt) {
@@ -535,7 +656,8 @@
       const w = Math.floor(G.time / 30) + 1;
       if (w > G.wave) {
         G.wave = w;
-        H404.ui.toast(L('Stres Testi · Dalga {w}', { w }));
+        earn(G.waveBonus);
+        H404.ui.toast(L('Stres Testi · Dalga {w} · +{b} Bayt', { w, b:G.waveBonus }));
       }
       const hpScale = G.st.hpMul * Math.pow(1.22, G.wave - 1) * (1 + (G.time % 30) / 90);
       G.benchSpawnT -= dt;
@@ -564,11 +686,24 @@
       while (G.si < G.spawns.length && G.spawns[G.si].time <= G.time) {
         const sp = G.spawns[G.si++];
         const entry = G.map.entries[Math.floor(Math.random() * G.map.entries.length)];
-        spawnEnemy(sp.type, entry, G.st.hpMul * (1 + .6 * sp.frac));
+        spawnEnemy(sp.type, entry, G.st.hpMul * (1 + .6 * sp.frac) * (sp.hpK || 1));
+      }
+      // Dalga başlangıcı ve bitişi: mola başında dalga ödülü verilir
+      while (G.wave < G.nW && G.time >= G.waves[G.wave].start) {
+        G.wave++;
+        H404.ui.toast(L('Dalga {w}/{n}', { w:G.wave, n:G.nW }));
+      }
+      while (G.paidW < G.nW - 1 && G.time >= G.waves[G.paidW].end) {
+        G.paidW++;
+        earn(G.waveBonus);
+        H404.ui.toast(L('Dalga {w} tamam · +{b} Bayt · sonraki dalga {s} sn', { w:G.paidW, b:G.waveBonus, s:WAVE.gap }));
+        Snd.play('place');
       }
     }
 
     const E = G.enemies;
+    ramCalc(G);
+    ramLag(G, dt);
     G.revealT = Math.max(0, G.revealT - dt);
     for (const e of E) { e.slow = 1; e.revealed = G.revealT > 0; }
     for (const d of G.defs) { d.rB = 0; d.dB = 0; d.cB = 0; d.aB = false; }
@@ -596,6 +731,8 @@
       if (d.ocT > 0) d._wasOc = true;
       d.heatT = Math.max(0, d.heatT - dt);
       d.cool = Math.max(0, d.cool - dt * (1 + d.cB));
+      if (d.lagW > 0 && (d.lagW -= dt) <= 0) { d.lagW = 0; d.lagF = RAM.freeze * G.ms.freezeK; }
+      else if (d.lagF > 0) d.lagF = Math.max(0, d.lagF - dt);
 
       if (d.type === 'sandbox' && d.proc > 0) {
         d.proc -= dt * (1 + d.rB) * (d.ocT > 0 ? 3 : 1);
@@ -626,7 +763,7 @@
       const r2 = z.r * z.r;
       for (const e of E) {
         if (!e.dead && d2(e, z) < r2) {
-          if (!(e.sh > 0)) e.slow = Math.min(e.slow, .6);
+          if (!(e.sh > 0)) e.slow = Math.min(e.slow, e.d.boss ? .8 : .6);
           hurt(e, z.dps * dt, true);
         }
       }
@@ -721,7 +858,7 @@
         if (Math.abs(p.sa - e.sa) >= 9 + e.d.r) continue;
         const busy = p.n >= p.s.cap || p.proc > 0 || disabled(p);
         if (!busy && !e.d.boss && (!e.d.heavy || p.s.deep) && e.hp + (e.sh || 0) <= p.s.hold * dmul(p)) capture(p, e);
-        else if (p.s.sticky) e.slow = Math.min(e.slow, .5);
+        else if (p.s.sticky) e.slow = Math.min(e.slow, e.d.boss ? .75 : .5);
       }
       if (e.dead) continue;
 
@@ -731,7 +868,7 @@
         if (w.hp <= 0) continue;
         if (Math.abs(w.sa - e.sa) < 10 + e.d.r) {
           const oc = w.ocT > 0;
-          if (!(e.sh > 0)) e.slow = Math.min(e.slow, 1 - (oc ? Math.max(.95, w.s.slow) : w.s.slow));
+          if (!(e.sh > 0)) e.slow = Math.min(e.slow, 1 - (oc ? Math.max(.95, w.s.slow) : w.s.slow) * (e.d.boss ? .5 : 1));
           by = 'wall';
           hurt(e, w.s.dmg * (oc ? 2 : 1) * (1 + w.rB) * dmul(w) * dt, true);
           by = null;
@@ -1002,6 +1139,7 @@
       const sec = Math.floor(G.time);
       G.newRecord = sec > prev.time;
       if (G.newRecord) state.save.benchBest = { time:sec, kills:G.kills, wave:G.wave };
+      G.mkBench = sv.claimBench(G.wave);
       sv.store();
       Snd.play(G.newRecord ? 'win' : 'lose');
       $('rNext').style.display = 'none';
@@ -1019,13 +1157,14 @@
     const prevBest = state.save.best[G.st.id] || 0;
     G.perfect = win && pct === 100;
     G.perfBonus = (G.perfect && prevBest < 100) ? Math.round(G.st.bonus * .25) : 0;
-    const earned = Math.floor(G.kills * .12 * G.sys.loot) + (win ? G.st.bonus : 0) + G.perfBonus;
+    const earned = Math.floor(G.kills / WAVE.spawnK * .12 * G.sys.loot) + (win ? G.st.bonus : 0) + G.perfBonus;
     state.save.pts += earned;
     G.firstClear = false;
     if (win) {
       G.firstClear = !state.save.cleared[G.st.id];
       state.save.cleared[G.st.id] = true;
       state.save.best[G.st.id] = Math.max(prevBest, pct);
+      G.mkParts = sv.claimParts();
     }
     sv.store();
     Snd.play(win ? 'win' : 'lose');
@@ -1091,9 +1230,9 @@
   }
 
   Object.assign(H404.sim, { canBuild,
-    makeSpawns, startStage, leaveGame, countOf, placeCheck, placeDef, removeDef, defAt,
+    makeSpawns, startStage, leaveGame, countOf, priceOf, priceAt, armyValue, placeCheck, placeDef, removeDef, defAt,
     selectBuild, beginBattle, overclock, ocMult, disabled, visible,
     placeEnemy, makeEnemy, spawnEnemy, hurt, kill, emp, capture, coreHit, useAbility, fxRing, pushBack,
-    update, updateFx, endStage, pauseGame, resume, refreshPrep,
+    update, updateFx, endStage, pauseGame, resume, refreshPrep, ramCalc, ramFits, armyMem, prewarm, memOf,
   });
 })(window.H404);

@@ -923,6 +923,181 @@
         C(0, -.8, 1.6, CYN);
         L(WHT, 1.4, -2.4, 6, -2.4, 8); L(WHT, 1.4, 0, 6, 0, 8.6); L(WHT, 1.4, 2.4, 6, 2.4, 8);
         break;
+
+      // ================================================================
+      //  BELLEK AĞACI (2. sayfa) — her düğüme özgün donanım simgesi
+      // ================================================================
+      case 'mem_mk': {
+        // Mikrokod: mor kalıplı nadir çip, altın bacaklar, ortada parlayan elmas çekirdek
+        for (let i = -1; i <= 1; i++) {
+          L(GLD, 1.5, i * 3.6, -11, i * 3.6, -7.6); L(GLD, 1.5, i * 3.6, 7.6, i * 3.6, 11);
+          L(GLD, 1.5, -11, i * 3.6, -7.6, i * 3.6); L(GLD, 1.5, 7.6, i * 3.6, 11, i * 3.6);
+        }
+        g.fillStyle = '#2a1d3a'; g.beginPath(); g.roundRect(-7.8, -7.8, 15.6, 15.6, 2.2); g.fill();
+        g.strokeStyle = '#c79bff'; g.lineWidth = 1.6; g.stroke();
+        g.fillStyle = '#c79bff'; g.beginPath(); g.moveTo(0, -4.8); g.lineTo(4.8, 0); g.lineTo(0, 4.8); g.lineTo(-4.8, 0); g.closePath(); g.fill();
+        g.fillStyle = WHT; g.beginPath(); g.moveTo(0, -2.2); g.lineTo(2.2, 0); g.lineTo(0, 2.2); g.lineTo(-2.2, 0); g.closePath(); g.fill();
+        C(-5.4, -5.4, .9, GLD);
+        break;
+      }
+      case 'mem_ctl': {
+        // Bellek denetleyicisi: dört yana kanal izleri açılan ana yonga
+        for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          L('rgba(199,155,255,.75)', 1.3, dx * 6.8, dy * 6.8, dx * 10.6, dy * 10.6);
+          C(dx * 10.8, dy * 10.8, 1.3, '#c79bff');
+        }
+        for (let i = -1; i <= 1; i++) {
+          L(GLD, 1.3, i * 3, -9.6, i * 3, -7); L(GLD, 1.3, i * 3, 7, i * 3, 9.6);
+          L(GLD, 1.3, -9.6, i * 3, -7, i * 3); L(GLD, 1.3, 7, i * 3, 9.6, i * 3);
+        }
+        g.fillStyle = '#232e29'; g.beginPath(); g.roundRect(-7, -7, 14, 14, 1.8); g.fill();
+        g.strokeStyle = STL; g.lineWidth = 1.4; g.stroke();
+        g.fillStyle = '#3b2a52'; g.beginPath(); g.roundRect(-4, -4, 8, 8, 1); g.fill();
+        g.strokeStyle = '#c79bff'; g.lineWidth = 1.2; g.stroke();
+        L('#c79bff', 1, -2, 0, 2, 0); L('#c79bff', 1, 0, -2, 0, 2);
+        C(-5, -5, .8, WHT);
+        break;
+      }
+      case 'mem_cap1': {
+        // Çift kanal: üst üste iki RAM modülü, kanal başına bir yeşil LED
+        for (const [oy, led] of [[-5.6, GRN], [3.2, GRN]]) {
+          g.save(); g.translate(0, oy);
+          g.fillStyle = '#1f5a34'; g.beginPath(); g.roundRect(-10.5, -3.4, 21, 6.8, 1); g.fill();
+          g.strokeStyle = '#2f8a4f'; g.lineWidth = 1; g.stroke();
+          g.fillStyle = DRK; for (const cx of [-7.2, -2.6, 2]) g.fillRect(cx, -2.2, 3.4, 3.4);
+          g.fillStyle = GLD; for (let x = -9.5; x < 9; x += 1.9) g.fillRect(x, 2.2, 1.1, 1.2);
+          C(7.6, -.6, 1.3, led);
+          g.restore();
+        }
+        break;
+      }
+      case 'mem_cap2': {
+        // Ek modül: RAM modülü + yuvaya takılan yeni modül için yeşil artı
+        g.fillStyle = '#1f5a34'; g.beginPath(); g.roundRect(-11, 0, 17, 7.4, 1); g.fill();
+        g.strokeStyle = '#2f8a4f'; g.lineWidth = 1; g.stroke();
+        g.fillStyle = DRK; for (const cx of [-9, -4.6, -.2]) g.fillRect(cx, 1.2, 3.4, 3.6);
+        g.fillStyle = GLD; for (let x = -10; x < 5.5; x += 1.9) g.fillRect(x, 6.2, 1.1, 1.2);
+        C(6.6, -5.4, 5.2, '#163322'); C(6.6, -5.4, 5.2, GRN, false, 1.6);
+        L(GRN, 2.2, 6.6, -8.4, 6.6, -2.4); L(GRN, 2.2, 3.6, -5.4, 9.6, -5.4);
+        break;
+      }
+      case 'mem_cap3': {
+        // Dört kanal: yan yana dört dikey modül, her birinin üstünde kanal LED'i
+        for (let i = 0; i < 4; i++) {
+          const x = -9.6 + i * 5.2;
+          g.fillStyle = '#1f5a34'; g.beginPath(); g.roundRect(x, -9, 4, 17, .8); g.fill();
+          g.strokeStyle = '#2f8a4f'; g.lineWidth = .9; g.stroke();
+          g.fillStyle = DRK; g.fillRect(x + .9, -6, 2.2, 3.2); g.fillRect(x + .9, -1.4, 2.2, 3.2);
+          g.fillStyle = GLD; g.fillRect(x + .6, 8.2, 2.8, 2.2);
+          C(x + 2, -10.6, 1, [GRN, CYN, GRN, CYN][i]);
+        }
+        break;
+      }
+      case 'mem_eff1': {
+        // Sıkıştırma: iki yandan bastırılan veri bloğu, ortada sıkışmış katmanlar
+        g.fillStyle = '#1d3a44'; g.beginPath(); g.roundRect(-4.6, -7.4, 9.2, 14.8, 1.4); g.fill();
+        g.strokeStyle = CYN; g.lineWidth = 1.5; g.stroke();
+        for (const y of [-4.2, -1.4, 1.4, 4.2]) L(ICE, 1.1, -2.8, y, 2.8, y);
+        for (const s of [-1, 1]) {
+          L(CYN, 2.2, s * 11.4, 0, s * 7.2, 0);
+          g.fillStyle = CYN; g.beginPath(); g.moveTo(s * 5.8, 0); g.lineTo(s * 8.6, -3); g.lineTo(s * 8.6, 3); g.closePath(); g.fill();
+          L(STL, 1.6, s * 11.6, -6, s * 11.6, 6);
+        }
+        break;
+      }
+      case 'mem_eff2': {
+        // Ortak kütüphane: üç savunmanın tek bir paylaşılan kitaplık bloğuna bağlanması
+        for (const [x, y] of [[-8.6, -8], [8.6, -8], [0, 9.2]]) {
+          L('rgba(110,226,255,.65)', 1.3, x * .45, y * .45, x, y);
+          C(x, y, 2.4, '#20302a'); C(x, y, 2.4, STL, false, 1.2); C(x, y, 1, AMB);
+        }
+        for (const [y, col] of [[-3.4, '#3f86a0'], [-.4, '#2e6e86'], [2.6, '#245a6e']]) {
+          g.fillStyle = col; g.beginPath(); g.roundRect(-5.4, y - 1.3, 10.8, 2.6, .8); g.fill();
+        }
+        g.strokeStyle = CYN; g.lineWidth = 1.2; g.beginPath(); g.roundRect(-5.8, -5.2, 11.6, 9.6, 1.4); g.stroke();
+        L(ICE, 1, -3.6, -3.4, 2.6, -3.4);
+        break;
+      }
+      case 'mem_eff3': {
+        // XMP profili: hız profilli RAM modülü + üstünde turuncu yıldırım
+        g.fillStyle = '#1f5a34'; g.beginPath(); g.roundRect(-10.5, 1, 21, 7.6, 1); g.fill();
+        g.strokeStyle = '#2f8a4f'; g.lineWidth = 1; g.stroke();
+        g.fillStyle = DRK; for (const cx of [-8, -3.4, 1.2, 5.8]) g.fillRect(cx, 2.2, 3, 3.6);
+        g.fillStyle = GLD; for (let x = -9.5; x < 9.5; x += 1.9) g.fillRect(x, 7.4, 1.1, 1.2);
+        g.fillStyle = AMB; g.beginPath();
+        g.moveTo(1.6, -11.4); g.lineTo(-5.6, -2.6); g.lineTo(-.6, -2.6); g.lineTo(-2.4, 3.4); g.lineTo(5.4, -5.8); g.lineTo(.4, -5.8); g.closePath(); g.fill();
+        g.strokeStyle = GLD; g.lineWidth = .8; g.stroke();
+        break;
+      }
+      case 'mem_ecc1': {
+        // ECC bellek: modülün üstünde hata düzeltme kalkanı
+        g.fillStyle = '#1f5a34'; g.beginPath(); g.roundRect(-11, 2.4, 22, 7, 1); g.fill();
+        g.strokeStyle = '#2f8a4f'; g.lineWidth = 1; g.stroke();
+        g.fillStyle = DRK; for (const cx of [-9.4, -5, 2, 6.4]) g.fillRect(cx, 3.6, 3, 3.4);
+        g.fillStyle = GLD; for (let x = -10; x < 10; x += 1.9) g.fillRect(x, 8.2, 1.1, 1.2);
+        g.save(); g.translate(0, -3.6); g.scale(.62, .62);
+        g.fillStyle = 'rgba(255,184,77,.22)'; shieldPath(); g.fill();
+        g.strokeStyle = AMB; g.lineWidth = 2.6; shieldPath(); g.stroke();
+        L(GRN, 3, -4.2, .4, -1, 3.8); L(GRN, 3, -1, 3.8, 5, -3.6);
+        g.restore();
+        break;
+      }
+      case 'mem_ecc2': {
+        // Önbellek: çekirdeğe yakın üç kademe (L1 küçük ve hızlı, L3 büyük)
+        const lv = [[-7.4, 7, GLD], [-1.6, 12, AMB], [4.6, 18, '#c98a3a']];
+        for (const [y, w, col] of lv) {
+          g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.roundRect(-w / 2, y - 2.3, w, 4.6, 1); g.fill();
+          g.strokeStyle = col; g.lineWidth = 1.5; g.stroke();
+        }
+        L(WHT, 1.2, -1.8, -7.4, 1.8, -7.4);
+        L(STL, 1.2, 0, -10.8, 0, -9.8);
+        C(0, -11.2, 1.2, CYN);
+        break;
+      }
+      case 'mem_ecc3': {
+        // Hata düzeltme: bit ızgarasında bozuk (kırmızı) bitin yeşile döndürülmesi
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+          const x = -5.6 + c * 5.6, y = -4.6 + r * 5.6, bad = r === 1 && c === 2;
+          g.fillStyle = bad ? GRN : (r + c) % 2 ? '#3a4a43' : '#53635b';
+          g.beginPath(); g.roundRect(x - 2, y - 2, 4, 4, .8); g.fill();
+        }
+        g.strokeStyle = WHT; g.lineWidth = 1.1; g.beginPath(); g.roundRect(5.6 - 2.9, 1 - 2.9, 5.8, 5.8, 1.2); g.stroke();
+        arrowArc(11.4, -2.5, -.62, AMB, 1.5);
+        break;
+      }
+      case 'mem_gc1': {
+        // Çöp toplayıcı: içine sökülen bitleri toplayan çelik kutu
+        g.fillStyle = '#2b3732'; g.beginPath(); g.moveTo(-6.6, -3.4); g.lineTo(6.6, -3.4); g.lineTo(5.2, 10.4); g.lineTo(-5.2, 10.4); g.closePath(); g.fill();
+        g.strokeStyle = STL; g.lineWidth = 1.5; g.stroke();
+        L(STL, 1.1, -2.4, -.8, -2, 8); L(STL, 1.1, 2.4, -.8, 2, 8);
+        L(STL, 2, -8.2, -5.4, 8.2, -5.4); L(STL, 2, -2, -7.4, 2, -7.4);
+        g.fillStyle = '#d86bff'; g.fillRect(-7.8, -11.4, 2.4, 2.4); g.fillRect(-1.2, -12, 2.4, 2.4); g.fillRect(5.6, -10.6, 2.4, 2.4);
+        break;
+      }
+      case 'mem_gc2': {
+        // Sızıntı avcısı: bellek modülünden damlayan mor sızıntı + nişangah
+        g.fillStyle = '#1f5a34'; g.beginPath(); g.roundRect(-11, -10.4, 15, 5.6, 1); g.fill();
+        g.fillStyle = DRK; g.fillRect(-9.4, -9.4, 3, 3.4); g.fillRect(-4.8, -9.4, 3, 3.4);
+        g.fillStyle = '#d86bff'; g.beginPath();
+        g.moveTo(-2.6, -4.4); g.quadraticCurveTo(1.6, 1, -2.6, 2.8); g.quadraticCurveTo(-6.8, 1, -2.6, -4.4); g.fill();
+        C(5.4, 5.2, 5.4, RED, false, 1.6);
+        L(RED, 1.5, 5.4, -1.8, 5.4, 1.2); L(RED, 1.5, 5.4, 9.2, 5.4, 12);
+        L(RED, 1.5, -1.6, 5.2, 1.4, 5.2); L(RED, 1.5, 9.4, 5.2, 12.2, 5.2);
+        C(5.4, 5.2, 1.3, AMB);
+        break;
+      }
+      case 'mem_gc3': {
+        // Önden yükleme: dolmakta olan yükleme çubuğu + ileri ok
+        g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.roundRect(-10.6, 1.4, 21.2, 6.4, 1.6); g.fill();
+        g.strokeStyle = STL; g.lineWidth = 1.3; g.stroke();
+        g.fillStyle = GRN; g.beginPath(); g.roundRect(-9.2, 2.8, 12.4, 3.6, 1); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-9.2, 2.8, 12.4, 1.1);
+        for (const x of [-6.4, 1]) {
+          g.fillStyle = [AMB, GLD][x > 0 ? 1 : 0]; g.beginPath();
+          g.moveTo(x, -11); g.lineTo(x + 6.4, -5.6); g.lineTo(x, -.2); g.lineTo(x, -3.2); g.lineTo(x + 2.9, -5.6); g.lineTo(x, -8); g.closePath(); g.fill();
+        }
+        break;
+      }
     }
 
     g.restore();

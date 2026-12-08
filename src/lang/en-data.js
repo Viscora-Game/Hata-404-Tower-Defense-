@@ -122,7 +122,7 @@
     'bütünlük':'integrity','Tam Tarama şarjı':'Full Scan charge','puan yavaşlatma':'pt slow','hedef':'targets',
   };
   const EFF_EN = {
-    'Her atış arkadaki 2 tehdide de %60 hasarla geçer':'Each shot also passes through 2 threats behind at 60% damage',
+    'Her atış hedefin yakınındaki 2 tehdide de %60 hasarla sıçrar':'Each shot also splashes 2 threats near the target at 60% damage',
     'Aynı anda iki farklı hedefe ateş eder':'Fires at two different targets at once',
     'Vurulan tehdit 2 sn boyunca her kaynaktan %25 fazla hasar alır':'Hit threats take 25% more damage from all sources for 2 s',
     '+%60 menzil, menzildeki en dayanıklı hedefi seçer':'+60% range, targets the toughest threat in range',
@@ -131,7 +131,7 @@
     'Atışlar zırhı yok sayar':'Shots ignore armor',
     '+2 ajan, ajan başına %20 daha az hasar':'+2 agents, 20% less damage per agent',
     '1 ajan eksik, ajanlar 2,2× hasar verir':'1 fewer agent, agents deal 2.2× damage',
-    'Truva atı, bot ağı ve fidye yazılımına 2× hasar':'2× damage to Trojans, Botnets and Ransomware',
+    'Ağır tehditlere (Truva atı, bot ağı, rootkit, bootkit, patronlar) 2× hasar':'2× damage to heavy threats (Trojans, Botnets, Rootkits, Bootkits, bosses)',
     'Ajanlar %50 hızlı, devriye alanı %30 geniş':'Agents 50% faster, patrol area 30% wider',
     'Ajanlar %40 daha sık vurur':'Agents strike 40% more often',
     'Ajan vuruşları tehdidi 0,3 sn durdurur':'Agent hits stop the threat for 0.3 s',

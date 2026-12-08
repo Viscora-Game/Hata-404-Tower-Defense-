@@ -14,6 +14,9 @@
   // Ana ekrandan çıkış geçişleri: 'play' işlemciye dalış, 'soft' kısa yakınlaşma + karartma
   // Not: parıltılar bilinçli olarak sade tutuldu (göz yormasın)
   let homeGo = null;
+  // Ana ekrana dönüş: girişin tersi; karanlıktan açılır, tuşlar yerine kayar
+  let homeBack = 0;
+  const BACK_DUR = .36;
   const GO_DUR = { play: .7, soft: .36 };
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let briefFrom = 'home';
@@ -21,7 +24,7 @@
 
   // ------------------ ekran yönetimi ------------------
   function hideScreens() {
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('show'));
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('show', 'leaving'));
     if (ui.hideToast) ui.hideToast();
     state.resToken++;
   }
@@ -248,8 +251,22 @@
 
   function openHome() {
     sim.leaveGame();
+    const prev = document.querySelector('.screen.show');
+    const back = !!prev && prev.id !== 'sHome' && !reduceMotion();
     show('sHome');
-    paintDisp($('hPts'), state.save.pts, '#ffb347', 5);
+    const hs = $('sHome');
+    hs.classList.remove('back');
+    homeBack = 0;
+    if (back) {
+      // Çıkılan ekran girişin tersiyle kapanır: hafifçe küçülüp söner
+      prev.classList.add('leaving');
+      setTimeout(() => prev.classList.remove('leaving'), 300);
+      void hs.offsetWidth;
+      hs.classList.add('back');
+      homeBack = performance.now();
+      setTimeout(() => hs.classList.remove('back'), 450);
+    }
+    paintDisp($('hPts'), state.save.pts, '#ffb347', 5, 'y');
     const n = STAGES.filter(s => state.save.cleared[s.id]).length;
     const cur = sv.curStage();
     $('hGo').innerHTML = `${ui.ICON.play}<span>${n === STAGES.length ? L('Tekrar oyna') : n ? L('Devam') : L('Oyna')}</span><small>${stageCode(cur)}</small>`;
@@ -273,6 +290,11 @@
       g.setTransform(k, 0, 0, k, 0, 0);
       const go = homeGo ? Math.min(1, (performance.now() - homeGo.t0) / (GO_DUR[homeGo.kind] * 1000)) : 0;
       drawHome(g, w, h, state.clock, go, homeGo?.kind);
+      if (homeBack) {
+        const k = Math.min(1, (performance.now() - homeBack) / (BACK_DUR * 1000));
+        if (k >= 1) homeBack = 0;
+        else { g.fillStyle = `rgba(3,8,5,${(1 - k) * (1 - k) * .9})`; g.fillRect(0, 0, w, h); }
+      }
     };
     state.homeDraw();
   }
@@ -370,6 +392,7 @@
     $('bBack2').onclick = () => { Snd.play('ui'); briefFrom === 'menu' ? openMenu() : openHome(); };
     $('bStart').onclick = () => { Snd.init(); Snd.play('ui'); sim.startStage(i); };
     requestAnimationFrame(() => drawBriefMap($('bMapCv'), st));
+    sim.prewarm(i);
   }
 
   Object.assign(H404.ui, {

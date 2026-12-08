@@ -5,7 +5,7 @@
   'use strict';
 
   const { state, data } = H404;
-  const { DEF, TREE, TIER_COST, SYS_COST, TIER_GATE, OC, STAGES } = data;
+  const { DEF, TREE, TIER_COST, SYS_COST, TIER_GATE, OC, STAGES, MEM_CENTER, MEM_BRANCH, MK } = data;
 
   const SAVE_KEY = 'antivirus-savunmasi-v3';
 
@@ -42,6 +42,77 @@
     const i = STAGES.findIndex((s, idx) => stageOpen(idx) && !state.save.cleared[s.id]);
     return i < 0 ? STAGES.length - 1 : i;
   };
+
+  // ------------------ Bellek ağacı ve Mikrokod ------------------
+  const memSave = () => {
+    const s = state.save;
+    s.mem ||= {}; s.mkPart ||= {};
+    if (typeof s.mk !== 'number') s.mk = 0;
+    return s;
+  };
+  const memHas = id => !!memSave().mem[id];
+  const memNodes = () => [MEM_CENTER, ...MEM_BRANCH.flatMap(b => b.nodes)];
+  const memNode = id => memNodes().find(n => n.id === id);
+  // Önkoşul: ortadaki için yok, dalın ilki için orta, sonrakiler için daldaki önceki
+  function memParent(id) {
+    if (id === MEM_CENTER.id) return null;
+    for (const b of MEM_BRANCH) {
+      const i = b.nodes.findIndex(n => n.id === id);
+      if (i >= 0) return i ? b.nodes[i - 1].id : MEM_CENTER.id;
+    }
+    return null;
+  }
+  function memState(id) {
+    const n = memNode(id), s = memSave(), p = memParent(id);
+    const owned = !!s.mem[id], open = !p || !!s.mem[p];
+    return { owned, open, can:!owned && open && s.pts >= n.y && s.mk >= n.mk, needY:Math.max(0, n.y - s.pts), needMk:Math.max(0, n.mk - s.mk) };
+  }
+  function memBuy(id) {
+    const n = memNode(id), st = memState(id), s = memSave();
+    if (!st.can) return false;
+    s.pts -= n.y; s.mk -= n.mk; s.mem[id] = 1;
+    store();
+    return true;
+  }
+  const memCanAny = () => memNodes().some(n => memState(n.id).can);
+  // Kurulu düğümlerin oyun etkileri
+  function memStats() {
+    const h = memHas;
+    return {
+      capK:   1 + (h('ctl') ? .10 : 0) + (h('cap1') ? .15 : 0) + (h('cap2') ? .20 : 0) + (h('cap3') ? .30 : 0),
+      useK:   1 - (h('eff1') ? .10 : 0) - (h('eff2') ? .10 : 0),
+      ocFree: h('eff3'),
+      freezeK:h('ecc1') ? .6 : 1,
+      okAt:   h('ecc2') ? .3 : .4,
+      slowK:  h('ecc3') ? .15 : .3,
+      lagK:   h('ecc3') ? 1.5 : 1,
+      eatK:   h('gc1') ? .7 : 1,
+      eaterPay: h('gc2') ? 2 : 1,
+      startK: h('gc3') ? 1.15 : 1,
+    };
+  }
+  // Parça kusursuzluğu: 3 bölümünün en iyisi %100 olan ve ödülü alınmamış parçalar ödüllenir
+  const partStages = part => STAGES.filter(s => s.part === part);
+  const partPerfect = part => partStages(part).every(s => (state.save.best[s.id] || 0) >= 100);
+  function claimParts() {
+    const s = memSave(), got = [];
+    for (const part of [...new Set(STAGES.map(x => x.part))]) {
+      if (s.mkPart[part] || !partPerfect(part)) continue;
+      s.mkPart[part] = 1; s.mk += 1; s.pts += MK.partYama;
+      got.push(part);
+    }
+    if (got.length) store();
+    return got;
+  }
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  const benchMkReady = () => memSave().mkDay !== today();
+  function claimBench(wave) {
+    const s = memSave();
+    if (wave < MK.benchWave || !benchMkReady()) return false;
+    s.mkDay = today(); s.mk += 1;
+    store();
+    return true;
+  }
 
   function sysStats() {
     const t = T('sys');
@@ -282,6 +353,8 @@
   Object.assign(H404.save, {
     SAVE_KEY, freshSave, loadSave, store, T, tierOpen, nodeCost, isUnlocked, benchOpen,
     stageOpen, curStage, sysStats, dstats, statList,
+    memSave, memHas, memNodes, memNode, memParent, memState, memBuy, memCanAny, memStats,
+    partStages, partPerfect, claimParts, claimBench, benchMkReady,
     spentOn, forkKey, canAffordNext, nodeState, nodeOf, defaultSel,
   });
 })(window.H404);

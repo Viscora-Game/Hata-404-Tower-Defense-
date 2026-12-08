@@ -34,7 +34,7 @@
   const TREE = {
     scan: { mul:1, nodes:[
       { ic:'dmg', name:'Sürüm 2', eff:'+%25 hasar' },
-      [ { ic:'pierce', name:'Delici atış',   eff:'Her atış arkadaki 2 tehdide de %60 hasarla geçer' },
+      [ { ic:'pierce', name:'Delici atış',   eff:'Her atış hedefin yakınındaki 2 tehdide de %60 hasarla sıçrar' },
         { ic:'twin',   name:'Çift namlu',    eff:'Aynı anda iki farklı hedefe ateş eder' } ],
       { ic:'dmg', name:'Sürüm 3', eff:'+%25 hasar · +1 yerleştirme hakkı' },
       [ { ic:'mark',  name:'İşaretleme',    eff:'Vurulan tehdit 2 sn boyunca her kaynaktan %25 fazla hasar alır' },
@@ -48,7 +48,7 @@
       [ { ic:'swarm', name:'Sürü',      eff:'+2 ajan, ajan başına %20 daha az hasar' },
         { ic:'heavy', name:'Ağır ajan', eff:'1 ajan eksik, ajanlar 2,2× hasar verir' } ],
       { ic:'dmg', name:'Sürüm 3', eff:'+%25 hasar · +1 yerleştirme hakkı' },
-      [ { ic:'prey',   name:'Büyük av',      eff:'Truva atı, bot ağı ve fidye yazılımına 2× hasar' },
+      [ { ic:'prey',   name:'Büyük av',      eff:'Ağır tehditlere (Truva atı, bot ağı, rootkit, bootkit, patronlar) 2× hasar' },
         { ic:'patrol', name:'Geniş devriye', eff:'Ajanlar %50 hızlı, devriye alanı %30 geniş' } ],
       { ic:'dmgrng', name:'Sürüm 4', eff:'+%40 hasar · +%10 devriye alanı' },
       [ { ic:'swarm',  name:'Yedek ajan', eff:'+1 ajan' },
@@ -207,5 +207,51 @@
   // Hız aşırtma: süre, aşırı ısınma, bekleme (sn)
   const OC = { dur:4, heat:3, cool:10 };
 
-  Object.assign(H404.data, { DEF, TREE, TREE_KEYS, TIER_COST, SYS_COST, TIER_GATE, OC });
+  // Bölüm içi ekonomi (Bayt): savunmalar fiyatla kurulur; aynı türün her yeni kopyası %10 pahalı.
+  // Bütçe, oyuncunun ağaçta açtığı haklarla kurabileceği ordunun değerinden türetilir (HP_MUL dengesi korunur):
+  // başlangıç (%24,5: ilk bölümde 1 Tarayıcı + 1 Duvar ve biraz artık) + dalga ödülleri (%60) + öldürme gelirleri (%20)
+  // ≈ o ordunun %105'i; ordu dalgalarla büyür.
+  const PRICE = { scan:90, hunt:120, wall:60, bomb:160, heur:180, zap:200, sandbox:140, boost:220, cool:180, rail:270, rollback:230 };
+  const ECON = { esc:.10, start:.245, wave:.60, kill:.20, partStep:.10, bench:{ start:.35, wave:.12, kill:.004 } };
+  // Dalgalar: bölüm süresi dalgalara bölünür, aralarda nefes payı. Düşman sayısı azalır, canı aynı oranda artar.
+  const WAVE = { per:15, min:5, max:10, gap:5, spawnK:.6 };
+
+  // RAM: her savunma bellek tutar (GB). Kapasite, ağaçta açılan ordunun belleğinin ref oranına göre seçilir:
+  // o ordunun tamamı kurulunca %40 boş kalır (rahat). Fazlası ve belleği yiyen tehditler sistemi zorlar:
+  // boş ≥ %40 normal · %40→%20 arası atış hızı 1→.7'ye iner · ≤ %20 ayrıca uyarılı takılmalar (kısa donma).
+  // Hız aşırtılan savunma, süre boyunca belleğinin %50'si kadar fazla kullanır. Bellek değerleri GB.
+  const MEM = { scan:1, hunt:1.5, wall:.5, bomb:2, heur:1.5, zap:2, sandbox:1, boost:2, cool:1.5, rail:3, rollback:2.5 };
+  const RAM = {
+    ref:.6, min:6, ok:.4, low:.2, slowK:.3, ocK:.5,
+    // Tehditlerin yediği bellek: kapasitenin oranı (erken oyunda küçük kapasite haksız ezilmesin)
+    eat:{ miner:.04, replica:.02, ddos:.006, c2:.12, zeroday:.18, ransom:.06 }, eatMax:.3,
+    warn:.7, freeze:1.6, every:[6, 1.6],
+  };
+
+  // Bellek ağacı (yetenek ağacının 2. sayfası): ortadaki denetleyiciden 4 dal çıkar.
+  // Her düğüm Yama + Mikrokod ister; önce ortadaki, sonra dalda bir öncekiler kurulur.
+  // Mikrokod: bir parçanın 3 bölümü kusursuz bitince +1 (+300 Yama), stres testinde MK.benchWave. dalgaya ulaşınca günde +1.
+  // Ağaç güç katar ama zorunlu değil: kampanya onsuz da geçilebilir.
+  const MEM_CENTER = { id:'ctl', ic:'chip', name:'Bellek denetleyicisi', eff:'+%10 RAM kapasitesi · bellek ağacını açar', y:200, mk:1 };
+  const MEM_BRANCH = [
+    { id:'cap', ic:'dimm',  name:'Kapasite',   color:'#7dff7a', nodes:[
+      { id:'cap1', name:'Çift kanal',       eff:'+%15 RAM kapasitesi',                              y:200, mk:1 },
+      { id:'cap2', name:'Ek modül',         eff:'+%20 RAM kapasitesi',                              y:300, mk:1 },
+      { id:'cap3', name:'Dört kanal',       eff:'+%30 RAM kapasitesi',                              y:500, mk:2 } ] },
+    { id:'eff', ic:'zip',   name:'Verim',      color:'#6ee2ff', nodes:[
+      { id:'eff1', name:'Sıkıştırma',       eff:'Savunmalar %10 az bellek kullanır',                y:200, mk:1 },
+      { id:'eff2', name:'Ortak kütüphane',  eff:'Savunmalar %10 daha az bellek kullanır',           y:300, mk:1 },
+      { id:'eff3', name:'XMP profili',      eff:'Hız aşırtma fazladan bellek kullanmaz',            y:500, mk:2 } ] },
+    { id:'ecc', ic:'shield',name:'Kararlılık', color:'#ffb347', nodes:[
+      { id:'ecc1', name:'ECC bellek',       eff:'Takılma donmaları %40 kısa sürer',                 y:200, mk:1 },
+      { id:'ecc2', name:'Önbellek',         eff:'Yavaşlama %30 boş belleğin altında başlar (%40 yerine)', y:300, mk:1 },
+      { id:'ecc3', name:'Hata düzeltme',    eff:'En fazla yavaşlama %15 · takılmalar %50 seyrek',   y:500, mk:2 } ] },
+    { id:'gc',  ic:'gc',    name:'Temizlik',   color:'#d86bff', nodes:[
+      { id:'gc1',  name:'Çöp toplayıcı',    eff:'Tehditlerin yediği bellek %30 azalır',             y:200, mk:1 },
+      { id:'gc2',  name:'Sızıntı avcısı',   eff:'Belleği yiyen tehditler 2 kat Bayt bırakır',       y:300, mk:1 },
+      { id:'gc3',  name:'Önden yükleme',    eff:'Bölümlere %15 fazla Baytla başla',                 y:500, mk:2 } ] },
+  ];
+  const MK = { partYama:300, benchWave:6 };
+
+  Object.assign(H404.data, { DEF, TREE, TREE_KEYS, TIER_COST, SYS_COST, TIER_GATE, OC, PRICE, ECON, WAVE, MEM, RAM, MEM_CENTER, MEM_BRANCH, MK });
 })(window.H404);

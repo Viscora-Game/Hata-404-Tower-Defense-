@@ -112,6 +112,21 @@
     }
   }
 
+  // RAM takılması: uyarıda yanıp sönen kesik halka, donmada "yanıt vermiyor" dönen yükleme yayı
+  function drawLag(d, R) {
+    if (d.lagW > 0) {
+      const a = .45 + .45 * Math.sin(state.clock * 22);
+      ctx.strokeStyle = `rgba(216,107,255,${a})`; ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.arc(d.x, d.y, R + 4, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    } else if (d.lagF > 0) {
+      const a0 = state.clock * 7;
+      ctx.strokeStyle = 'rgba(8,12,10,.7)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(d.x, d.y, R * .55, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = '#d86bff'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(d.x, d.y, R * .55, a0, a0 + TAU * .7); ctx.stroke(); ctx.lineCap = 'butt';
+    }
+  }
+
   function drawDef(d) {
     const G = state.G, clock = state.clock;
     if (d.type === 'wall') {
@@ -126,7 +141,8 @@
       ctx.globalAlpha = hot ? .55 : 1;
       drawUnit(ctx, 'sandbox', d.x, d.y, 14 * view.dv * .95, { ang:d.ang + Math.PI / 2, t:clock, kick:d.kick, n:d.n, proc:d.proc, s:d.s });
       ctx.globalAlpha = 1;
-      if (hot) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, d.x, d.y, 18 * view.dv, '#e0574a', .45); ctx.restore(); }
+      if (d.heatT > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, d.x, d.y, 18 * view.dv, '#e0574a', .45); ctx.restore(); }
+      drawLag(d, 16 * view.dv);
       return;
     }
     if (d.type === 'cool' && G.mode === 'battle' && !sim.disabled(d)) {
@@ -174,8 +190,10 @@
     if (hot) ctx.globalAlpha = .55;
     drawUnit(ctx, d.type, d.x, d.y, 14 * sc, { ang:d.ang, t:clock + d.seed, kick:d.kick, oc:d.ocT > 0, s:d.s });
     ctx.globalAlpha = 1;
-    if (hot) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, d.x, d.y, R * 1.1, '#e0574a', .5); ctx.restore(); }
-    if (hot && Math.random() < .15 && G.fx.length < 600) {
+    const heat = d.heatT > 0;
+    if (heat) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, d.x, d.y, R * 1.1, '#e0574a', .5); ctx.restore(); }
+    drawLag(d, R);
+    if (heat && Math.random() < .15 && G.fx.length < 600) {
       G.fx.push({ kind:'smoke', x:d.x + (Math.random() - .5) * 10, y:d.y - 8, vx:0, vy:-18, t:0, life:.8 });
     }
     if (d.type === 'hunt') {
@@ -223,6 +241,7 @@
   // Hız aşırtma ipucu: oyuncu henüz birkaç kez kullanmadıysa savaşta bir savunmanın
   // çevresinde nabız atan halka + 'DOKUN' etiketi (12 sn'de bir 5 sn görünür)
   const coarse = matchMedia('(pointer:coarse)');
+  let menuKey = '';
   function drawOcTip() {
     const G = state.G;
     if (!G.ocHint || G.mode !== 'battle' || (state.save.ocUses || 0) >= 3 || G.time % 12 > 5) return;
@@ -255,6 +274,18 @@
 
   function draw() {
     const G = state.G, { s, ox, oy, dpr } = view;
+    if (!G) {
+      // Menü ekranlarında arkada oyun haritası parlamasın; düz koyu PCB zemini (yalnız boyut değişince çizilir)
+      const mk = `${ctx.canvas.width}x${ctx.canvas.height}|${view.gen}`;
+      if (menuKey === mk) return;
+      menuKey = mk;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const bg = ctx.createRadialGradient(innerWidth * .5, innerHeight * .45, 40, innerWidth * .5, innerHeight * .5, Math.max(innerWidth, innerHeight) * .75);
+      bg.addColorStop(0, '#0c2017'); bg.addColorStop(1, '#040906');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, innerWidth, innerHeight);
+      return;
+    }
+    menuKey = '';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#0f1714'; ctx.fillRect(0, 0, innerWidth, innerHeight);
     let sx = 0, sy = 0;
@@ -264,14 +295,6 @@
       sy = (Math.random() * 2 - 1) * t;
     }
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (ox + sx * s), dpr * (oy + sy * s));
-    if (!G) {
-      // Menü ekranlarında arkada oyun haritası parlamasın; düz koyu PCB zemini
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const bg = ctx.createRadialGradient(innerWidth * .5, innerHeight * .45, 40, innerWidth * .5, innerHeight * .5, Math.max(innerWidth, innerHeight) * .75);
-      bg.addColorStop(0, '#0c2017'); bg.addColorStop(1, '#040906');
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, innerWidth, innerHeight);
-      return;
-    }
 
     ctx.drawImage(G.bg, 0, 0, W, H);
     drawFlow();

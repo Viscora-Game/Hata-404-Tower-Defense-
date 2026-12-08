@@ -1255,7 +1255,7 @@
 
   // ------------------ ana giriş noktası ------------------
   function mountMoboMenu() {
-    paintDisp($('mPts'), state.save.pts, '#ffb347', 5);
+    paintDisp($('mPts'), state.save.pts, '#ffb347', 5, 'y');
     $('mBack').innerHTML = `${ui.ICON.back}<span>${T('Ana ekran')}</span>`;
     const hasAfford = TREE_KEYS.some(sv.canAffordNext);
     $('mUp').innerHTML = `${ui.ICON.tree}<span>${T('Yetenek ağacı')}</span>${hasAfford ? '<i class="led on" style="--c:#2b1504;margin-left:2px"></i>' : ''}`;

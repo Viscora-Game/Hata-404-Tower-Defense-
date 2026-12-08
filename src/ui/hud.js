@@ -50,8 +50,9 @@
         el.innerHTML = '';
         el.append(gfx.iconCanvas(G.build, 38));
         el.insertAdjacentHTML('beforeend',
-          `<div><b>${d.name}</b> · ${d.job}<div>${d.desc}</div><div class="chips">${
-            sv.statList(G.build).map(x => `<span>${x.l} <b>${x.txt}</b></span>`).join('')
+          `<div class="iBody"><span class="iT"><b>${d.name}</b> · ${d.job}</span><div class="iD">${d.desc}</div><div class="chips">${
+            [{ l:L('Fiyat'), txt:`${sim.priceOf(G.build)} ${L('Bayt')}` }, { l:'RAM', txt:`${util.num(sim.memOf(G.build))} GB` }, ...sv.statList(G.build).filter(x => x.l !== L('Hak'))]
+              .map(x => `<span>${x.l} <b>${x.txt}</b></span>`).join('')
           }</div></div>`);
       } else {
         el.innerHTML = L('<div>Sağdan savunma seç, haritaya dokunarak yerleştir. Hazır olunca <b>Başlat</b>.</div>');
@@ -65,8 +66,9 @@
 
   function toast(msg) {
     const t = $('toast');
-    const changed = t.textContent !== msg || t.style.display !== 'block';
-    t.textContent = msg;
+    const changed = t._m !== msg || t.style.display !== 'block';
+    t._m = msg;
+    t.innerHTML = msg;
     t.style.display = 'block';
     if (changed) {
       t.classList.remove('pop');
@@ -102,7 +104,7 @@
     const pct = Math.max(0, G.integ / G.integMax), val = Math.ceil(G.integ);
     const left = G.endless ? G.wave : (G.spawns.length - G.si + G.enemies.length);
     const tm = fmtTime(G.endless ? G.time : Math.max(0, G.st.duration - G.time));
-    const key = `${G.st.id}|${val}|${left}|${tm}|${W}|${Hh}|${G.integMax}|${H404.lang}`;
+    const key = `${G.st.id}|${val}|${left}|${tm}|${G.wave}|${W}|${Hh}|${G.integMax}|${H404.lang}`;
     if (key === hudKey) return;
     hudKey = key;
 
@@ -144,10 +146,63 @@
     panel(76 * u, 26 * u);
     gfx.drawSeg(g, String(Math.min(9999, left)).padStart(4, ' '), W - 7, 81 * u, 16 * u, G.endless ? '#6ee2ff' : '#ffb347', 'right');
 
-    // Süre
-    label(L('SÜRE'), 116 * u);
-    panel(120 * u, 26 * u);
-    gfx.drawSeg(g, tm.padStart(5, ' '), W - 7, 125 * u, 16 * u, '#ffb347', 'right');
+    // Kampanyada dalga (geçerli-toplam), sonsuz modda geçen süre
+    if (G.endless) {
+      label(L('SÜRE'), 116 * u);
+      panel(120 * u, 26 * u);
+      gfx.drawSeg(g, tm.padStart(5, ' '), W - 7, 125 * u, 16 * u, '#ffb347', 'right');
+    } else {
+      label(L('DALGA'), 116 * u);
+      panel(120 * u, 26 * u);
+      gfx.drawSeg(g, `${Math.max(1, G.wave)}-${G.nW}`, W - 7, 125 * u, 16 * u, '#6ee2ff', 'right');
+    }
+  }
+
+  // RAM göstergesi: kullanılan bellek çubuğu (savunmalar + tehditlerin yediği), eşik çizgileri,
+  // seçili savunmanın ekleyeceği bellek önizlemesi ve boş yüzde. Değer değişmedikçe yeniden çizilmez.
+  let ramKey = '';
+  function drawRam() {
+    const G = state.G, c = $('ram');
+    const W = c.clientWidth, Hh = c.clientHeight;
+    if (!W || !Hh) return;
+    const cap = G.ramCap, used = Math.min(cap, G.ramUsed), eat = Math.min(used, G.ramEat);
+    const add = G.build && sv.isUnlocked(G.build) ? sim.memOf(G.build) : 0;
+    const free = Math.round(G.ramFree * 100), after = Math.round((1 - (used + add) / cap) * 100);
+    const key = `${Math.round(used / cap * 200)}|${Math.round(eat / cap * 200)}|${add}|${free}|${W}|${Hh}|${H404.lang}`;
+    if (key === ramKey) return;
+    ramKey = key;
+    const k = 3;
+    c.width = W * k; c.height = Hh * k;
+    const g = c.getContext('2d');
+    g.scale(k, k);
+    const f = G.ramFree, okAt = G.ms.okAt, col = f >= okAt ? '#7dff7a' : f > .2 ? '#ffb347' : '#ff5a4a';
+    const th = Math.round(Hh * .42), fs = Math.max(7.5, Math.min(9, Hh * .4));
+    g.font = `700 ${fs}px ${UIF}`;
+    g.textBaseline = 'middle';
+    if ('letterSpacing' in g) g.letterSpacing = '1px';
+    g.fillStyle = 'rgba(230,238,224,.75)';
+    g.textAlign = 'left';
+    g.fillText('RAM', 1, th / 2 + .5);
+    if ('letterSpacing' in g) g.letterSpacing = '0px';
+    g.textAlign = 'right';
+    g.fillStyle = col;
+    g.fillText(add && after !== free ? `${L('%{p}', { p:free })} → ${L('%{p}', { p:Math.max(0, after) })}` : L('%{p} boş', { p:free }), W - 1, th / 2 + .5);
+    // Çubuk: 16 hücreli bellek modülü
+    const y = th + 2, bh = Hh - y - 1, n = 16, gap = 1.5, cw = (W - 2 - gap * (n - 1)) / n;
+    g.fillStyle = '#040605'; g.beginPath(); g.roundRect(0, y - 1, W, bh + 2, 2); g.fill();
+    const uC = used / cap * n, eC = (used - eat) / cap * n, aC = (used + add) / cap * n;
+    for (let i = 0; i < n; i++) {
+      const x = 1 + i * (cw + gap);
+      let fill = '#14241a';
+      if (i < eC - .5) fill = col;
+      else if (i < uC - .5) fill = '#d86bff';
+      else if (add && i < aC - .5) fill = aC > n + .01 ? 'rgba(255,90,74,.55)' : 'rgba(230,238,224,.38)';
+      g.fillStyle = fill;
+      g.fillRect(x, y, cw, bh);
+    }
+    // Eşikler: %60 ve %80 kullanım (boş %40 / %20)
+    g.fillStyle = 'rgba(230,238,224,.55)';
+    for (const t of [1 - okAt, .8]) g.fillRect(1 + t * (W - 2) - .5, y - 2, 1, bh + 4);
   }
 
   function hudTick(dt, force) {
@@ -171,12 +226,15 @@
     $('bSpeed').textContent = G.speed + '×';
     $('bSpeed').classList.toggle('down', G.speed > 1);
 
+    gfx.paintDisp($('bayt'), Math.floor(G.bayt), '#7dff7a', 5, 'b');
+    if (G.mode !== 'battle') sim.ramCalc(G);
+    drawRam();
     for (const [type, sl] of Object.entries(slots)) {
-      const un = sv.isUnlocked(type), max = sv.dstats(type).count, used = sim.countOf(type), rem = Math.max(0, max - used);
+      const un = sv.isUnlocked(type), pr = sim.priceOf(type);
       sl.b.classList.toggle('locked', !un);
       sl.b.classList.toggle('down', G.build === type);
-      sl.b.classList.toggle('full', rem <= 0);
-      setHTML(sl.cnt, rem > 0 ? `×${rem}` : '0');
+      sl.b.classList.toggle('full', G.bayt < pr || !sim.ramFits(G, type));
+      setHTML(sl.cnt, String(pr));
     }
 
     const prep = G.mode === 'prep', act = $('bAct'), scan = $('bScan');
@@ -200,7 +258,7 @@
   let lastMode = '';
 
   // Duraklatmadan dil değişirse: ray başlıklarını ve gösterge yazılarını yenile
-  H404.onLang(() => { hudKey = ''; if (state.G) { buildRail(); setInfo(); hudTick(0, true); } });
+  H404.onLang(() => { hudKey = ''; ramKey = ''; if (state.G) { buildRail(); setInfo(); hudTick(0, true); } });
 
   Object.assign(H404.ui, { buildRail, setInfo, toast, hideToast, showPop, hidePop, drawHud, hudTick });
 })(window.H404);

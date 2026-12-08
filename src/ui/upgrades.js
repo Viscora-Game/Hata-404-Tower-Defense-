@@ -6,7 +6,7 @@
 
   const { state, util, data, save: sv, audio, gfx, ui } = H404;
   const { TAU, $, L } = util;
-  const { DEF, TREE, TREE_KEYS, TIER_GATE, STAGES, gateCode } = data;
+  const { DEF, TREE, TREE_KEYS, TIER_GATE, STAGES, PARTS, MEM_CENTER, MEM_BRANCH, MK, gateCode } = data;
   const { Snd, buzz } = audio;
   const { circ, paintDisp, iconCanvas, nodeIcon, skillIconKey, drawBarrier, drawUnit, drawDrone } = gfx;
 
@@ -101,6 +101,9 @@
 
   function openUpgrades(from) {
     upReturn = from;
+    // Eski kayıtlarda önceden kusursuzlanmış parçaların Mikrokodu burada verilir
+    const got = sv.claimParts();
+    if (got.length && ui.toast) ui.toast(L('+{n} Mikrokod ve +{y} Yama: kusursuz parça ödülü', { n:got.length, y:got.length * MK.partYama }));
     upSel = null;
     heroOpen = false;
     upView = 'grid';
@@ -155,6 +158,7 @@
 
   function closeUpgrades() {
     if (upView === 'tree') { leaveTree(); return; }
+    memSel = null;
     forkArm = null;
     closeHeroPop();
     Snd.play('ui');
@@ -193,13 +197,17 @@
   }
 
   function renderUpgrades() {
-    paintDisp($('uPts'), state.save.pts, '#ffb347', 4);
-    $('bUpBack').innerHTML = `${ui.ICON.back}<span>${L('Geri')}</span>`;
+    paintDisp($('uPts'), state.save.pts, '#ffb347', 4, 'y');
+    paintDisp($('uMk'), sv.memSave().mk, '#c79bff', 2);
+    const mkIc = $('mkBox').querySelector('.mkIc');
+    if (!mkIc.firstChild) mkIc.append(nodeIcon('mem_mk', 22));
 
     const sUp = $('sUp');
     sUp.classList.toggle('gridMode', upView === 'grid');
+    sUp.classList.toggle('memMode', upView === 'mem');
     $('bUpBack').innerHTML = `${ui.ICON.back}<span>${upView === 'tree' ? L('Savunmalar') : L('Geri')}</span>`;
     if (upView === 'grid') { renderDefGrid(); return; }
+    if (upView === 'mem') { renderMem(); return; }
 
     // Başlık: ağaç adı + önceki/sonraki savunmaya hızlı geçiş
     const ti = TREE_KEYS.indexOf(upTab);
@@ -525,8 +533,9 @@
     closeHeroPop();
     const tabs = $('tabs');
     const ready = TREE_KEYS.filter(k => sv.canAffordNext(k)).length;
-    tabs.innerHTML = `<span class="upCrumb"><b class="upTitle">${L('Yetenek ağacı')}</b>
+    tabs.innerHTML = segHTML('grid') + `<span class="upCrumb">
       <span class="silk">${ready ? L('{n} savunmada kurulabilir yükseltme var', { n:ready }) : L('Bir savunmaya dokun · ağacına yakınlaş')}</span></span>`;
+    bindSeg();
     const box = $('defGrid');
     box.innerHTML = '';
     const cvs = [];
@@ -565,6 +574,141 @@
     }
     state.heroDraw = () => { for (const [c, k, un] of cvs) paintUnitCv(c, k, un); };
     state.heroDraw();
+  }
+
+  // ------------------ ikinci sayfa: bellek ağacı ------------------
+  let memSel = null;
+  // Sayfa seçici: Savunmalar | Bellek (bellekte kurulabilir düğüm varsa nokta yanar)
+  function segHTML(cur) {
+    const dot = sv.memCanAny() ? '<i class="led on" style="--c:#c79bff"></i>' : '';
+    return `<div class="upSeg" role="tablist">
+      <button type="button" role="tab" class="${cur === 'grid' ? 'on' : ''}" data-p="grid">${L('Savunmalar')}</button>
+      <button type="button" role="tab" class="${cur === 'mem' ? 'on' : ''}" data-p="mem">${L('Bellek')}${dot}</button>
+    </div>`;
+  }
+  function bindSeg() {
+    $('tabs').querySelectorAll('.upSeg button').forEach(b => {
+      b.onclick = () => {
+        const p = b.dataset.p;
+        if (p === upView) return;
+        Snd.init(); Snd.play('ui');
+        upView = p; memSel = null;
+        renderUpgrades();
+        const el = document.querySelector(p === 'mem' ? '#memView' : '#defGrid');
+        if (el) { el.classList.remove('pgIn'); void el.offsetWidth; el.classList.add('pgIn'); }
+      };
+    });
+  }
+
+  // Yerleşim (% koordinat): orta çip (50,50); dallar çapraz çıkar, üst ve alt sırada dışa doğru uzar
+  // 0 sol üst · 1 sağ üst · 2 sağ alt · 3 sol alt
+  function memPos(bi, k) {
+    if (bi < 0) return [50, 50];
+    const sx = bi === 0 || bi === 3 ? -1 : 1, y = bi < 2 ? 23 : 77;
+    return [50 + sx * 14 * k, y];
+  }
+  function memInfo(id) {
+    if (id === MEM_CENTER.id) return { n:MEM_CENTER, b:null, bi:-1, k:0 };
+    for (let bi = 0; bi < MEM_BRANCH.length; bi++) {
+      const k = MEM_BRANCH[bi].nodes.findIndex(n => n.id === id);
+      if (k >= 0) return { n:MEM_BRANCH[bi].nodes[k], b:MEM_BRANCH[bi], bi, k:k + 1 };
+    }
+    return null;
+  }
+
+  function renderMem() {
+    closeHeroPop();
+    state.heroDraw = null;
+    const s = sv.memSave();
+    const tabs = $('tabs');
+    tabs.innerHTML = segHTML('mem') + `<span class="upCrumb"><span class="silk">${L('Yama ve Mikrokod ile kurulur')}</span></span>`;
+    bindSeg();
+
+    // Düğümler ve bağlantılar
+    const all = [{ id:MEM_CENTER.id, bi:-1, k:0, col:'#c79bff', ic:MEM_CENTER.ic }];
+    MEM_BRANCH.forEach((b, bi) => b.nodes.forEach((n, i) => all.push({ id:n.id, bi, k:i + 1, col:b.color, ic:b.ic })));
+    let lines = '';
+    let html = '';
+    for (const a of all) {
+      const { n } = memInfo(a.id), st = sv.memState(a.id), [x, y] = memPos(a.bi, a.k);
+      const p = sv.memParent(a.id);
+      if (p) {
+        const pi = all.find(q => q.id === p), [px, py] = memPos(pi.bi, pi.k);
+        const cls = st.owned ? 'on' : st.open ? 'open' : 'off';
+        lines += `<path class="${cls}" style="--mc:${a.col}" d="M${px} ${py}L${x} ${y}"/>`;
+      }
+      const cls = ['mnd', a.k === 0 ? 'ctr' : '', st.owned ? 'own' : st.can ? 'can' : st.open ? 'open' : 'lock', memSel === a.id ? 'sel' : ''].join(' ');
+      const cost = st.owned ? ui.ICON.check : `${n.y}<span class="mkI">${ui.ICON.mk}${n.mk}</span>`;
+      html += `<button type="button" class="${cls}" data-id="${a.id}" style="left:${x}%;top:${y}%;--mc:${a.col}">
+        <span class="mic"></span><span class="mnm">${L(n.name)}</span><span class="mco">${cost}</span></button>`;
+    }
+    // Dal adları: sıranın dış tarafında, ortadaki düğümün hizasında
+    MEM_BRANCH.forEach((b, bi) => {
+      const [x, y] = memPos(bi, 2);
+      html += `<span class="mbr" style="left:${x}%;top:${y + (bi < 2 ? -17 : 17)}%;--mc:${b.color}">${L(b.name)}</span>`;
+    });
+    $('memSvg').innerHTML = lines;
+    const box = $('memNodes');
+    box.innerHTML = html;
+    box.querySelectorAll('.mnd').forEach(b => {
+      b.querySelector('.mic').append(nodeIcon('mem_' + b.dataset.id, b.classList.contains('ctr') ? 40 : 32));
+      b.onclick = ev => {
+        ev.stopPropagation();
+        Snd.play('ui');
+        memSel = memSel === b.dataset.id ? null : b.dataset.id;
+        renderMem();
+      };
+    });
+    $('memArea').onclick = () => { if (memSel) { memSel = null; Snd.play('ui'); renderMem(); } };
+    renderMemCard();
+  }
+
+  function renderMemCard() {
+    const card = $('memCard'), s = sv.memSave();
+    if (!memSel) {
+      // Genel bakış: Mikrokod nasıl kazanılır + parça ilerlemesi
+      const parts = [...new Set(STAGES.map(x => x.part))];
+      const chips = parts.map(p => {
+        const sts = sv.partStages(p), per = sts.filter(x => (state.save.best[x.id] || 0) >= 100).length;
+        const nm = (PARTS.find(x => x.id === p) || {}).name || p;
+        return `<span class="mkPart${s.mkPart[p] ? ' got' : ''}" title="${nm}"><b>${nm}</b><i>${s.mkPart[p] ? ui.ICON.check : `${per}/${sts.length}`}</i></span>`;
+      }).join('');
+      const bench = !sv.benchOpen() ? L('Stres testi açılınca') : sv.benchMkReady() ? L('bugün hazır') : L('bugün alındı');
+      card.innerHTML = `<div class="ch"><span class="mic big" style="--mc:#c79bff"></span><div><span class="silk">${L('Nadir yükseltme çipi')}</span><h3>${L('Mikrokod')} · ${s.mk}</h3></div></div>
+        <div class="eff">${L('Bellek ağacını kurmak için Yamanın yanında gerekir.')}</div>
+        <div class="mkWays">
+          <div>${ui.ICON.check}<span>${L('Bir parçanın 3 bölümünü kusursuz bitir: <b>+1 Mikrokod, +{y} Yama</b>', { y:MK.partYama })}</span></div>
+          <div>${ui.ICON.check}<span>${L('Stres testinde {w}. dalgaya ulaş: <b>günde +1</b> ({s})', { w:MK.benchWave, s:bench })}</span></div>
+        </div>
+        <div class="mkParts">${chips}</div>`;
+      card.querySelector('.mic.big').append(nodeIcon('mem_mk', 32));
+      return;
+    }
+    const { n, b } = memInfo(memSel), st = sv.memState(memSel), col = b ? b.color : '#c79bff';
+    const pid = sv.memParent(memSel), pn = pid ? memInfo(pid).n : null;
+    let action;
+    if (st.owned) action = `<div class="state ok">${ui.ICON.check} ${L('Kurulu')}</div>`;
+    else if (!st.open) action = `<div class="state">${ui.ICON.lock} ${L('Önce: {n}', { n:L(pn.name) })}</div>`;
+    else {
+      action = `<button class="key amber" id="bMemBuy" ${st.can ? '' : 'disabled'}>${L('Kur · {y} puan + {m} Mikrokod', { y:n.y, m:n.mk })}</button>`;
+      if (!st.can) {
+        const miss = [st.needY ? L('{c} puan', { c:st.needY }) : '', st.needMk ? L('{m} Mikrokod', { m:st.needMk }) : ''].filter(Boolean).join(' + ');
+        action += `<div class="state">${L('{x} eksik', { x:miss })}</div>`;
+        if (st.needMk) action += `<div class="mkHint">${L('Mikrokod: bir parçanın 3 bölümünü kusursuz bitir ya da stres testinde {w}. dalgaya ulaş (günde 1).', { w:MK.benchWave })}</div>`;
+      }
+    }
+    card.innerHTML = `<button type="button" class="cardX" id="bMemX" title="${L('Kapat')}">×</button>
+      <div class="ch"><span class="mic big" style="--mc:${col}"></span><div><span class="silk">${b ? L(b.name) : L('Merkez')}</span><h3>${L(n.name)}</h3></div></div>
+      <div class="eff">${L(n.eff)}</div>
+      <div class="mcost"><span>${L('Yama')} <b>${n.y}</b> <small>${L('sende {n}', { n:state.save.pts })}</small></span><span>${L('Mikrokod')} <b>${n.mk}</b> <small>${L('sende {n}', { n:s.mk })}</small></span></div>
+      <div class="cAct">${action}</div>`;
+    card.querySelector('.mic.big').append(nodeIcon('mem_' + memSel, 32));
+    $('bMemX').onclick = () => { memSel = null; Snd.play('ui'); renderMem(); };
+    if (st.can) $('bMemBuy').onclick = () => {
+      if (!sv.memBuy(memSel)) { Snd.play('deny'); return; }
+      Snd.play('place'); buzz(15);
+      renderUpgrades();
+    };
   }
 
   function flipPage(p) {

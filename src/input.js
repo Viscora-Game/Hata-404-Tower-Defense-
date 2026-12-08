@@ -147,7 +147,7 @@
   const ghostFrom = ev => toWorld(ev.clientX, ev.clientY);
   function snapSpot(type, x, y, touch) {
     const c = sim.placeCheck(type, x, y);
-    if (c.ok || !touch || c.why === L('Kilitli') || c.why === L('Hak kalmadı')) return c;
+    if (c.ok || !touch || c.why === L('Kilitli') || c.why === L('Yetersiz Bayt') || c.why === L('Yetersiz RAM')) return c;
     const R = 34 / view.s;
     for (let r = 6 / view.s; r <= R; r += 6 / view.s) {
       const n = Math.max(8, Math.round(r * view.s / 2));
@@ -160,19 +160,18 @@
     return c;
   }
 
-  // Savaşta ek savunma kurulunca seçim biter ve sağ panel yeniden kapanır
+  // Savaşta ek savunma kurulunca seçim biter; sağ panel açık kalır (dalgalar arası sık kurulum yapılır)
   function afterBattlePlace() {
     const G = state.G;
     if (!G || G.mode !== 'battle') return;
     G.build = null; G.ghost = null;
-    ui.setRailHidden?.(true);
   }
 
   // Sağ ray slotundan doğrudan haritaya sürükleyip bırakma
   function startRailDrag(type, ev) {
     const G = state.G;
     if (!sim.canBuild(G) || ui.screenOpen() || ev.button === 2) return;
-    if (!sv.isUnlocked(type) || sim.countOf(type) >= sv.dstats(type).count) return;
+    if (!sv.isUnlocked(type) || G.bayt < sim.priceOf(type) || !sim.ramFits(G, type)) return;
     railDrag = { id:ev.pointerId, type, btn:ev.currentTarget, sx:ev.clientX, sy:ev.clientY, active:false };
   }
   H404.ui.startRailDrag = startRailDrag;

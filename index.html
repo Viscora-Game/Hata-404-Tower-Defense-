@@ -39,7 +39,8 @@
   <!-- SAĞ RAY: SAVUNMA SLOTLARI & AKSİYON -->
   <div class="rail" id="railR">
     <button class="railTog" id="bRailTog" title="Paneli gizle" aria-label="Paneli gizle"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-    <div class="silk">Savunma</div>
+    <div class="baytBox" title="Bayt: savunma kurmak için bölüm içi para"><span class="silk">Bayt</span><canvas id="bayt" class="disp"></canvas></div>
+    <canvas id="ram" title="RAM: savunmalar bellek kullanır. %40 altı boş bellekte yavaşlar, %20 altında takılır."></canvas>
     <div id="defs"></div>
     <div class="spacer"></div>
     <button class="key dark sm" id="bClear">Temizle</button>
@@ -98,6 +99,7 @@
       <div class="upHead">
         <div id="tabs"></div>
         <div class="spacer"></div>
+        <div class="ptsBox mkBox" id="mkBox" title="Mikrokod: bellek ağacı için nadir çip"><span class="silk">Mikrokod</span><span class="mkIc"></span><canvas id="uMk" class="disp"></canvas></div>
         <div class="ptsBox" style="flex-direction:row;align-items:center;gap:8px"><span class="silk">Yama</span><canvas id="uPts" class="disp"></canvas></div>
         <button class="key dark sm" id="bUpBack"></button>
       </div>
@@ -110,6 +112,7 @@
         <div id="card"></div>
       </div>
       <div id="defGrid"></div>
+      <div id="memView"><div id="memArea"><svg id="memSvg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><div id="memNodes"></div></div><div id="memCard"></div></div>
       <div id="heroPop" class="heroPop" aria-hidden="true"></div>
     </div>
   </div>
