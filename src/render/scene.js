@@ -201,9 +201,15 @@
     }
   }
 
+  // Ekranda görsel büyütme: küçük ekranda gövde en az ENEMY_MIN_PX görünür (en çok 3×);
+  // patronlar da hafif büyür ki sürüden ayırt edilsin. Yalnızca çizim, vuruş alanı değişmez.
+  const ENEMY_MIN_PX = 9;
+  const enemyK = d => d.boss ? Math.min(1.35, view.ev)
+    : Math.min(3, Math.max(view.ev, ENEMY_MIN_PX / (2 * d.r * view.s)));
+
   function drawEnemy(e) {
-    const d = e.d, hidden = d.stealth && !e.revealed;
-    const spr = SPR[e.type + (e.flash > 0 ? '!' : '')], h = spr.size * (d.boss ? 1 : view.ev);
+    const d = e.d, hidden = d.stealth && !e.revealed, ek = enemyK(d);
+    const spr = SPR[e.type + (e.flash > 0 ? '!' : '')], h = spr.size * ek;
     ctx.globalAlpha = hidden ? .16 : e.ghost ? .5 : 1;
     if (!hidden && (e.dashT > 0 || e.chill > 0)) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -216,15 +222,15 @@
     else ctx.drawImage(spr.c, e.rx - h / 2, e.ry - h / 2, h, h);
     if (e.sh > 0 && !hidden) {
       ctx.strokeStyle = `rgba(159,232,255,${.35 + .5 * e.sh / e.shMax})`; ctx.lineWidth = 1.6;
-      circ(ctx, e.rx, e.ry, d.r * view.ev + 4); ctx.stroke();
+      circ(ctx, e.rx, e.ry, d.r * ek + 4); ctx.stroke();
     }
     if (e.mark > 0 && !hidden) {
       ctx.strokeStyle = 'rgba(143,179,217,.85)'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
-      ctx.beginPath(); ctx.arc(e.rx, e.ry, d.r * view.ev + 5, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(e.rx, e.ry, d.r * ek + 5, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
     }
     ctx.globalAlpha = 1;
     if (!hidden && e.hp < e.max && d.r >= 6) {
-      const w = d.boss ? 48 : d.r * 2 + 8, y = e.ry - d.r * (d.boss ? 1 : view.ev) - (d.boss ? 12 : 7), bh = d.boss ? 4.5 : 2.5;
+      const w = d.boss ? 48 : d.r * 2 * ek + 8, y = e.ry - d.r * ek - (d.boss ? 12 : 7), bh = d.boss ? 4.5 : 2.5;
       ctx.fillStyle = '#0a0f0d'; ctx.fillRect(e.rx - w / 2 - 1, y - 1, w + 2, bh + 2);
       ctx.fillStyle = e.hp / e.max > .5 ? '#7fb069' : e.hp / e.max > .25 ? '#e0a33a' : '#e0574a';
       ctx.fillRect(e.rx - w / 2, y, w * Math.max(0, e.hp / e.max), bh);

@@ -200,8 +200,9 @@
     usb:2.2,  usb2:4.5,  usb3:7.6,
     ssd:7.8,  ssd2:6.0,  ssd3:8.5,
     net:9.0,  net2:7.6,  net3:10.8,
-    gpu:4.8,  gpu2:6.9,  gpu3:5.8,
-    ram:19.2, ram2:17.1, ram3:18.8,
+    // GPU ~1,4× yükseltildi, RAM ~0,65× indirildi: NET 3-3 → GPU → RAM arası çukur ve 3,8× duvar kalktı
+    gpu:6.7,  gpu2:9.7,  gpu3:8.1,
+    ram:12.5, ram2:11.1, ram3:12.2,
     cpu:22.3, cpu2:21.7, cpu3:21.0,
     sound:31.0, sound2:28.0, sound3:22.6,
     bios:31.0,  bios2:37.2,  bios3:38.2,
