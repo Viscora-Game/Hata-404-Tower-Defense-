@@ -195,19 +195,19 @@
 
   // Bölüm başına düşman can çarpanı
   const HP_MUL = {
-    // Bot ile dengelendi: her bölüm, oyuncunun o noktaya gelişte biriktirdiği puanla ~2/3 kazanılır.
-    // 4-1…6-3 %5, 7-1 sonrası (yeni parçalar) %8 yumuşatıldı.
-    usb:3.2,  usb2:6.5,  usb3:11.0,
-    ssd:10.4, ssd2:7.8,  ssd3:11.0,
-    net:11.6, net2:9.8,  net3:13.8,
-    gpu:6.1,  gpu2:8.8,  gpu3:7.4,
-    ram:24.6, ram2:21.9, ram3:24.1,
-    cpu:28.6, cpu2:27.8, cpu3:26.9,
-    sound:39.7, sound2:35.8, sound3:29.0,
-    bios:39.7,  bios2:47.7,  bios3:49.0,
-    psu:55.8,   psu2:58.8,   psu3:57.3,
-    router:74.5, router2:72.6, router3:76.5,
-    raid:89.5,  raid2:87.1,  raid3:76.5,
+    // Bayt ekonomisi başlangıç temposuna göre dengelendi:
+    // 1-1 sıfır yükseltmeyle en iyi yerleşim + hız aşırtmada ~%20-25 bütünlükle geçilir (kusursuz için yükseltme gerekir).
+    usb:2.2,  usb2:4.5,  usb3:7.6,
+    ssd:7.8,  ssd2:6.0,  ssd3:8.5,
+    net:9.0,  net2:7.6,  net3:10.8,
+    gpu:4.8,  gpu2:6.9,  gpu3:5.8,
+    ram:19.2, ram2:17.1, ram3:18.8,
+    cpu:22.3, cpu2:21.7, cpu3:21.0,
+    sound:31.0, sound2:28.0, sound3:22.6,
+    bios:31.0,  bios2:37.2,  bios3:38.2,
+    psu:43.5,   psu2:45.9,   psu3:44.7,
+    router:58.1, router2:56.6, router3:59.7,
+    raid:69.8,  raid2:67.9,  raid3:59.7,
   };
 
   const PORTS = {
