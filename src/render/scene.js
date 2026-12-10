@@ -203,10 +203,10 @@
 
   // Ekranda görsel büyütme: telefonda gövde en az ENEMY_MIN_PX görünür (en çok 3×);
   // tablet ve masaüstünde yalnızca view.ev. Patronlar da hafif büyür ki sürüden ayırt edilsin.
-  // Yalnızca çizim, vuruş alanı değişmez.
-  const ENEMY_MIN_PX = 9;
-  const enemyK = d => d.boss ? Math.min(1.35, view.ev)
-    : view.small ? Math.min(3, Math.max(view.ev, ENEMY_MIN_PX / (2 * d.r * view.s))) : view.ev;
+  // Yalnızca çizim, vuruş alanı değişmez. ENEMY_SCALE: tüm düşmanlar genel olarak %15 küçük çizilir.
+  const ENEMY_MIN_PX = 9, ENEMY_SCALE = .85;
+  const enemyK = d => ENEMY_SCALE * (d.boss ? Math.min(1.35, view.ev)
+    : view.small ? Math.min(3, Math.max(view.ev, ENEMY_MIN_PX / (2 * d.r * view.s))) : view.ev);
 
   function drawEnemy(e) {
     const d = e.d, hidden = d.stealth && !e.revealed, ek = enemyK(d);
