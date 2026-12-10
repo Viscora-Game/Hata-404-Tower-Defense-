@@ -51,7 +51,6 @@ TWA, adres çubuğunu ancak site ile uygulamanın aynı sahibe ait olduğu doğr
   - "Uygulamanız kullanıcı verisi topluyor veya paylaşıyor mu?" → **Hayır**
   - Aktarım sırasında şifreleme → Evet (HTTPS)
   - Veri silme isteği → Gerek yok, veri toplanmıyor.
-- **Reklamlar:** İçermiyor.
 - **İçerik derecelendirmesi anketi:** Şiddet olarak yalnızca soyut/çizgi film tarzı virüs yok etme var. Kan, korku, kumar, kullanıcı etkileşimi ve konum paylaşımı yok. Muhtemel sonuç: **PEGI 3 / Herkes**.
 - **Hedef kitle:** Ana kitleyi 13+ seçmek en kolayı. "Çocuklar" seçilirse Aileler politikası ek inceleme getirir.
 - **Uygulama kategorisi:** Oyun → Strateji.

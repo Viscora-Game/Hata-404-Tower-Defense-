@@ -25,8 +25,31 @@
     }
   };
 
+  // Cihazda hata kaydı: yakalanmayan hatalar son 20 kayıt olarak saklanır,
+  // Ayarlar → Hakkında'dan kopyalanıp temizlenebilir. Hiçbir yere gönderilmez.
+  const ERR_KEY = 'h404-errlog';
+  const errLog = () => {
+    try { return JSON.parse(localStorage.getItem(ERR_KEY)) || []; } catch (e) { return []; }
+  };
+  const clearErrLog = () => { try { localStorage.removeItem(ERR_KEY); } catch (e) {} };
+  function logError(err, where) {
+    try {
+      const m = String((err && err.message) || err || '?').slice(0, 300);
+      const st = err && err.stack ? String(err.stack).split('\n').slice(0, 4).join(' | ').slice(0, 600) : '';
+      const list = errLog(), last = list[list.length - 1];
+      if (last && last.m === m && last.w === (where || '')) { last.n = (last.n || 1) + 1; last.t = Date.now(); }
+      else list.push({ t:Date.now(), m, w:where || '', s:st });
+      localStorage.setItem(ERR_KEY, JSON.stringify(list.slice(-20)));
+    } catch (e) {}
+  }
+  addEventListener('error', ev => {
+    const f = ev.filename ? `${String(ev.filename).split('/').pop()}:${ev.lineno}` : 'kaynak';
+    logError(ev.error || ev.message, f);
+  });
+  addEventListener('unhandledrejection', ev => logError(ev.reason, 'promise'));
+
   window.H404 = {
-    util: { W, H, TAU, UIF, $, d2, fmtTime, esc, setHTML },
+    util: { W, H, TAU, UIF, $, d2, fmtTime, esc, setHTML, logError, errLog, clearErrLog },
     data: {},
     save: {},
     audio: {},

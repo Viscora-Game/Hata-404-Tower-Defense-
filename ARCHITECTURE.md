@@ -11,7 +11,7 @@ Tüm modüller tek global kök (`window.H404`) altında toplanır ve katman sır
 ```text
 index.html                  — Yalnızca semantik HTML iskeleti ve katmanlı script/CSS bağlantıları
 manifest.webmanifest        — PWA / Play Store (TWA) bildirimi: tam ekran, yatay, simgeler
-sw.js                       — Servis çalışanı: çevrimdışı önbellek (dosya eklerken ASSETS + VERSION güncelle)
+sw.js                       — Servis çalışanı: çevrimdışı önbellek (sürüm: `node tools/release.js`)
 privacy.html                — Herkese açık gizlilik politikası (Play Console URL'si)
 PLAY_STORE.md               — Mağazaya çıkış adımları
 icons/                      — icon.svg (kodla çizilmiş kaynak) ve ondan üretilen PNG simgeler
@@ -29,8 +29,8 @@ src/
     en-data.js              — Dil EN ise düşman, savunma, yetenek ağacı, parça ve bölüm adlarını İngilizceye çevirir
   data/
     enemies.js              — Düşman istatistikleri (ENEMY), dönüş hızları (SPIN), brifing özetleri & sızıntı ipuçları
-    defenses.js             — Savunma tanımları (DEF), 7 kademeli yetenek ağacı (TREE), maliyet & OC sabitleri
-    stages.js               — Harita üreticileri (latticeMap, genMap), donanım parçaları, HP_MUL ve 18 bölüm
+    defenses.js             — Savunma tanımları (DEF), 9 kademeli yetenek ağacı (TREE), bellek ağacı (MEM_*), Bayt fiyatları ve RAM sabitleri, maliyet & OC sabitleri
+    stages.js               — Harita üreticileri (latticeMap, genMap), donanım parçaları, HP_MUL ve 33 bölüm (11 parça × 3) + Tezgâh (sonsuz mod)
   core/
     save.js                 — localStorage kaydı (antivirus-savunmasi-v3), kilit kontrolleri, dstats / sysStats / statList
     map.js                  — Harita grafı ve Dijkstra uzaklık hesabı (buildMap, chooseNext, nearestEdge)
@@ -75,7 +75,7 @@ src/
 - Oyun cihaz/tarayıcı dilini algılar: Türkçe ise TR, diğer tüm dillerde EN. Oyuncu Ayarlar → Sistem → Dil ile değiştirebilir (`save.lang`). Değişim sayfa yeniden yüklenmeden uygulanır: veri çevirileri yama olarak saklanır, dile bağlı önbellekler `H404.onLang()` kancasıyla temizlenir.
 - Kodda metinler Türkçe yazılır ve `L('Türkçe metin', { değişken })` ile sarılır; İngilizce karşılık `src/lang/en-ui.js` sözlüğüne aynı anahtarla eklenir. Sözlükte olmayan metin Türkçe görünür.
 - Veri metinleri (düşman/savunma adları, ağaç düğümleri, bölüm alt başlıkları) `src/lang/en-data.js` içinde çevrilir. Yeni düşman, savunma, düğüm veya bölüm eklerken oraya da İngilizcesini yazın.
-- Sayı ve tarih biçimi için `util.LOC`, büyük harfe çevirmek için `util.up()` kullanın (`'tr-TR'` sabit yazmayın).
+- Sayı ve tarih biçimi için `util.loc()` / `util.num()`, büyük harfe çevirmek için `util.up()` kullanın (`'tr-TR'` sabit yazmayın).
 
 ## Durum Yönetimi Kuralı
 

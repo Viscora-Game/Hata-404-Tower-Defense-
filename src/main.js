@@ -59,7 +59,7 @@
   function frame(now) {
     requestAnimationFrame(frame);
     try { step(now); }
-    catch (e) { if (errN++ < 5) console.error(e); }
+    catch (e) { if (errN++ < 5) { console.error(e); util.logError(e, 'frame'); } }
   }
   function step(now) {
     qualityTick(now - last);

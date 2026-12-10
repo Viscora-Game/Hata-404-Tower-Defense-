@@ -136,7 +136,9 @@
     'Önce önceki kademe · {c} puan':'Previous tier first · {c} pts', 'VEYA':'OR',
 
     /* --- ayarlar --- */
-    '7 Aralık 2026':'7 December 2026', 'Veri':'Data', 'Gizlilik':'Privacy', 'Hakkında':'About',
+    '10 Aralık 2026':'10 December 2026', 'Hata kaydı':'Error log', 'Kayıtlı hata yok.':'No errors recorded.', 'TEMİZ':'CLEAN',
+    '{n} kayıt · son: {t}. Kopyalayıp e-postayla gönderebilirsin.':'{n} entries · last: {t}. You can copy it and send it by email.',
+    'Kopyala':'Copy', 'Hata kaydı panoya kopyalandı.':'Error log copied to the clipboard.', 'Kopyalanamadı.':'Could not copy.', 'Veri':'Data', 'Gizlilik':'Privacy', 'Hakkında':'About',
     'Uygulama modunda oyun zaten tam ekran.':'The game is already fullscreen in app mode.',
     'Tarayıcı çubuklarını gizler, ekranı yatay kilitler.':'Hides the browser bars and locks landscape.',
     'Bu tarayıcı desteklemiyor. iPhone\'da: Paylaş → <b>Ana Ekrana Ekle</b> ile tam ekran açılır.':'Not supported by this browser. On iPhone: Share → <b>Add to Home Screen</b> for fullscreen.',

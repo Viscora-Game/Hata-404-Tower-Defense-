@@ -9,27 +9,27 @@
   const { STAGES } = data;
   const { Snd } = audio;
 
-  const VERSION = '1.2.51';
+  const VERSION = '1.2.52';
   const STUDIO = 'CyberCore Interactive';
   const DEV = 'Hamza Eren KARKIN';
   const MAIL = 'viscoragames@gmail.com';
 
   // Gizlilik metni: privacy.html ile aynı içerik (Play Store için herkese açık adres o sayfa)
   const PRIVACY_TR = [
-    ['Toplanan veriler', 'Hiçbiri. Oyun; ad, e-posta, konum, rehber, cihaz kimliği veya reklam kimliği gibi hiçbir kişisel veriyi istemez, toplamaz ve paylaşmaz.'],
+    ['Toplanan veriler', 'Hiçbiri. Oyun; ad, e-posta, konum, rehber veya cihaz kimliği gibi hiçbir kişisel veriyi istemez, toplamaz ve paylaşmaz.'],
     ['Cihazda saklananlar', 'İlerlemen (geçilen bölümler, yama puanı, yetenek ağacı, en iyi süreler) ve ayarların yalnızca bu cihazın yerel depolamasında tutulur. Hiçbir sunucuya gönderilmez. Uygulamayı silmek ya da Veri sekmesindeki sıfırlama tuşu bu kaydı tamamen siler.'],
     ['İnternet', 'Oynamak için internet gerekmez; oyun sırasında hiçbir ağ isteği yapılmaz. Yalnızca uygulama dosyaları ilk açılışta ve güncellemelerde indirilir; bu sırada barındırma sağlayıcısı standart sunucu kayıtları (ör. IP adresi) tutabilir.'],
-    ['Reklam ve analiz', 'Reklam, analiz/izleme aracı, üçüncü taraf SDK ve uygulama içi satın alma yoktur.'],
+    ['Analiz ve satın alma', 'Analiz/izleme aracı ve uygulama içi satın alma yoktur.'],
     ['İzinler', 'Yalnızca titreşim (dokunsal geri bildirim). Sistem sekmesinden kapatılabilir.'],
     ['Çocuklar', 'Hiçbir kullanıcıdan, dolayısıyla çocuklardan da veri toplanmaz.'],
     ['Değişiklikler', 'Bu politika değişirse güncel hali uygulamada ve gizlilik sayfasında yayımlanır.'],
     ['İletişim', `${STUDIO} · ${DEV} — <a href="mailto:${MAIL}">${MAIL}</a>`],
   ];
   const PRIVACY_EN = [
-    ['Data collected', 'None. The game does not ask for, collect or share any personal data such as name, email, location, contacts, device ID or advertising ID.'],
+    ['Data collected', 'None. The game does not ask for, collect or share any personal data such as name, email, location, contacts or device ID.'],
     ['Stored on device', 'Your progress (cleared stages, patch points, skill tree, best scores) and settings are kept only in this device\'s local storage. Nothing is sent to any server. Deleting the app or using the reset button in the Data tab removes this record completely.'],
     ['Internet', 'No internet connection is needed to play, and the game makes no network requests while playing. Only the app files are downloaded on first launch and on updates; the hosting provider may keep standard server logs (e.g. IP address) at that time.'],
-    ['Ads and analytics', 'There are no ads, analytics/tracking tools, third-party SDKs or in-app purchases.'],
+    ['Analytics and purchases', 'There are no analytics/tracking tools or in-app purchases.'],
     ['Permissions', 'Vibration only (haptic feedback). It can be turned off in the System tab.'],
     ['Children', 'No data is collected from any user, and therefore none from children.'],
     ['Changes', 'If this policy changes, the current version is published in the app and on the privacy page.'],
@@ -104,7 +104,7 @@
           `<button class="key red sm" id="setWipe">${ui.ICON.reset}<span>${L('Sıfırla')}</span></button>`);
     }
     if (tab === 'priv') {
-      return `<div class="setHead">&gt; ${L('GİZLİLİK POLİTİKASI')} <span>· ${L('7 Aralık 2026')}</span></div>
+      return `<div class="setHead">&gt; ${L('GİZLİLİK POLİTİKASI')} <span>· ${L('10 Aralık 2026')}</span></div>
         <div class="privTxt">${privacy().map(([h, t], i) => `<p><b>${i + 1}. ${h}.</b> ${t}</p>`).join('')}
         <p class="privLink"><a href="privacy.html" target="_blank" rel="noopener">${L('Tam metni ayrı sayfada aç ›')}</a></p></div>`;
     }
@@ -112,7 +112,27 @@
       row(L('Oyun'), 'HATA 404 · Tower Defense', `<span class="setTag" id="setVer" style="cursor:default;user-select:none">v${VERSION}${state.save.testOpen === true ? ' · TEST' : ''}</span>`) +
       row(L('Stüdyo'), STUDIO, '') +
       row(L('Geliştirici'), DEV, '') +
-      row(L('İletişim'), `<a href="mailto:${MAIL}">${MAIL}</a>`, '');
+      row(L('İletişim'), `<a href="mailto:${MAIL}">${MAIL}</a>`, '') +
+      errRow();
+  }
+
+  // Hata kaydı: cihazda tutulur; oyuncu isterse kopyalayıp e-postayla gönderebilir
+  function errRow() {
+    const list = util.errLog();
+    if (!list.length) return row(L('Hata kaydı'), L('Kayıtlı hata yok.'), `<span class="setTag">${L('TEMİZ')}</span>`);
+    const lastT = new Date(list[list.length - 1].t).toLocaleString(util.loc());
+    return row(L('Hata kaydı'), L('{n} kayıt · son: {t}. Kopyalayıp e-postayla gönderebilirsin.', { n:list.length, t:lastT }),
+      `<span class="langSel"><button class="key dark sm" id="errCopy">${L('Kopyala')}</button><button class="key dark sm" id="errClear">${L('Temizle')}</button></span>`);
+  }
+  function errText() {
+    const head = `HATA 404 v${VERSION} · ${H404.lang} · ${navigator.userAgent}`;
+    return [head, ...util.errLog().map(e =>
+      `[${new Date(e.t).toISOString()}] ${e.w}${e.n > 1 ? ` ×${e.n}` : ''}: ${e.m}${e.s ? `\n    ${e.s}` : ''}`)].join('\n');
+  }
+  async function errCopy() {
+    Snd.play('ui');
+    try { await navigator.clipboard.writeText(errText()); ui.toast(L('Hata kaydı panoya kopyalandı.')); }
+    catch (e) { ui.toast(L('Kopyalanamadı.')); }
   }
 
   function render() {
@@ -189,6 +209,8 @@
     const w = ev.target.closest('#setWipe');
     if (w) wipe(w);
     if (ev.target.closest('#setVer')) tapVersion();
+    if (ev.target.closest('#errCopy')) errCopy();
+    if (ev.target.closest('#errClear')) { util.clearErrLog(); Snd.play('ui'); render(); }
   };
 
   // Gizli test modu: sürüm etiketine 2 sn içinde 5 kez dokun → tüm bölümler açık/kapalı

@@ -255,7 +255,7 @@
     return s;
   }
 
-  // Bilgi şeridi ve yetenek ağacı LED çubukları (7 kademe üst sınırlarına kalibreli)
+  // Bilgi şeridi ve yetenek ağacı LED çubukları (9 kademe üst sınırlarına kalibreli)
   const curve = (v, max, p) => Math.pow(Math.min(1, v / max), p);
 
   // İstatistik etiketleri ve birimleri seçili dile çevrilir
