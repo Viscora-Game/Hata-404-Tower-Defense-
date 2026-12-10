@@ -4,13 +4,17 @@
 ((H404) => {
   'use strict';
 
+  // Kanal genişliği çarpanı: harita tanımlarındaki genişlikler (34 / 48 / 62) bununla büyütülür.
+  // Çizim, kurulum kontrolü ve düşman şeritleri E.w'yi okuduğu için hepsi birlikte genişler.
+  const PATH_K = 1.25;
+
   function buildMap(def) {
     const nodes = def.nodes.map(n => ({ ...n, adj:[], d:Infinity }));
     const byId = {};
     nodes.forEach(n => { byId[n.id] = n; });
     const edges = def.edges.map(([a, b, w]) => {
       const A = byId[a], B = byId[b], dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy);
-      const E = { a:A, b:B, w:w || 48, len, ux:dx / len, uy:dy / len, walls:[], traps:[] };
+      const E = { a:A, b:B, w:(w || 48) * PATH_K, len, ux:dx / len, uy:dy / len, walls:[], traps:[] };
       A.adj.push({ n:B, e:E });
       B.adj.push({ n:A, e:E });
       return E;
