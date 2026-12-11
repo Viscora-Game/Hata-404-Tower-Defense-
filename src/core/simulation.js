@@ -185,6 +185,8 @@
   // ------------------ savunma yerleştirme & yönetimi ------------------
   const countOf = type => state.G.defs.filter(d => d.type === type).length;
 
+  // Savunmalar arası en az mesafe (harita birimi): her cihazda aynı, dizilim üstünlüğü olmasın
+  const DEF_GAP = 54;
   function placeCheck(type, x, y) {
     const G = state.G;
     if (!sv.isUnlocked(type)) return { ok:false, why:L('Kilitli') };
@@ -203,7 +205,7 @@
       if (n && n.dd < n.E.w / 2 + 16) return { ok:false, why:L('Yolun üstüne kurulamaz') };
     }
     for (const d of G.defs) {
-      if (DEF[d.type].place !== 'channel' && Math.hypot(d.x - x, d.y - y) < Math.max(30, 25 * vw.view.dv)) {
+      if (DEF[d.type].place !== 'channel' && Math.hypot(d.x - x, d.y - y) < DEF_GAP) {
         return { ok:false, why:L('Çok yakın') };
       }
     }

@@ -128,12 +128,14 @@
   }
 
   // ------------------ Savunma birimleri (katmanlı vektör) ------------------
+  // Küçük çizilmiş birimleri diğerleriyle aynı görünür boya getiren çarpanlar (tuş simgelerinde uygulanmaz)
+  const UNIT_K = { cool:1.22, hunt:1.15, zap:1.13 };
   function drawUnit(g, type, x, y, size, st = {}) {
     const ang = st.ang ?? -0.8, t = st.t ?? 0, kick = st.kick || 0, s = st.s || {}, lv = s.lv || 0;
     const col = type === 'sys' ? '#d19a52' : DEF[type].color;
     g.save();
     g.translate(x, y);
-    const k = size / 14;
+    const k = size / 14 * (st.icon ? 1 : UNIT_K[type] || 1);
     g.scale(k, k);
     if (st.oc) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 0, 0, 26, '#f0a04b', 1); g.restore(); }
     if (type !== 'wall' && type !== 'sandbox') drawTierTrim(g, lv, col, t, type === 'sys' ? 13.5 : 15, !!st.icon);

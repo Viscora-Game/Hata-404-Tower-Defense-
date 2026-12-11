@@ -86,7 +86,8 @@
     }
     // Küçük ekranlarda birimler okunur ve kolay dokunulur kalsın diye görsel büyütme (taban ölçeğe göre)
     view.ev = Math.min(1.75, Math.max(1, .68 / cam.baseS));
-    view.dv = Math.min(2.05, Math.max(1, .76 / cam.baseS));
+    // Savunmalar her ekranda yola göre benzer boyda: tablet ve masaüstünde 1.8×, telefonda 2×
+    view.dv = Math.min(2, Math.max(1.8, .8 / cam.baseS));
     // Telefon ölçeği (harita çok küçük çiziliyor): düşmanlara en küçük ekran boyutu uygulanır
     view.small = cam.baseS < .45;
   }

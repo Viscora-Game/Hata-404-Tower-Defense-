@@ -97,7 +97,7 @@
     const p = $('pop'), d = p._def, G = state.G;
     if (!d || p.style.display !== 'block') return;
     if (!G || !G.defs.includes(d)) { hidePop(); return; }
-    const sp = vw.toScreen(d.x, d.y - 26);
+    const sp = vw.toScreen(d.x, d.y - 20 * vw.view.dv);
     p.style.left = sp.x + 'px';
     p.style.top = Math.max(p.offsetHeight + 4, sp.y) + 'px';
     const v = G.mode === 'battle' ? sim.sellValue(d) : 0;

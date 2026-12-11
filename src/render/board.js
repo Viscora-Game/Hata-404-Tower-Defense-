@@ -175,6 +175,9 @@
       }
     }
 
+    // Süsler geri planda kalsın: kart zemini rengiyle perdelenir, savunmalarla karışmaz
+    g.save(); g.globalAlpha = .5; g.fillStyle = tint; g.fillRect(0, 0, W, H); g.restore();
+
     // Montaj delikleri ve kart etiketi
     for (const [hx, hy] of [[26, 26], [W - 26, 26], [26, H - 26], [W - 26, H - 26]]) {
       g.fillStyle = '#c9a35a'; circ(g, hx, hy, 11); g.fill(); g.fillStyle = '#05080a'; circ(g, hx, hy, 6.5); g.fill();

@@ -77,7 +77,7 @@
     ctx.globalAlpha = alpha;
     ctx.translate(w.x, w.y);
     ctx.rotate(w.ang + Math.PI / 2);
-    ctx.scale(1, view.dv * 1.15);
+    ctx.scale(1, view.dv * 1.35);
     const L = E.w + 10, alive = w.hp === undefined || w.hp > 0;
     if (w.ocT > 0 && alive) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, 0, L * .75, '#f0a04b', .9); ctx.restore();
@@ -179,12 +179,17 @@
       } else if (d.cool <= 0) {
         const a = .45 + .35 * Math.sin(clock * 4 + d.seed);
         ctx.strokeStyle = `rgba(240,170,90,${a})`; ctx.lineWidth = 2;
-        for (let i = 0; i < 4; i++) { const b = i * TAU / 4 + TAU / 8; ctx.beginPath(); ctx.arc(d.x, d.y, R + 6, b - .32, b + .32); ctx.stroke(); }
+        for (let i = 0; i < 4; i++) { const b = i * TAU / 4 + TAU / 8; ctx.beginPath(); ctx.arc(d.x, d.y, R + 7, b - .32, b + .32); ctx.stroke(); }
       } else {
         ctx.strokeStyle = 'rgba(135,146,139,.4)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(d.x, d.y, R + 6, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - d.cool / G.sys.ocCool)); ctx.stroke();
       }
     }
+
+    // Taban: koyu disk + savunmanın kendi renginde halka. Kuleyi karttaki süs parçalarından ayırır
+    ctx.fillStyle = 'rgba(4,9,7,.72)';
+    ctx.beginPath(); ctx.arc(d.x, d.y, R + 2, 0, TAU); ctx.fill();
+    ctx.strokeStyle = rgba(DEF[d.type].color, .8); ctx.lineWidth = 2.2; ctx.stroke();
 
     const hot = sim.disabled(d);
     if (hot) ctx.globalAlpha = .55;
