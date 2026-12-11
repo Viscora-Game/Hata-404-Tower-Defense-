@@ -137,7 +137,9 @@
   // bölüm boyunca gelen toplam Bayt (ve botla kurulan denge) değişmez
   function startBudget(idx) {
     const endless = idx === 'bench', ms = sv.memStats();
-    const partK = endless ? 1 : 1 + ECON.partStep * Math.max(0, data.PARTS.findIndex(p => p.id === STAGES[idx].part));
+    // Parça içinde de her bölümde biraz artar (1-2, 1-1'den zengin başlar)
+    const part = endless ? '' : STAGES[idx].part, inPart = endless ? 0 : idx - STAGES.findIndex(s => s.part === part);
+    const partK = endless ? 1 : 1 + ECON.partStep * Math.max(0, data.PARTS.findIndex(p => p.id === part)) + ECON.stageStep * inPart;
     return {
       partK,
       ram: Math.round(Math.max(RAM.min, Math.ceil(armyMem() / RAM.ref * 2) / 2) * ms.capK * 2) / 2,

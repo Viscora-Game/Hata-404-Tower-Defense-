@@ -209,10 +209,10 @@
 
   // Bölüm içi ekonomi (Bayt): savunmalar fiyatla kurulur; aynı türün her yeni kopyası %10 pahalı.
   // Bütçe, oyuncunun ağaçta açtığı haklarla kurabileceği ordunun değerinden türetilir (HP_MUL dengesi korunur):
-  // başlangıç (%24,5: ilk bölümde 1 Tarayıcı + 1 Duvar ve biraz artık) + dalga ödülleri (%60) + öldürme gelirleri (%20)
-  // ≈ o ordunun %105'i; ordu dalgalarla büyür.
+  // başlangıç (%24,5: ilk bölümde 1 Tarayıcı + 1 Duvar ve biraz artık) + dalga ödülleri (%58) + öldürme gelirleri (%40)
+  // ≈ o ordunun %122'si; öldürme payı her virüste hissedilir (≈1 Bayt), dalga payı zorlanan oyuncuyu ayakta tutar; ordu dalgalarla büyür.
   const PRICE = { scan:90, hunt:120, wall:60, bomb:160, heur:180, zap:200, sandbox:140, boost:220, cool:180, rail:270, rollback:230 };
-  const ECON = { esc:.10, start:.245, wave:.60, kill:.20, partStep:.10, sell:.60, bench:{ start:.35, wave:.12, kill:.004 } };
+  const ECON = { esc:.10, start:.245, wave:.58, kill:.40, partStep:.10, stageStep:.08, sell:.60, bench:{ start:.35, wave:.12, kill:.004 } };
   // Dalgalar: bölüm süresi dalgalara bölünür, aralarda nefes payı. Düşman sayısı azalır, canı aynı oranda artar.
   const WAVE = { per:15, min:5, max:10, gap:5, spawnK:.6, soft:300, thin:.35, heft:.18 };
   // Kalabalık sınırı: bir bölümdeki düşman sayısı soft'u aşınca fazlasının yalnız thin kadarı gelir.
