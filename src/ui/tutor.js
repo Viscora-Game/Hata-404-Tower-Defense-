@@ -7,7 +7,7 @@
 ((H404) => {
   'use strict';
 
-  const { state, util, sim, save: sv, ui, L } = H404;
+  const { state, util, data, sim, save: sv, ui, gfx, L } = H404;
   const { $ } = util;
 
   // Önerilen yerler (1-1 haritası): kolların birleştiği yerin yanı ve çekirdeğe giden son hat
@@ -45,9 +45,73 @@
     return $('game').classList.contains('railHid') ? 'openRail' : 'pickMore';
   }
 
+  // ------------------ tanıtım kartı (yeni savunma, RAM) ------------------
+  // Her biri oyuncuya bir kez gösterilir; savaştaysa oyun kart kapanana kadar bekler.
+  let card = null;
+  function closeCard(ok) {
+    if (!card) return;
+    const c = card;
+    card = null;
+    c.el.remove();
+    if (c.paused && state.G === c.G) c.G.paused = false;
+    if (ok && c.after) c.after();
+  }
+  function openCard({ tag, title, body, icon, after }) {
+    const G = state.G, el = document.createElement('div');
+    el.id = 'tipCard';
+    el.innerHTML = `<div class="board tipIn" role="dialog" aria-label="${title}">
+      <div class="tipHead"><span class="tipIc"></span><div><span class="silk">${tag}</span><h2>${title}</h2></div></div>
+      <div class="tipBody">${body}</div>
+      <button type="button" class="key amber">${L('Tamam')}</button></div>`;
+    el.querySelector('.tipIc').append(icon);
+    el.querySelector('button').onclick = () => { H404.audio.Snd.play('ui'); closeCard(true); };
+    card = { el, G, after, paused:G.mode === 'battle' };
+    if (card.paused) G.paused = true;
+    $('game').append(el);
+  }
+  function ringKey(sel, ms) {
+    document.querySelectorAll(sel).forEach(el => {
+      el.classList.add('gd');
+      const off = () => el.classList.remove('gd');
+      el.addEventListener('pointerdown', off, { once:true });
+      setTimeout(off, ms);
+    });
+  }
+  function intros() {
+    const G = state.G, s = state.save;
+    if (card) { if (card.G !== G || G.mode === 'end') closeCard(); return; }
+    if (G.paused || ui.screenOpen() || (G.mode !== 'prep' && G.mode !== 'battle')) return;
+    // Yeni açılan savunma: hazırlıkta. Eski kayıtlarda açık olanlar görülmüş sayılır; test modunda çıkmaz
+    const open = Object.keys(data.DEF).filter(sv.isUnlocked);
+    if (!s.seenDef || s.testOpen) { if (!s.seenDef || s.seenDef.length !== open.length) { s.seenDef = open; sv.store(); } }
+    const t = G.mode === 'prep' && open.find(x => !s.seenDef.includes(x));
+    if (t) {
+      const d = data.DEF[t];
+      s.seenDef.push(t); sv.store();
+      openCard({
+        tag:L('Yeni savunma açıldı'), title:d.name, icon:gfx.iconCanvas(t, 48),
+        body:`<p>${d.desc}</p><p class="tipSub">${d.place === 'channel' ? L('Yolun içine kurulur.') : L('Yolun yakınına kurulur.')} ${
+          L('Fiyatı {p} Bayt, {m} GB RAM kullanır.', { p:sim.priceOf(t), m:util.num(sim.memOf(t)) })}</p>`,
+        after:() => ringKey(`.dkey[data-type=${t}]`, 8000),
+      });
+      return;
+    }
+    if (!s.ramTip && G.ramFree < G.ms.okAt) {
+      s.ramTip = true; sv.store();
+      const ic = document.createElement('span');
+      ic.innerHTML = ui.ICON.dimm;
+      openCard({
+        tag:'RAM', title:L('Bellek doluyor'), icon:ic,
+        body:`<p>${L('Her savunma RAM kullanır, bazı tehditler de RAM yer. Boş RAM %{p} altına inince savunmalar yavaşlar, %20 altına inince ara ara takılır.', { p:Math.round(G.ms.okAt * 100) })}</p>
+          <p class="tipSub">${L('Rahatlatmak için bir savunmayı kaldır ya da bu tehditleri önce yok et. Yetenek ağacı RAM kapasiteni büyütür.')}</p>`,
+      });
+    }
+  }
+
   let cur = null;
   function tick() {
     const G = state.G;
+    if (G) intros();
     if (G && G.idx === 0 && G.mode === 'battle' && !state.save.tutDone) {
       const n = G.defs.length;
       if (G.tutN != null && n > G.tutN && G.paidW >= 1) { state.save.tutDone = true; sv.store(); }
@@ -64,5 +128,7 @@
     msg: () => { const s = step(); return s ? MSG[s]() : null; },
     spot: () => SPOT[step()] || null,
     active: () => !!step(),
+    cardOpen: () => !!card,
+    closeCard,
   };
 })(window.H404);

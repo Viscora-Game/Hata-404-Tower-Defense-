@@ -317,7 +317,6 @@
       if (s.radius)  o.push({ l:'Yarıçap', f:s.radius / (b.radius * 2.05), txt:Math.round(s.radius) });
       if (s.bounces) o.push({ l:'Sıçrama', f:s.bounces / 12,              txt:s.bounces });
     }
-    o.push({ l:'Hak', f:s.count / (b.count + 2), txt:s.count });
     return localize(o);
   }
 

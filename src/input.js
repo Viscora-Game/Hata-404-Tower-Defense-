@@ -44,7 +44,7 @@
   $('hStages').onclick   = () => { Snd.init(); Snd.play('ui'); ui.homeTransition('soft', () => ui.openMenu()); };
 
   $('bReset').onclick = () => {
-    if (confirm(L('Tüm ilerleme ve puanlar silinsin mi?'))) {
+    if (confirm(L('Tüm ilerleme ve Yama silinsin mi?'))) {
       const { muted, vib, shake, amb, lang } = state.save;
       state.save = Object.assign(sv.freshSave(), { muted, vib, shake, amb, lang });
       sv.store();

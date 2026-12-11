@@ -54,23 +54,25 @@
   function computeDelta(k, tier, choice) {
     const curTree = sv.T(k);
     const snap = { ...curTree };
+    const budget = () => H404.sim.startBudget(sv.curStage());
+    let b0 = null, b1 = null;
     const fk = sv.forkKey(tier);
     let before = [], after = [], isNext = false;
     try {
       if (snap.l === tier) {
         isNext = true;
-        before = sv.statList(k);
+        before = sv.statList(k); b0 = budget();
         curTree.l = tier + 1;
         if (fk) curTree[fk] = choice;
-        after = sv.statList(k);
+        after = sv.statList(k); b1 = budget();
       } else if (snap.l < tier) {
         // Gelecek kademe önizlemesi: o kademeden hemen önceki hâl → sonrası
         curTree.l = tier;
         for (const f of ['f1', 'f2', 'f3', 'f4']) if (!curTree[f]) curTree[f] = 'a';
-        before = sv.statList(k);
+        before = sv.statList(k); b0 = budget();
         curTree.l = tier + 1;
         if (fk) curTree[fk] = choice;
-        after = sv.statList(k);
+        after = sv.statList(k); b1 = budget();
       } else {
         return { diffs:[], isNext:false, before:[], after:[] };
       }
@@ -87,6 +89,11 @@
           up: after[i].f >= before[i].f,
         });
       }
+    }
+    // '+Bayt ve RAM' yükseltmelerinin gerçek karşılığı
+    if (b0 && b1) {
+      if (b0.bayt !== b1.bayt) diffs.push({ l:L('Başlangıç Baytı'), from:b0.bayt, to:b1.bayt, up:b1.bayt > b0.bayt });
+      if (b0.ram !== b1.ram) diffs.push({ l:'RAM', from:util.num(b0.ram), to:`${util.num(b1.ram)} GB`, up:b1.ram > b0.ram });
     }
     return { diffs, isNext, before, after };
   }
@@ -162,7 +169,7 @@
     forkArm = null;
     closeHeroPop();
     Snd.play('ui');
-    if (upReturn === 'result') ui.show('sResult');
+    if (upReturn === 'result') { ui.show('sResult'); ui.loseKeys?.(); }
     else if (upReturn === 'prep') H404.sim.refreshPrep();
     else if (upReturn === 'home') ui.openHome();
     else ui.openMenu();
@@ -196,7 +203,18 @@
     renderUpgrades();
   }
 
+  // İlk yükseltme rehberi: hiç yükseltme almamış ve Yaması yeten oyuncuya sırayla
+  // savunma kartını, ilk düğümü ve Yükselt tuşunu halkayla gösterir. Alınca bir daha çıkmaz.
+  const guide = () => Object.values(state.save.tree).every(t => !t.l) && sv.canAffordNext('scan');
   function renderUpgrades() {
+    renderUpgradesCore();
+    document.querySelectorAll('#sUp .gd').forEach(el => el.classList.remove('gd'));
+    if (!guide()) return;
+    const sel = upView === 'grid' ? '.defCard[data-k=scan]' : upView === 'tree' ? (upSel ? '#bBuy:not(:disabled)' : '.nd.next.can') : null;
+    const el = sel && document.querySelector('#sUp ' + sel);
+    if (el) el.classList.add('gd');
+  }
+  function renderUpgradesCore() {
     paintDisp($('uPts'), state.save.pts, '#ffb347', 4, 'y');
     if ($('uMk')) paintDisp($('uMk'), sv.memSave().mk, '#c79bff', 2);
     const mkIc = $('mkBox')?.querySelector('.mkIc');
@@ -382,9 +400,8 @@
         inner.append(nodeIcon(skillIconKey(k, tier, choice, o.ic), 32));
         b.append(inner);
 
-        // Dile bağlı metin yerine Türkçe asıldan değil, etkideki +1 hak/slot kalıbından bak
-        if (/\+1 ((yerleştirme )?hak|(placement )?slot)/i.test(o.eff)) {
-          b.insertAdjacentHTML('beforeend', `<span class="plus">${L('+1 HAK')}</span>`);
+        if (/Bayt ve RAM|Bytes and RAM/.test(o.eff)) {
+          b.insertAdjacentHTML('beforeend', `<span class="plus">${L('+BAYT')}</span>`);
         }
         b.onclick = () => {
           if (sel && st.next && st.can) { tryBuy(k, tier, choice); return; }
@@ -438,7 +455,7 @@
     let deltaHTML = '';
     if (!st.owned && preview.diffs.length) {
       deltaHTML = `<div class="deltas">
-        <span class="silk">${preview.isNext ? L('Kurulunca değişim') : L('Tahmini değişim')}</span>
+        <span class="silk">${preview.isNext ? L('Yükseltince değişim') : L('Tahmini değişim')}</span>
         ${preview.diffs.map(d => `<div class="drow ${d.up ? 'up' : 'down'}"><span>${d.l}</span><b>${d.from} → ${d.to}</b></div>`).join('')}
       </div>`;
     } else if (!st.owned && choice) {
@@ -459,22 +476,22 @@
 
     let action;
     if (st.owned) {
-      action = `<div class="state ok">${ui.ICON.check} ${L('Kurulu')}</div>`;
+      action = `<div class="state ok">${ui.ICON.check} ${L('Alındı')}</div>`;
     } else if (st.excl) {
       action = `<div class="state">${L('Diğer yol seçildi. Yukarıdan sıfırlayıp değiştirebilirsin.')}</div>`;
     } else if (st.next && st.can && choice && forkArm && forkArm.key === `${k}|${tier}|${choice}`) {
       const other = sv.nodeOf(k, tier, choice === 'a' ? 'b' : 'a');
       action = `<div class="forkWarn">${L('Bu seçim <b>{n}</b> yolunu kapatır. Değiştirmek için ağacı sıfırlaman gerekir.', { n:other.name })}</div>` +
-        `<button class="key red" id="bBuy">${ui.ICON.check}<span>${L('Onayla · {c} puan', { c:cost })}</span></button>` +
+        `<button class="key red" id="bBuy">${ui.ICON.check}<span>${L('Onayla · {c} Yama', { c:cost })}</span></button>` +
         `<button class="linkbtn" id="bBuyCancel">${L('Vazgeç')}</button>`;
     } else if (st.next) {
-      action = `<button class="key amber" id="bBuy" ${st.can ? '' : 'disabled'}>${L(choice ? 'Bu yolu seç · {c} puan' : 'Kur · {c} puan', { c:cost })}</button>` +
-        (st.can ? '' : `<div class="state">${L('{c} puan eksik', { c:cost - state.save.pts })}</div>`);
+      action = `<button class="key amber" id="bBuy" ${st.can ? '' : 'disabled'}>${L(choice ? 'Bu yolu seç · {c} Yama' : 'Yükselt · {c} Yama', { c:cost })}</button>` +
+        (st.can ? '' : `<div class="state">${L('{c} Yama eksik', { c:cost - state.save.pts })}</div>`);
     } else if (st.gated) {
       const gateSt = STAGES.find(x => x.id === TIER_GATE[tier]);
-      action = `<div class="state">${ui.ICON.lock} ${L('{n} {g} geçilince açılır · {c} P', { n:gateSt.name, g:gateCode(gateSt.id), c:cost })}</div>`;
+      action = `<div class="state">${ui.ICON.lock} ${L('{n} {g} geçilince açılır · {c} Yama', { n:gateSt.name, g:gateCode(gateSt.id), c:cost })}</div>`;
     } else {
-      action = `<div class="state">${ui.ICON.lock} ${L('Önce önceki kademe · {c} puan', { c:cost })}</div>`;
+      action = `<div class="state">${ui.ICON.lock} ${L('Önce bir önceki yükseltme · {c} Yama', { c:cost })}</div>`;
     }
 
     card.innerHTML = `<button type="button" class="cardX" id="bCardX" title="${L('Kapat')}">×</button><div class="ch"></div><div class="eff">${o.eff}</div>${deltaHTML}${altHTML}<div class="cAct">${action}</div>`;
@@ -534,7 +551,7 @@
     const tabs = $('tabs');
     const ready = TREE_KEYS.filter(k => sv.canAffordNext(k)).length;
     tabs.innerHTML = segHTML('grid') + `<span class="upCrumb">
-      <span class="silk">${ready ? L('{n} savunmada kurulabilir yükseltme var', { n:ready }) : L('Bir savunmaya dokun · ağacına yakınlaş')}</span></span>`;
+      <span class="silk">${ready ? guide() ? L('Işıklı savunmaya dokun ve ilk yükseltmeni al') : L('{n} savunma yükseltilebilir', { n:ready }) : L('Bir savunmaya dokun · ağacına yakınlaş')}</span></span>`;
     bindSeg();
     const box = $('defGrid');
     box.innerHTML = '';
@@ -552,8 +569,8 @@
         const st = STAGES.find(x => x.id === DEF[k].unlock);
         status = `<span class="dcSt lock">${ui.ICON.lock}${gateCode(st.id)}</span>`;
       } else if (full) status = `<span class="dcSt ok">${ui.ICON.check}${L('TAMAM')}</span>`;
-      else if (can) status = `<span class="dcSt can"><i class="led on blink" style="--c:#ffb347"></i>${L('KURULABİLİR')}</span>`;
-      else status = `<span class="dcSt">${lvl ? L('{l}/{m} kurulu', { l:lvl, m:max }) : L('Başlanmadı')}</span>`;
+      else if (can) status = `<span class="dcSt can"><i class="led on blink" style="--c:#ffb347"></i>${L('YÜKSELT')}</span>`;
+      else status = `<span class="dcSt">${lvl ? L('{l}/{m} yükseltme', { l:lvl, m:max }) : L('Başlanmadı')}</span>`;
       b.innerHTML = `<canvas class="dcCv"></canvas>
         <span class="dcName">${treeName(k)}</span>
         <span class="silk dcJob">${k === 'sys' ? L('Çekirdek') : DEF[k].job}</span>
@@ -687,12 +704,12 @@
     const { n, b } = memInfo(memSel), st = sv.memState(memSel), col = b ? b.color : '#c79bff';
     const pid = sv.memParent(memSel), pn = pid ? memInfo(pid).n : null;
     let action;
-    if (st.owned) action = `<div class="state ok">${ui.ICON.check} ${L('Kurulu')}</div>`;
+    if (st.owned) action = `<div class="state ok">${ui.ICON.check} ${L('Alındı')}</div>`;
     else if (!st.open) action = `<div class="state">${ui.ICON.lock} ${L('Önce: {n}', { n:L(pn.name) })}</div>`;
     else {
-      action = `<button class="key amber" id="bMemBuy" ${st.can ? '' : 'disabled'}>${L('Kur · {y} puan + {m} Mikrokod', { y:n.y, m:n.mk })}</button>`;
+      action = `<button class="key amber" id="bMemBuy" ${st.can ? '' : 'disabled'}>${L('Yükselt · {y} Yama + {m} Mikrokod', { y:n.y, m:n.mk })}</button>`;
       if (!st.can) {
-        const miss = [st.needY ? L('{c} puan', { c:st.needY }) : '', st.needMk ? L('{m} Mikrokod', { m:st.needMk }) : ''].filter(Boolean).join(' + ');
+        const miss = [st.needY ? L('{c} Yama', { c:st.needY }) : '', st.needMk ? L('{m} Mikrokod', { m:st.needMk }) : ''].filter(Boolean).join(' + ');
         action += `<div class="state">${L('{x} eksik', { x:miss })}</div>`;
         if (st.needMk) action += `<div class="mkHint">${L('Mikrokod: bir parçanın 3 bölümünü kusursuz bitir ya da stres testinde {w}. dalgaya ulaş (günde 1).', { w:MK.benchWave })}</div>`;
       }

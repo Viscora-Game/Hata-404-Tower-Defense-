@@ -116,12 +116,13 @@
     'hasar':'damage','menzil':'range','yakma ve dayanıklılık':'burn and durability','dayanıklılık':'durability',
     'patlama yarıçapı':'blast radius','açığa çıkarma alanı':'reveal area','devriye alanı':'patrol area',
     'hız desteği':'speed boost','destek':'boost','destek alanı':'boost area','alan':'area','soğutma hasarı':'cooling damage',
-    'soğutma alanı':'cooling area','kazanılan yama puanı':'patch points earned','geri itme mesafesi':'push distance',
+    'soğutma alanı':'cooling area','kazanılan Yama':'Patch earned','geri itme mesafesi':'push distance',
     'itme':'push','yakma hasarı':'burn damage','menzil ve açığa çıkarma alanı':'range and reveal area',
-    'yerleştirme hakkı':'placement slot','hak':'slot','ajan':'agent','sıçrama':'bounces','kapasite':'capacity',
-    'bütünlük':'integrity','Tam Tarama şarjı':'Full Scan charge','puan yavaşlatma':'pt slow','hedef':'targets',
+    'ajan':'agent','sıçrama':'bounces','kapasite':'capacity',
+    'bütünlük':'integrity','Tam Tarama şarjı':'Full Scan charge','yavaşlatma':'slow','hedef':'targets',
   };
   const EFF_EN = {
+    'daha çok Bayt ve RAM':'more Bytes and RAM',
     'Her atış hedefin yakınındaki 2 tehdide de %60 hasarla sıçrar':'Each shot also splashes 2 threats near the target at 60% damage',
     'Aynı anda iki farklı hedefe ateş eder':'Fires at two different targets at once',
     'Vurulan tehdit 2 sn boyunca her kaynaktan %25 fazla hasar alır':'Hit threats take 25% more damage from all sources for 2 s',
@@ -193,7 +194,7 @@
     m = p.match(/^\+(\d+) (.+)$/);
     if (m && TERM[m[2]]) {
       let t = TERM[m[2]];
-      if (m[1] !== '1' && (t === 'agent' || t === 'placement slot' || t === 'slot' || t === 'Full Scan charge')) t += 's';
+      if (m[1] !== '1' && (t === 'agent' || t === 'Full Scan charge')) t += 's';
       return `+${m[1]} ${t}`;
     }
     return p;

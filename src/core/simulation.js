@@ -126,22 +126,32 @@
     else setTimeout(run, 120);
   }
 
+  // Bölüme başlarken verilen Bayt ve RAM (yetenek ağacı da 'yükseltince değişim' için bunu kullanır).
+  // Parça ilerledikçe başlangıç Baytı büyür (her parça +%10); fazlası dalga ödüllerinden düşülür,
+  // bölüm boyunca gelen toplam Bayt (ve botla kurulan denge) değişmez
+  function startBudget(idx) {
+    const endless = idx === 'bench', ms = sv.memStats();
+    const partK = endless ? 1 : 1 + ECON.partStep * Math.max(0, data.PARTS.findIndex(p => p.id === STAGES[idx].part));
+    return {
+      partK,
+      ram: Math.round(Math.max(RAM.min, Math.ceil(armyMem() / RAM.ref * 2) / 2) * ms.capK * 2) / 2,
+      bayt: Math.round(armyValue() * (endless ? ECON.bench : ECON).start * partK * ms.startK),
+    };
+  }
+
   function startStage(idx) {
     const endless = idx === 'bench';
     const st = endless ? BENCH_STAGE : STAGES[idx], map = mp.buildMap(st.map), sys = sv.sysStats();
     const spawns = endless ? [] : makeSpawns(st), val = armyValue();
     const ms = sv.memStats();
-    const ramCap = Math.round(Math.max(RAM.min, Math.ceil(armyMem() / RAM.ref * 2) / 2) * ms.capK * 2) / 2;
     const E = endless ? ECON.bench : ECON;
-    // Parça ilerledikçe başlangıç Baytı büyür (her parça +%10); fazlası dalga ödüllerinden düşülür,
-    // bölüm boyunca gelen toplam Bayt (ve botla kurulan denge) değişmez
-    const partK = endless ? 1 : 1 + ECON.partStep * Math.max(0, data.PARTS.findIndex(p => p.id === st.part));
+    const { ram:ramCap, bayt, partK } = startBudget(idx);
     const extra = endless ? 0 : val * E.start * (partK - 1);
     const bosses = spawns.filter(sp => ENEMY[sp.type].boss).length;
     state.G = {
       idx, st, map, sys, endless, mode:'prep', time:0, spawns, si:0,
       waves:spawns.waves || [], nW:endless ? 0 : spawns.waves.length, paidW:0,
-      bayt:Math.round(val * E.start * partK * ms.startK), ms,
+      bayt, ms,
       waveBonus:Math.round(endless ? val * E.wave : Math.max(val * E.wave * .3, val * E.wave - extra) / Math.max(1, spawns.waves.length - 1)),
       killPay:endless ? val * E.kill : val * E.kill / Math.max(1, spawns.length + 9 * bosses),
       wave:endless ? 1 : 0, benchSpawnT:0, benchBossT:40, benchBossN:0,
@@ -164,6 +174,7 @@
   }
 
   function leaveGame() {
+    H404.ui.tutor?.closeCard();
     state.G = null;
     $('game').classList.add('menu');
     H404.ui.hidePop();
@@ -1200,7 +1211,7 @@
 
   function pauseGame() {
     const G = state.G;
-    if (!G || G.mode === 'end') return;
+    if (!G || G.mode === 'end' || H404.ui.tutor?.cardOpen()) return;
     G.paused = true;
     H404.ui.hidePop();
     pauseText();
@@ -1249,7 +1260,7 @@
   }
 
   Object.assign(H404.sim, { canBuild,
-    makeSpawns, startStage, leaveGame, countOf, priceOf, priceAt, armyValue, placeCheck, placeDef, removeDef, sellDef, sellValue, defAt,
+    makeSpawns, startBudget, startStage, leaveGame, countOf, priceOf, priceAt, armyValue, placeCheck, placeDef, removeDef, sellDef, sellValue, defAt,
     selectBuild, beginBattle, overclock, ocMult, disabled, visible,
     placeEnemy, makeEnemy, spawnEnemy, hurt, kill, emp, capture, coreHit, useAbility, fxRing, pushBack,
     update, updateFx, endStage, pauseGame, resume, refreshPrep, ramCalc, ramFits, armyMem, prewarm, memOf,

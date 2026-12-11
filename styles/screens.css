@@ -704,6 +704,7 @@ html[lang="en"] .foe.new::after{content:'NEW'}
 .term .r{color:#ff6150;text-shadow:0 0 8px rgba(255,80,60,.6)}
 .term .d{color:#a08458}
 .term .a{color:#ffd99a}
+.term .ok{color:#9dff9a}
 .term .cur::after{content:'█';animation:blink 1s steps(2) infinite}
 .resKeys{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 
@@ -1448,9 +1449,18 @@ html[lang="en"] .foe.new::after{content:'NEW'}
 @keyframes inBlink{50%{opacity:.25}}
 
 /* ------------------ 1-1 öğreticisi: sıradaki tuşu gösteren sade halka ------------------ */
-.key.tut,.railTog.tut{outline:2px solid var(--amber);outline-offset:2px;animation:tutRing 1.3s ease-in-out infinite}
+.key.tut,.railTog.tut,.gd{outline:2px solid var(--amber);outline-offset:2px;animation:tutRing 1.3s ease-in-out infinite}
 @keyframes tutRing{50%{outline-color:rgba(255,179,71,.25);outline-offset:4px}}
-@media (prefers-reduced-motion:reduce){.key.tut,.railTog.tut{animation:none}}
+@media (prefers-reduced-motion:reduce){.key.tut,.railTog.tut,.gd{animation:none}}
+/* Tanıtım kartı (yeni savunma, RAM) */
+#tipCard{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(3,9,6,.66)}
+.tipIn{width:min(430px,100%);display:flex;flex-direction:column;gap:10px;padding:18px 30px}
+.tipHead{display:flex;align-items:center;gap:12px}
+.tipIc{display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:50%;background:#06120b;box-shadow:0 0 0 1.5px var(--gold);color:var(--gold2)}
+.tipIc svg.i{width:30px;height:30px}
+.tipBody p{margin:0 0 6px;font-size:13.5px;line-height:1.4;color:var(--silk)}
+.tipBody .tipSub{opacity:.75;font-size:12.5px}
+.tipIn .key{align-self:center;min-width:130px}
 
 /* =====================================================================
  *  TELEFON OKUNURLUĞU: yazılar ve dokunma alanları (dosyanın sonunda durmalı)

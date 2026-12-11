@@ -53,7 +53,7 @@
         el.append(gfx.iconCanvas(G.build, 38));
         el.insertAdjacentHTML('beforeend',
           `<div class="iBody"><span class="iT"><b>${d.name}</b><i class="iJ"> · ${d.job}</i></span><div class="iD">${d.desc}</div><div class="chips">${
-            [{ l:L('Fiyat'), txt:`${sim.priceOf(G.build)} ${L('Bayt')}` }, { l:'RAM', txt:`${util.num(sim.memOf(G.build))} GB` }, ...sv.statList(G.build).filter(x => x.l !== L('Hak'))]
+            [{ l:L('Fiyat'), txt:`${sim.priceOf(G.build)} ${L('Bayt')}` }, { l:'RAM', txt:`${util.num(sim.memOf(G.build))} GB` }, ...sv.statList(G.build)]
               .map(x => `<span>${x.l} <b>${x.txt}</b></span>`).join('')
           }</div></div>`);
       } else {
