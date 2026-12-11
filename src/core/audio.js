@@ -78,6 +78,9 @@
     // İsteğe bağlı kısık prosedürel arka plan donanım ambiyansı (sıfır harici dosya)
     syncAmb() {
       if (!this.ac) return;
+      // Arka planda ses donanımı kapanır (pil); dönünce açılır
+      if (document.hidden) { this.ac.suspend().catch(() => {}); return; }
+      if (this.amb && this.ac.state === 'suspended') this.ac.resume().catch(() => {});
       const want = !state.save.muted && state.save.amb === true && !document.hidden;
       if (!want) {
         if (this.amb) {
