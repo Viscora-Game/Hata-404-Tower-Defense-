@@ -251,9 +251,15 @@
   let menuKey = '';
   function drawOcTip() {
     const G = state.G;
+    if (H404.ui.tutor?.active()) return;
     if (!G.ocHint || G.mode !== 'battle' || (state.save.ocUses || 0) >= 3 || G.time % 12 > 5) return;
     const d = G.defs.find(x => DEF[x.type].place !== 'channel' && !(x.cool > 0)) || G.defs.find(x => !(x.cool > 0));
     if (!d) return;
+    drawTip(d.x, d.y);
+  }
+  // Nabız atan halka + 'DOKUN' etiketi (hız aşırtma ipucu ve 1-1 öğreticisi)
+  function drawTip(px, py) {
+    const d = { x:px, y:py };
     const ph = (state.clock * 1.6) % 1, R = 22 * view.dv;
     ctx.save();
     ctx.strokeStyle = '#ffb347';
@@ -323,6 +329,8 @@
     for (const d of G.defs) if (DEF[d.type].place !== 'channel') drawDef(d);
 
     drawOcTip();
+    const spot = H404.ui.tutor?.spot();
+    if (spot && !G.ghost) drawTip(spot.x, spot.y);
 
     // Mermiler (parlak katman)
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -403,8 +411,12 @@
         ctx.globalAlpha = 1;
       }
       if (!c.ok) {
-        ctx.font = '700 15px ' + UIF; ctx.fillStyle = '#ff7a6a'; ctx.textAlign = 'center';
-        ctx.fillText(c.why, gp.x, gp.y - 26); ctx.textAlign = 'left';
+        // Telefonda da okunur: en az ~12 ekran pikseli, koyu kenarlıkla
+        const fs = Math.max(15, 12 / view.s);
+        ctx.font = `700 ${fs}px ${UIF}`; ctx.fillStyle = '#ff9a8c'; ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(6,12,9,.9)'; ctx.lineWidth = fs * .28; ctx.lineJoin = 'round';
+        ctx.strokeText(c.why, gp.x, gp.y - 20 * view.dv - 6);
+        ctx.fillText(c.why, gp.x, gp.y - 20 * view.dv - 6); ctx.textAlign = 'left';
       }
     }
   }

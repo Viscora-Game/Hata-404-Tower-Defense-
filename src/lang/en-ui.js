@@ -44,6 +44,15 @@
     /* --- HUD --- */
     '<div>Sağdan savunma seç, haritaya dokunarak yerleştir. Hazır olunca <b>Başlat</b>.</div>':'<div>Pick a defense on the right, tap the map to place it. When ready, press <b>Start</b>.</div>',
     '<div>Savunmaya <b>dokun: {s} sn hız aşırt</b> · <b>basılı tut: sat</b></div>':'<div><b>Tap a defense: overclock for {s} s</b> · <b>hold: sell</b></div>',
+    /* --- 1-1 öğreticisi --- */
+    '<div><b>1/3</b> · Sağdan <b>Tarayıcı</b> seç.</div>':'<div><b>1/3</b> · Pick the <b>Scanner</b> on the right.</div>',
+    '<div><b>1/3</b> · Halkaya dokun: Tarayıcı menzilindeki tehditleri vurur.</div>':'<div><b>1/3</b> · Tap the ring: the Scanner shoots threats in range.</div>',
+    '<div><b>2/3</b> · Şimdi <b>Güvenlik Duvarı</b> seç: tehditleri yavaşlatır.</div>':'<div><b>2/3</b> · Now pick the <b>Firewall</b>: it slows threats down.</div>',
+    '<div><b>2/3</b> · Duvarı yolun üstündeki halkaya kur.</div>':'<div><b>2/3</b> · Place the wall on the ring in the lane.</div>',
+    '<div><b>3/3</b> · Hazırsın: <b>Başlat</b> tuşuna bas.</div>':'<div><b>3/3</b> · You are ready: press <b>Start</b>.</div>',
+    '<div>Bayt kazandın! Sağ üstteki oka dokun ve <b>yeni savunma kur</b>.</div>':'<div>You earned Bytes! Tap the arrow at the top right and <b>build another defense</b>.</div>',
+    '<div>Işıklı savunmalardan birini seç: <b>savaşta da kurabilirsin</b>.</div>':'<div>Pick a highlighted defense: <b>you can build during battle too</b>.</div>',
+    '<div>Yolun yakınına kur. Her dalga yeni Bayt getirir.</div>':'<div>Place it near the lane. Every wave brings more Bytes.</div>',
     'Sat · +{n} Bayt':'Sell · +{n} Bytes',
     'BÜTÜNLÜK':'CORE', 'KALAN':'LEFT', 'DALGA':'WAVE', 'SÜRE':'TIME',
     'Stres Testi':'Stress Test', 'Sonsuz dalga · sistem dayanıklılık testi':'Endless waves · system stress benchmark',

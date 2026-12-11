@@ -183,6 +183,7 @@ svg.cur{display:inline-block;width:.78em;height:.9em;vertical-align:-.08em;margi
 }
 #infoIn{display:flex;align-items:center;gap:10px;max-width:620px;padding:5px 12px 5px 6px}
 #infoIn:empty{display:none}
+#infoIn .iJ{font-style:normal}
 #infoIn canvas{width:38px;height:38px;flex:none}
 #infoIn .chips{display:flex;gap:9px;flex-wrap:wrap;margin-top:2px;font-size:11.5px}
 #infoIn .chips span{white-space:nowrap}

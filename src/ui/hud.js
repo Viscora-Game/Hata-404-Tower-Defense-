@@ -44,13 +44,15 @@
   function setInfo() {
     const el = $('infoIn'), G = state.G;
     if (!G) { el.innerHTML = ''; return; }
+    const tut = ui.tutor?.msg();
+    if (tut) { el.innerHTML = tut; return; }
     if (G.mode === 'prep' || (G.mode === 'battle' && G.build)) {
       if (G.build) {
         const d = DEF[G.build];
         el.innerHTML = '';
         el.append(gfx.iconCanvas(G.build, 38));
         el.insertAdjacentHTML('beforeend',
-          `<div class="iBody"><span class="iT"><b>${d.name}</b> · ${d.job}</span><div class="iD">${d.desc}</div><div class="chips">${
+          `<div class="iBody"><span class="iT"><b>${d.name}</b><i class="iJ"> · ${d.job}</i></span><div class="iD">${d.desc}</div><div class="chips">${
             [{ l:L('Fiyat'), txt:`${sim.priceOf(G.build)} ${L('Bayt')}` }, { l:'RAM', txt:`${util.num(sim.memOf(G.build))} GB` }, ...sv.statList(G.build).filter(x => x.l !== L('Hak'))]
               .map(x => `<span>${x.l} <b>${x.txt}</b></span>`).join('')
           }</div></div>`);
@@ -129,9 +131,13 @@
     const u = Hh / 160;
     const label = (txt, y) => {
       g.fillStyle = 'rgba(230,238,224,.78)';
-      g.font = `600 ${8.5 * Math.min(1.1, u + .05)}px ${UIF}`;
-      if ('letterSpacing' in g) g.letterSpacing = '1.5px';
-      g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(txt, 2, y);
+      // Etiket en az 9.5 px; uzun sözcük rayı taşarsa harf aralığı ve boyut kısılır
+      let fs = Math.max(9.5, 8.5 * Math.min(1.1, u + .05));
+      if ('letterSpacing' in g) g.letterSpacing = '.6px';
+      g.font = `700 ${fs}px ${UIF}`;
+      const tw = g.measureText(txt).width;
+      if (tw > W - 3) { fs *= (W - 3) / tw; g.font = `700 ${fs}px ${UIF}`; }
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(txt, 2, y + 1);
       if ('letterSpacing' in g) g.letterSpacing = '0px';
     };
     const panel = (y, h) => {
@@ -187,7 +193,7 @@
     const g = c.getContext('2d');
     g.scale(k, k);
     const f = G.ramFree, okAt = G.ms.okAt, col = f >= okAt ? '#7dff7a' : f > .2 ? '#ffb347' : '#ff5a4a';
-    const th = Math.round(Hh * .42), fs = Math.max(7.5, Math.min(9, Hh * .4));
+    const th = Math.max(9, Math.round(Hh * .42)), fs = 9.5;
     g.font = `700 ${fs}px ${UIF}`;
     g.textBaseline = 'middle';
     if ('letterSpacing' in g) g.letterSpacing = '1px';
@@ -250,6 +256,8 @@
       sl.b.classList.toggle('full', G.bayt < pr || !sim.ramFits(G, type));
       setHTML(sl.cnt, String(pr));
     }
+
+    ui.tutor?.tick();
 
     const prep = G.mode === 'prep', act = $('bAct'), scan = $('bScan');
     $('bClear').style.display = prep ? '' : 'none';

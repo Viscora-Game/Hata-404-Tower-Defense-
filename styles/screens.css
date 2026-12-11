@@ -1446,3 +1446,46 @@ html[lang="en"] .foe.new::after{content:'NEW'}
 #intro .inL.warn{color:#ff6d54;margin-top:8px}
 #intro.alert .inL.warn.on{animation:inBlink .5s steps(2) 2}
 @keyframes inBlink{50%{opacity:.25}}
+
+/* ------------------ 1-1 öğreticisi: sıradaki tuşu gösteren sade halka ------------------ */
+.key.tut,.railTog.tut{outline:2px solid var(--amber);outline-offset:2px;animation:tutRing 1.3s ease-in-out infinite}
+@keyframes tutRing{50%{outline-color:rgba(255,179,71,.25);outline-offset:4px}}
+@media (prefers-reduced-motion:reduce){.key.tut,.railTog.tut{animation:none}}
+
+/* =====================================================================
+ *  TELEFON OKUNURLUĞU: yazılar ve dokunma alanları (dosyanın sonunda durmalı)
+ * ===================================================================== */
+@media (max-height:430px){
+  .dkey .cnt{font-size:12px;padding:1px 3px}
+  .dkey .k{display:none}
+  #infoIn{font-size:12px}
+  #infoIn .chips{font-size:12px}
+  /* Tek satır kalsın: görev adı ve (tuşun üstünde zaten yazan) fiyat telefonda gizli */
+  #infoIn .iJ,#infoIn .chips span:first-child{display:none}
+  #stageName .code{font-size:10px;opacity:.8}
+  #bScan{font-size:11px}
+  .baytBox .silk{font-size:11px}
+  .term{font-size:11px}
+  .foeInfo{font-size:11.5px}
+  .bStats{font-size:12px}
+  .dcName{font-size:12px}
+  .dcSt{font-size:10px}
+
+  /* Yetenek ağacı: fiyat rozeti opak, düğümün altında tam okunur; kısa ekranda kalan yükseklik kullanılır */
+  #sUp:not(.gridMode):not(.memMode) .upBoard{height:100%}
+  #sUp .nd .ncost{bottom:-11px;height:16px;padding:1px 6px;font-size:12px;background:#06120b;box-shadow:0 0 0 1px rgba(201,163,90,.4)}
+  #sUp .nd .ncost svg.i{width:11px;height:11px}
+  #sUp .ncost.dim{color:rgba(230,238,224,.78)}
+  #sUp.noSel .ncell,#upMain.paged .ncell{gap:14px}
+  #sUp.noSel .nname{font-size:11px;max-width:calc(100% + 10px);margin:0 -5px}
+  #upMain.paged .nname{font-size:11px}
+  #sUp .nd .plus{font-size:9px}
+  #sUp.noSel .tCol,#upMain.paged .tCol{font-size:9px;letter-spacing:.02em}
+  .mnd .mnm{font-size:10.5px}
+  .mnd .mco{font-size:11px}
+}
+@media (max-height:430px) and (min-height:358px){
+  .dkey{height:46px}
+  #bClear{height:34px;font-size:12px}
+  .keys .key{height:42px}
+}
