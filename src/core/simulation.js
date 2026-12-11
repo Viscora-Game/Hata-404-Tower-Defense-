@@ -11,6 +11,11 @@
   const { L } = H404;
 
   // ------------------ dalga ve bölüm yaşam döngüsü ------------------
+  function crowd(st) {
+    const n0 = Math.max(1, Math.round(st.total * WAVE.spawnK));
+    const n = n0 <= WAVE.soft ? n0 : Math.round(WAVE.soft + (n0 - WAVE.soft) * WAVE.thin);
+    return { n, ck:n0 / n };
+  }
   function makeSpawns(st) {
     const list = [];
     const pick = frac => {
@@ -27,19 +32,19 @@
     // Dalgalar: süre nW pencereye bölünür, aralarına WAVE.gap sn mola girer.
     // Düşman sayısı spawnK ile azalır, canları aynı oranda artar (toplam can korunur).
     const nW = Math.max(WAVE.min, Math.min(WAVE.max, Math.round(st.duration / WAVE.per)));
-    const win = st.duration / nW, n = Math.max(1, Math.round(st.total * WAVE.spawnK));
+    const win = st.duration / nW, { n, ck } = crowd(st);
     const at = f => {
       const w = Math.min(nW - 1, Math.floor(f * nW)), lf = f * nW - w;
       return w * (win + WAVE.gap) + win * lf;
     };
     for (let i = 0; i < n; i++) {
       const f = i / n;
-      list.push({ time: at(f) + Math.random() * .4, frac:f, type:pick(f), hpK:1 / WAVE.spawnK });
+      list.push({ time: at(f) + Math.random() * .4, frac:f, type:pick(f), hpK:Math.pow(ck, 1 + WAVE.heft) / WAVE.spawnK, ck });
     }
     // Patronlar bulundukları dalganın sonuna doğru gelir
     for (const [f, type] of st.events) {
       const w = Math.min(nW - 1, Math.floor(f * nW));
-      list.push({ time: w * (win + WAVE.gap) + win * .8, frac:f, type, hpK:1 });
+      list.push({ time: w * (win + WAVE.gap) + win * .8, frac:f, type, hpK:1, ck:1 });
     }
     list.sort((a, b) => a.time - b.time);
     list.waves = Array.from({ length:nW }, (_, w) => ({ start:w * (win + WAVE.gap), end:w * (win + WAVE.gap) + win }));
@@ -75,7 +80,7 @@
     const ocK = G.ms.ocFree ? 0 : RAM.ocK;
     for (const d of G.defs) m += memOf(d.type) * (d.ocT > 0 ? 1 + ocK : 1);
     let eat = 0;
-    if (G.mode === 'battle') for (const e of G.enemies) { const k = RAM.eat[e.type]; if (k && !e.dead) eat += k; }
+    if (G.mode === 'battle') for (const e of G.enemies) { const k = RAM.eat[e.type]; if (k && !e.dead) eat += k * e.ck; }
     eat = Math.min(eat * G.ms.eatK, RAM.eatMax) * G.ramCap;
     G.ramUsed = m + eat;
     G.ramEat = eat;
@@ -157,7 +162,7 @@
       wave:endless ? 1 : 0, benchSpawnT:0, benchBossT:40, benchBossN:0,
       enemies:[], defs:[], proj:[], fx:[], zones:[],
       ramCap, ramUsed:0, ramEat:0, ramFree:1, ramM:1, lagT:2, seenLag:false,
-      integ:sys.core, integMax:sys.core, kills:0,
+      integ:sys.core, integMax:sys.core, kills:0, killW:0,
       charges:sys.charges, revealT:0, build:null, sel:null, mouse:null, ghost:null,
       speed:1, paused:false, coreFlash:0, trauma:0, hitstop:0, seen:{}, ocHint:true, leaks:{}, dmgBy:{},
       bg: boardFor(idx, map, st),
@@ -354,10 +359,11 @@
     e.dc = e.to.d + (E.len - e.t);
   }
 
-  function makeEnemy(type, from, to, edge, t, hpScale) {
+  // ck: kalabalık azaltma ağırlığı (bkz. WAVE.thin); bu düşman kaç eski düşmanın yerini tutuyor
+  function makeEnemy(type, from, to, edge, t, hpScale, ck = 1) {
     const d = ENEMY[type];
     const e = {
-      type, d, hp:d.hp * hpScale, max:d.hp * hpScale, hs:hpScale,
+      type, d, hp:d.hp * hpScale, max:d.hp * hpScale, hs:hpScale, ck,
       sh:(d.shield || 0) * hpScale, shMax:(d.shield || 0) * hpScale,
       from, to, e:edge, t, f:(Math.random() * 2 - 1) * .75,
       spd:.9 + Math.random() * .2, rot:Math.random() * TAU,
@@ -371,9 +377,9 @@
     return e;
   }
 
-  function spawnEnemy(type, entry, hpScale) {
+  function spawnEnemy(type, entry, hpScale, ck) {
     const G = state.G, nx = mp.chooseNext(entry), n = ENEMY[type].swarm || 1;
-    for (let i = 0; i < n; i++) makeEnemy(type, entry, nx.n, nx.e, i * 5, hpScale);
+    for (let i = 0; i < n; i++) makeEnemy(type, entry, nx.n, nx.e, i * 5, hpScale, ck);
     if (!G.seen[type]) {
       if (type === 'echo')    H404.ui.toast(L('Yankı: yok edilince bir kez yarı canla geri döner.'));
       if (type === 'bootkit') H404.ui.toast(L('Bootkit: zırhlı. Zayıf vuruşlar az işler; Manyetik Ray zırhı deler.'));
@@ -421,7 +427,7 @@
     if (e.brit > 0) dmg *= 1.2;
     // Zırh: her doğrudan vuruştan sabit miktar düşer (en çok %75); sürekli hasar ve zırh delici atışlar etkilenmez
     if (e.d.armor && !dot && !ap) {
-      const a = e.d.armor * Math.sqrt(e.hs) * (e.thaw > 0 ? .5 : 1);
+      const a = e.d.armor * Math.sqrt(e.hs / e.ck) * (e.thaw > 0 ? .5 : 1);
       dmg = Math.max(dmg * .25, dmg - a);
     }
     if (e.sh > 0) {
@@ -476,17 +482,18 @@
     const G = state.G;
     e.dead = true;
     G.kills++;
+    G.killW += e.ck;
     if (!e.ghost && !e.gen && e.type !== 'mini') earn(G.killPay * (e.d.boss ? 10 : 1) * (RAM.eat[e.type] ? G.ms.eaterPay : 1));
     if (e.d.emp) emp(e);
     if (e.d.echo && !e.ghost) {
-      const g = makeEnemy(e.type, e.from, e.to, e.e, e.t, e.hs * .5);
+      const g = makeEnemy(e.type, e.from, e.to, e.e, e.t, e.hs * .5, e.ck);
       g.ghost = true;
       g.back = e.back;
       if (G.fx.length < 600) G.fx.push({ kind:'ring', x:e.x, y:e.y, r:22, t:0, life:.45, color:e.d.color });
     }
     if (e.d.split) {
       for (let i = 0; i < e.d.split; i++) {
-        makeEnemy('mini', e.from, e.to, e.e, Math.max(0, e.t - i * 6), e.hs);
+        makeEnemy('mini', e.from, e.to, e.e, Math.max(0, e.t - i * 6), e.hs, e.ck);
       }
     }
     if (e.d.boss) {
@@ -527,9 +534,10 @@
     const G = state.G;
     e.dead = true;
     G.kills++;
+    G.killW += e.ck;
     if (!e.ghost && !e.gen && e.type !== 'mini') earn(G.killPay * (RAM.eat[e.type] ? G.ms.eaterPay : 1));
     G.dmgBy.sandbox = (G.dmgBy.sandbox || 0) + Math.max(0, e.hp) + (e.sh || 0);
-    p.n++;
+    p.n += e.ck;
     p.kick = 1;
     if (G.fx.length < 600) {
       G.fx.push({ kind:'pop', x:e.x, y:e.y, r:e.d.r + 6, t:0, life:.25, color:DEF.sandbox.color });
@@ -542,7 +550,7 @@
     const G = state.G;
     G.leaks[e.type] = (G.leaks[e.type] || 0) + 1;
     e.dead = true;
-    G.integ -= e.d.dmg;
+    G.integ -= e.d.dmg * e.ck;
     G.coreFlash = .35;
     G.trauma = Math.min(1, G.trauma + (e.d.boss ? .8 : .22));
     Snd.play('core');
@@ -644,7 +652,7 @@
     if (p.mark) t.mark = 2;
     if (p.pierce) {
       const others = state.G.enemies
-        .filter(o => o !== t && !o.dead && visible(o) && d2(o, t) < 34 * 34)
+        .filter(o => o !== t && !o.dead && visible(o) && d2(o, t) < 34 * 34 * t.ck)
         .sort((a, b) => d2(a, t) - d2(b, t))
         .slice(0, 2);
       for (const o of others) {
@@ -666,7 +674,7 @@
     const G = state.G, r2 = radius * radius, c = { x, y };
     for (const e of G.enemies) {
       if (e.dead || d2(e, c) >= r2) continue;
-      hurt(e, dmg, false, ap);
+      hurt(e, dmg * e.ck, false, ap);
       if (stun && !e.dead) stunE(e, e.d.boss ? stun * .25 : stun);
     }
     fxRing(x, y, radius, color);
@@ -716,7 +724,7 @@
       while (G.si < G.spawns.length && G.spawns[G.si].time <= G.time) {
         const sp = G.spawns[G.si++];
         const entry = G.map.entries[Math.floor(Math.random() * G.map.entries.length)];
-        spawnEnemy(sp.type, entry, G.st.hpMul * (1 + .6 * sp.frac) * (sp.hpK || 1));
+        spawnEnemy(sp.type, entry, G.st.hpMul * (1 + .6 * sp.frac) * (sp.hpK || 1), sp.ck);
       }
       // Dalga başlangıcı ve bitişi: mola başında dalga ödülü verilir
       while (G.wave < G.nW && G.time >= G.waves[G.wave].start) {
@@ -794,7 +802,7 @@
       for (const e of E) {
         if (!e.dead && d2(e, z) < r2) {
           if (!(e.sh > 0)) e.slow = Math.min(e.slow, e.d.boss ? .8 : .6);
-          hurt(e, z.dps * dt, true);
+          hurt(e, z.dps * e.ck * dt, true);
         }
       }
     }
@@ -821,7 +829,7 @@
         if (s.brittle) e.brit = .25;
         if (s.thaw) e.thaw = .25;
         if (burst) stunE(e, e.d.boss ? .12 : .5);
-        hurt(e, s.dmg * (oc ? 2 : 1) * (1 + d.rB) * dmul(d) * dt, true);
+        hurt(e, s.dmg * e.ck * (oc ? 2 : 1) * (1 + d.rB) * dmul(d) * dt, true);
       }
     }
 
@@ -850,7 +858,7 @@
         if (e.ct <= 0) {
           e.ct = 4.5;
           if (E.length < 180) {
-            const c = makeEnemy(e.type, e.from, e.to, e.e, Math.max(0, e.t - 12), e.hs);
+            const c = makeEnemy(e.type, e.from, e.to, e.e, Math.max(0, e.t - 12), e.hs, e.ck);
             c.gen = 1;
             c.ct = 4.5;
             c.back = e.back;
@@ -887,7 +895,7 @@
         const p = traps[i];
         if (Math.abs(p.sa - e.sa) >= 9 + e.d.r) continue;
         const busy = p.n >= p.s.cap || p.proc > 0 || disabled(p);
-        if (!busy && !e.d.boss && (!e.d.heavy || p.s.deep) && e.hp + (e.sh || 0) <= p.s.hold * dmul(p)) capture(p, e);
+        if (!busy && !e.d.boss && (!e.d.heavy || p.s.deep) && e.hp + (e.sh || 0) <= p.s.hold * e.ck * dmul(p)) capture(p, e);
         else if (p.s.sticky) e.slow = Math.min(e.slow, e.d.boss ? .75 : .5);
       }
       if (e.dead) continue;
@@ -900,9 +908,9 @@
           const oc = w.ocT > 0;
           if (!(e.sh > 0)) e.slow = Math.min(e.slow, 1 - (oc ? Math.max(.95, w.s.slow) : w.s.slow) * (e.d.boss ? .5 : 1));
           by = 'wall';
-          hurt(e, w.s.dmg * (oc ? 2 : 1) * (1 + w.rB) * dmul(w) * dt, true);
+          hurt(e, w.s.dmg * e.ck * (oc ? 2 : 1) * (1 + w.rB) * dmul(w) * dt, true);
           by = null;
-          w.hp -= dt * (e.d.boss ? 40 : 3) * (w.s.tough ? .5 : 1);
+          w.hp -= dt * (e.d.boss ? 40 : 3 * e.ck) * (w.s.tough ? .5 : 1);
           if (w.hp <= 0) {
             w.hp = 0;
             fxRing(w.x, w.y, 30, '#8b968f');
@@ -1015,7 +1023,7 @@
               if (e.dead || !visible(e)) continue;
               const px = e.x - d.x, py = e.y - d.y, along = px * ux + py * uy;
               if (along < 0 || along > s.range) continue;
-              if (Math.abs(px * uy - py * ux) < 9 + e.d.r) hurt(e, s.dmg * mult(e), false, !!(s.ap || d.aB));
+              if (Math.abs(px * uy - py * ux) < 9 + e.d.r) hurt(e, s.dmg * mult(e) * (e === tg ? 1 : e.ck), false, !!(s.ap || d.aB));
             }
             G.fx.push({ kind:'beam', x:d.x, y:d.y, x2:ex, y2:ey, t:0, life:.2, color:DEF.heur.color, w:3 });
           } else {
@@ -1041,7 +1049,7 @@
           if (e.dead || !visible(e)) continue;
           const px = e.x - d.x, py = e.y - d.y, along = px * ux + py * uy;
           if (along < 0 || along > L || Math.abs(px * uy - py * ux) > half + e.d.r) continue;
-          let dm = base * (s.bossX && e.d.boss ? 2 : 1);
+          let dm = base * (s.bossX && e.d.boss ? 2 : 1) * (e === tg ? 1 : e.ck);
           if (s.shBreak && e.sh > 0) dm *= 3;
           hurt(e, dm, false, true);
           if (s.stunR && !e.dead) stunE(e, e.d.boss ? .15 : .5);
@@ -1083,7 +1091,7 @@
           pts.push({ x:cur.x, y:cur.y });
           if (s.f2 === 'a') stunE(cur, cur.d.boss ? .15 : .4);
           if (s.f2 === 'b') dmg *= 1.15;
-          let nb = null, nd = 95 * 95;
+          let nb = null, nd = 95 * 95 * cur.ck;
           for (const o of G.enemies) {
             if (o.dead || hit.has(o) || !visible(o)) continue;
             const q = d2(cur, o);
@@ -1187,7 +1195,7 @@
     const prevBest = state.save.best[G.st.id] || 0;
     G.perfect = win && pct === 100;
     G.perfBonus = (G.perfect && prevBest < 100) ? Math.round(G.st.bonus * .25) : 0;
-    let earned = Math.floor(G.kills / WAVE.spawnK * .12 * G.sys.loot) + (win ? G.st.bonus : 0) + G.perfBonus;
+    let earned = Math.floor(G.killW / WAVE.spawnK * .12 * G.sys.loot) + (win ? G.st.bonus : 0) + G.perfBonus;
     // Yenilgi de ilerletir: en az, ağaçtaki en ucuz yükseltme kadar (ileri bölümlerde bonusun %25'i) Yama
     if (!win) earned = Math.max(earned, data.TIER_COST[0], Math.round(G.st.bonus * .25));
     state.save.pts += earned;
@@ -1262,7 +1270,7 @@
   }
 
   Object.assign(H404.sim, { canBuild,
-    makeSpawns, startBudget, startStage, leaveGame, countOf, priceOf, priceAt, armyValue, placeCheck, placeDef, removeDef, sellDef, sellValue, defAt,
+    makeSpawns, crowd, startBudget, startStage, leaveGame, countOf, priceOf, priceAt, armyValue, placeCheck, placeDef, removeDef, sellDef, sellValue, defAt,
     selectBuild, beginBattle, overclock, ocMult, disabled, visible,
     placeEnemy, makeEnemy, spawnEnemy, hurt, kill, emp, capture, coreHit, useAbility, fxRing, pushBack,
     update, updateFx, endStage, pauseGame, resume, refreshPrep, ramCalc, ramFits, armyMem, prewarm, memOf,

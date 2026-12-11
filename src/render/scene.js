@@ -206,15 +206,17 @@
     }
   }
 
-  // Ekranda görsel büyütme: telefonda gövde en az ENEMY_MIN_PX görünür (en çok 3×);
-  // tablet ve masaüstünde yalnızca view.ev. Patronlar da hafif büyür ki sürüden ayırt edilsin.
-  // Yalnızca çizim, vuruş alanı değişmez. ENEMY_SCALE: tüm düşmanlar genel olarak %15 küçük çizilir.
-  const ENEMY_MIN_PX = 9, ENEMY_SCALE = .85;
-  const enemyK = d => ENEMY_SCALE * (d.boss ? Math.min(1.35, view.ev)
-    : view.small ? Math.min(3, Math.max(view.ev, ENEMY_MIN_PX / (2 * d.r * view.s))) : view.ev);
+  // Düşman çizim boyu (yalnızca görünüm, vuruş alanı değişmez). Harita birimiyle sabit: her ekranda
+  // savunmalara ve yola oranı aynı kalır. Küçükler okunur boya çekilir, büyük-küçük sırası korunur.
+  // Kalabalık azaltmada birkaç düşmanın yerini tutanlar (ck) biraz daha iri; telefonda hepsi %15 büyük.
+  const enemyK = e => {
+    const d = e.d;
+    if (d.boss) return 1.65;
+    return (1.3 + 3 / d.r) * (1 + .08 * (e.ck - 1)) * (view.small ? 1.15 : 1);
+  };
 
   function drawEnemy(e) {
-    const d = e.d, hidden = d.stealth && !e.revealed, ek = enemyK(d);
+    const d = e.d, hidden = d.stealth && !e.revealed, ek = enemyK(e);
     const spr = SPR[e.type + (e.flash > 0 ? '!' : '')], h = spr.size * ek;
     ctx.globalAlpha = hidden ? .16 : e.ghost ? .5 : 1;
     if (!hidden && (e.dashT > 0 || e.chill > 0)) {

@@ -214,7 +214,11 @@
   const PRICE = { scan:90, hunt:120, wall:60, bomb:160, heur:180, zap:200, sandbox:140, boost:220, cool:180, rail:270, rollback:230 };
   const ECON = { esc:.10, start:.245, wave:.60, kill:.20, partStep:.10, sell:.60, bench:{ start:.35, wave:.12, kill:.004 } };
   // Dalgalar: bölüm süresi dalgalara bölünür, aralarda nefes payı. Düşman sayısı azalır, canı aynı oranda artar.
-  const WAVE = { per:15, min:5, max:10, gap:5, spawnK:.6 };
+  const WAVE = { per:15, min:5, max:10, gap:5, spawnK:.6, soft:300, thin:.35, heft:.18 };
+  // Kalabalık sınırı: bir bölümdeki düşman sayısı soft'u aşınca fazlasının yalnız thin kadarı gelir.
+  // Her düşman o oranda (ck) ağırlaşır: canı, çekirdeğe hasarı, RAM iştahı ve alan hasarından aldığı pay ck ile
+  // çarpılır; toplam tehdit korunur, ekran okunur kalır.
+  // heft: az ve ağır düşman, geri itme/sersemletme karşısında kolaylaştığı için küçük can payı (botla eşitlendi).
 
   // RAM: her savunma bellek tutar (GB). Kapasite, ağaçta açılan ordunun belleğinin ref oranına göre seçilir:
   // o ordunun tamamı kurulunca %40 boş kalır (rahat). Fazlası ve belleği yiyen tehditler sistemi zorlar:

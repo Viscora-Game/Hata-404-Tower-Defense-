@@ -9,7 +9,7 @@
 
   const cv = $('cv');
   const ctx = cv.getContext('2d');
-  const view = { s:1, ox:0, oy:0, dpr:1, ev:1, dv:1 };
+  const view = { s:1, ox:0, oy:0, dpr:1, dv:1 };
   const cam = { z:1, min:1, max:2.6, baseS:1, l:0, r:0, aw:100, ah:100 };
 
   // Sağ panel açıkken çekirdek panelin altında kalmasın: harita önce sola kayar,
@@ -84,11 +84,9 @@
       view.oy = cy - wy * view.s;
       clampCam();
     }
-    // Küçük ekranlarda birimler okunur ve kolay dokunulur kalsın diye görsel büyütme (taban ölçeğe göre)
-    view.ev = Math.min(1.75, Math.max(1, .68 / cam.baseS));
-    // Savunmalar her ekranda yola göre benzer boyda: tablet ve masaüstünde 1.8×, telefonda 2×
-    view.dv = Math.min(2, Math.max(1.8, .8 / cam.baseS));
-    // Telefon ölçeği (harita çok küçük çiziliyor): düşmanlara en küçük ekran boyutu uygulanır
+    // Savunmalar her ekranda yola göre benzer boyda: tablet ve masaüstünde 1.6×, telefonda 1.9×
+    view.dv = Math.min(1.9, Math.max(1.6, .76 / cam.baseS));
+    // Telefon ölçeği (harita çok küçük çiziliyor): düşmanlar biraz daha iri çizilir
     view.small = cam.baseS < .45;
   }
 

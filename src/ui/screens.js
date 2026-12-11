@@ -395,7 +395,7 @@
     $('bInfo').innerHTML = `
       <div><span class="silk" style="opacity:.6">${stageCode(i)} · ${st.label}</span><h2>${st.name}</h2><div class="silk" style="text-transform:none;letter-spacing:.02em;font-size:11.5px;opacity:.7;margin-top:3px">${st.sub}</div></div>
       <div class="bStats">
-        <span>${L('Tehdit')}</span><b>${st.total.toLocaleString(loc())}</b>
+        <span>${L('Tehdit')}</span><b>${(sim.crowd(st).n + st.events.length).toLocaleString(loc())}</b>
         <span>${L('Süre')}</span><b>${fmtTime(st.duration)}</b>
         <span>${L('Giriş portu')}</span><b>${m.entries.length}</b>
         <span>${L('Patron')}</span><b>${st.events.length || L('yok')}</b>
