@@ -98,7 +98,7 @@
     d.lagW = RAM.warn;
     if (!G.seenLag) {
       G.seenLag = true;
-      H404.ui.toast(L('Bellek doldu: savunmalar ara ara takılıyor. Fazla savunmayı azalt ya da belleği yiyen tehditleri temizle.'));
+      H404.ui.toast(L('Bellek doldu: savunmalar ara ara takılıyor. Bir savunmaya basılı tutup sat ya da belleği yiyen tehditleri temizle.'));
     }
   }
 
@@ -156,9 +156,10 @@
     H404.ui.hideScreens();
     H404.ui.hidePop();
     H404.ui.buildRail();
-    vw.resetZoom();
-    vw.layoutView();
+    // Önce göstergeler: sağ panel oyuncunun tercihine döner, harita ona göre yerleşir
     H404.ui.hudTick(1, true);
+    vw.resetZoom();
+    vw.layoutView(true);
     H404.ui.setInfo();
   }
 
@@ -240,6 +241,22 @@
     if (G.mode === 'prep') G.bayt += priceOf(d.type);
   }
 
+  // Savaşta satış: son kopyanın fiyatının ECON.sell kadarı geri gelir; aşınan duvar kalan dayanıklılığı oranında.
+  function sellValue(d) {
+    const hpK = d.type === 'wall' ? Math.max(0, d.hp / d.s.hp) : 1;
+    return Math.floor(priceAt(d.type, countOf(d.type) - 1) * ECON.sell * hpK / 5) * 5;
+  }
+  function sellDef(d) {
+    const G = state.G;
+    if (!G || G.mode !== 'battle' || !G.defs.includes(d)) return;
+    const v = sellValue(d);
+    removeDef(d);
+    G.bayt += v;
+    fxRing(d.x, d.y, 24, DEF[d.type].color);
+    Snd.play('place');
+    buzz(15);
+  }
+
   function defAt(x, y, rad = 26) {
     let best = null, bd = rad * rad;
     for (const d of state.G.defs) {
@@ -249,7 +266,7 @@
     return best;
   }
 
-  // Yeni savunma hazırlıkta ve savaş sırasında eklenebilir (taşıma/kaldırma yalnız hazırlıkta)
+  // Yeni savunma hazırlıkta ve savaş sırasında eklenebilir (taşıma yalnız hazırlıkta; savaşta basılı tutup satılır)
   const canBuild = G => !!G && (G.mode === 'prep' || G.mode === 'battle');
 
   function selectBuild(type) {
@@ -266,7 +283,7 @@
       return;
     }
     if (G.build !== type && !ramFits(G, type)) {
-      H404.ui.toast(L('{n}: {m} GB RAM gerekiyor, bellek dolu. Bir savunmayı kaldır ya da daha az bellek kullananı seç.', { n:DEF[type].name, m:util.num(memOf(type)) }));
+      H404.ui.toast(L('{n}: {m} GB RAM gerekiyor, bellek dolu. Bir savunmaya basılı tutup kaldır ya da daha az bellek kullananı seç.', { n:DEF[type].name, m:util.num(memOf(type)) }));
       Snd.play('deny');
       return;
     }
@@ -1157,7 +1174,9 @@
     const prevBest = state.save.best[G.st.id] || 0;
     G.perfect = win && pct === 100;
     G.perfBonus = (G.perfect && prevBest < 100) ? Math.round(G.st.bonus * .25) : 0;
-    const earned = Math.floor(G.kills / WAVE.spawnK * .12 * G.sys.loot) + (win ? G.st.bonus : 0) + G.perfBonus;
+    let earned = Math.floor(G.kills / WAVE.spawnK * .12 * G.sys.loot) + (win ? G.st.bonus : 0) + G.perfBonus;
+    // Yenilgi de ilerletir: en az, ağaçtaki en ucuz yükseltme kadar (ileri bölümlerde bonusun %25'i) Yama
+    if (!win) earned = Math.max(earned, data.TIER_COST[0], Math.round(G.st.bonus * .25));
     state.save.pts += earned;
     G.firstClear = false;
     if (win) {
@@ -1230,7 +1249,7 @@
   }
 
   Object.assign(H404.sim, { canBuild,
-    makeSpawns, startStage, leaveGame, countOf, priceOf, priceAt, armyValue, placeCheck, placeDef, removeDef, defAt,
+    makeSpawns, startStage, leaveGame, countOf, priceOf, priceAt, armyValue, placeCheck, placeDef, removeDef, sellDef, sellValue, defAt,
     selectBuild, beginBattle, overclock, ocMult, disabled, visible,
     placeEnemy, makeEnemy, spawnEnemy, hurt, kill, emp, capture, coreHit, useAbility, fxRing, pushBack,
     update, updateFx, endStage, pauseGame, resume, refreshPrep, ramCalc, ramFits, armyMem, prewarm, memOf,

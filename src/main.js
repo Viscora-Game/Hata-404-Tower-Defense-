@@ -9,7 +9,7 @@
 
   // Eski sayfa + yeni kod karışması (önbellek yarım güncellenmişse): bu sürümün beklediği öğeler
   // sayfada yoksa önbellekleri boşalt, dosyaları sunucudan tazele ve bir kez yeniden yükle.
-  const NEED = ['ram', 'uMk', 'mkBox', 'memView', 'memCard'];
+  const NEED = ['mini', 'ram', 'uMk', 'mkBox', 'memView', 'memCard'];
   if (NEED.some(id => !$(id))) {
     const key = 'h404-repair';
     if (!sessionStorage.getItem(key)) {
@@ -82,6 +82,7 @@
       }
     }
 
+    vw.tickView(dt);
     gfx.draw();
     ui.hudTick(dt);
 
@@ -89,12 +90,7 @@
     if (state.moboDraw && $('sMenu').classList.contains('show')) state.moboDraw();
     if (state.homeDraw) state.homeDraw();
 
-    const pop = $('pop');
-    if (pop.style.display === 'block' && pop._def) {
-      const sp = vw.toScreen(pop._def.x, pop._def.y - 26);
-      pop.style.left = sp.x + 'px';
-      pop.style.top = sp.y + 'px';
-    }
+    ui.tickPop();
   }
   requestAnimationFrame(frame);
 

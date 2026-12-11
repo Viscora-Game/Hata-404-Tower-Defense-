@@ -130,6 +130,9 @@
       sim.removeDef(d);
       Snd.play('ui');
       ui.hudTick(0, true);
+    } else if (d && G && G.mode === 'battle') {
+      sim.sellDef(d);
+      ui.hudTick(0, true);
     }
     ui.hidePop();
   };
@@ -141,6 +144,27 @@
   let moveDrag = null;
   let railDrag = null;
   let panDrag = null;
+  // Savaşta savunmaya dokunma: kısa dokunuş hız aşırtır, basılı tutmak satış menüsünü açar
+  let hold = null;
+  const HOLD_MS = 420;
+  function endHold() {
+    if (hold) clearTimeout(hold.t);
+    hold = null;
+  }
+  function startHold(ev, d) {
+    endHold();
+    const h = hold = { id:ev.pointerId, def:d, G:state.G, sx:ev.clientX, sy:ev.clientY };
+    h.t = setTimeout(() => {
+      if (hold !== h) return;
+      hold = null;
+      const G = state.G;
+      if (G !== h.G || G.mode !== 'battle' || G.paused || ui.screenOpen() || !G.defs.includes(d)) return;
+      G.sel = d;
+      audio.buzz(15);
+      Snd.play('ui');
+      ui.showPop(d);
+    }, HOLD_MS);
+  }
   // İki parmakla yakınlaştırma / uzaklaştırma (pinch-to-zoom)
   const touches = new Map();
   let pinch = null;
@@ -232,6 +256,7 @@
         // 2. parmak gelince tek parmak sürükleme / taşımayı iptal et, pinch başlat
         if (moveDrag) finishMoveDrag({ pointerId: moveDrag.id }, true);
         drag = null; panDrag = null; G.ghost = null;
+        endHold();
         ui.hidePop();
         const [a, b] = [...touches.values()];
         pinch = {
@@ -258,7 +283,7 @@
     ui.hidePop();
     const d = sim.defAt(p.x, p.y, (ev.pointerType === 'touch' ? 40 : 24) * view.dv);
     if (G.mode === 'battle') {
-      if (d) { G.sel = d; sim.overclock(d); return; }
+      if (d) { G.sel = d; startHold(ev, d); return; }
       G.sel = null;
       if (vw.cam.z > 1.001) {
         panDrag = { id:ev.pointerId, lx:ev.clientX, ly:ev.clientY };
@@ -296,6 +321,15 @@
         return;
       }
       if (pinch) return;
+    }
+    // Parmak kayarsa dokunuş sayılmaz (yakınken harita kaydırmaya döner)
+    if (hold && hold.id === ev.pointerId && Math.hypot(ev.clientX - hold.sx, ev.clientY - hold.sy) > 12) {
+      endHold();
+      G.sel = null;
+      if (vw.cam.z > 1.001) {
+        panDrag = { id:ev.pointerId, lx:ev.clientX, ly:ev.clientY };
+        cv.setPointerCapture(ev.pointerId);
+      }
     }
     if (panDrag && panDrag.id === ev.pointerId) {
       vw.panBy(ev.clientX - panDrag.lx, ev.clientY - panDrag.ly);
@@ -368,7 +402,13 @@
 
   cv.addEventListener('pointerup', ev => {
     const wasPinch = !!pinch;
+    const h = hold && hold.id === ev.pointerId ? hold : null;
+    if (h) endHold();
     if (clearTouch(ev) || wasPinch) return;
+    if (h) {
+      if (state.G === h.G && h.G.mode === 'battle' && !h.G.paused && h.G.defs.includes(h.def)) sim.overclock(h.def);
+      return;
+    }
     if (finishMoveDrag(ev, false)) return;
     const G = state.G;
     if (!G || !drag || drag.id !== ev.pointerId) return;
@@ -382,6 +422,7 @@
   });
 
   cv.addEventListener('pointercancel', ev => {
+    endHold();
     clearTouch(ev);
     if (finishMoveDrag(ev, true)) return;
     drag = null;
@@ -444,6 +485,14 @@
     const G = state.G;
     if (document.hidden && G && G.mode === 'battle' && !G.paused) sim.pauseGame();
     Snd.syncAmb();
+  });
+
+  // Telefon dik tutulunca 'yatay çevir' uyarısı haritayı kapatır: savaş arkada sürmesin
+  // (sorgu styles/screens.css içindeki #rotate kuralıyla aynı olmalı)
+  const upright = matchMedia('(orientation:portrait) and (max-width:700px)');
+  upright.addEventListener?.('change', () => {
+    const G = state.G;
+    if (upright.matches && G && G.mode === 'battle' && !G.paused) sim.pauseGame();
   });
 
   addEventListener('resize', () => {

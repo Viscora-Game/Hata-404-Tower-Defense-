@@ -43,7 +43,8 @@
 
     /* --- HUD --- */
     '<div>Sağdan savunma seç, haritaya dokunarak yerleştir. Hazır olunca <b>Başlat</b>.</div>':'<div>Pick a defense on the right, tap the map to place it. When ready, press <b>Start</b>.</div>',
-    '<div>Bir savunmaya <b>dokun: hız aşırt</b> — {s} sn boyunca hızlanır, sonra kısa süre ısınır.</div>':'<div><b>Tap a defense to overclock</b> — it speeds up for {s} s, then overheats briefly.</div>',
+    '<div>Savunmaya <b>dokun: {s} sn hız aşırt</b> · <b>basılı tut: sat</b></div>':'<div><b>Tap a defense: overclock for {s} s</b> · <b>hold: sell</b></div>',
+    'Sat · +{n} Bayt':'Sell · +{n} Bytes',
     'BÜTÜNLÜK':'CORE', 'KALAN':'LEFT', 'DALGA':'WAVE', 'SÜRE':'TIME',
     'Stres Testi':'Stress Test', 'Sonsuz dalga · sistem dayanıklılık testi':'Endless waves · system stress benchmark',
     'Stres Testi · Dalga {w}':'Stress Test · Wave {w}',
@@ -83,8 +84,8 @@
         /* --- RAM --- */
     'Yetersiz RAM':'Not enough RAM', '%{p} boş':'{p}% free',
     'RAM: savunmalar bellek kullanır. %40 altı boş bellekte yavaşlar, %20 altında takılır.':'RAM: defenses use memory. Below 40% free they slow down, below 20% they stutter.',
-    '{n}: {m} GB RAM gerekiyor, bellek dolu. Bir savunmayı kaldır ya da daha az bellek kullananı seç.':'{n}: needs {m} GB of RAM and memory is full. Remove a defense or pick one that uses less memory.',
-    'Bellek doldu: savunmalar ara ara takılıyor. Fazla savunmayı azalt ya da belleği yiyen tehditleri temizle.':'Memory is full: defenses stutter now and then. Build fewer defenses or clear the threats eating memory.',
+    '{n}: {m} GB RAM gerekiyor, bellek dolu. Bir savunmaya basılı tutup kaldır ya da daha az bellek kullananı seç.':'{n}: needs {m} GB of RAM and memory is full. Hold a defense to remove it, or pick one that uses less memory.',
+    'Bellek doldu: savunmalar ara ara takılıyor. Bir savunmaya basılı tutup sat ya da belleği yiyen tehditleri temizle.':'Memory is full: defenses stutter now and then. Hold a defense to sell it, or clear the threats eating memory.',
     'Bayt: savunma kurmak için bölüm içi para':'Bytes: in-stage currency for building defenses',
     '{n}: {p} Bayt gerekiyor. Dalgaları temizledikçe ve tehdit yok ettikçe Bayt kazanırsın.':'{n}: needs {p} Bytes. You earn Bytes by clearing waves and destroying threats.',
     'Stres Testi: 6-3 İşlemci temizlenince açılır.':'Stress Test: unlocks after clearing 6-3 Processor.',

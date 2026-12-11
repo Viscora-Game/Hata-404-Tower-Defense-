@@ -84,6 +84,26 @@ svg.cur{display:inline-block;width:.78em;height:.9em;vertical-align:-.08em;margi
 #bayt{width:100%;max-width:112px;height:26px}
 #ram{width:100%;max-width:112px;height:24px;display:block;margin-top:2px}
 
+/* Sağ panel kapalıyken sekmenin solunda küçük Bayt + RAM göstergesi (savaşta para ve bellek hep görünür) */
+#mini{
+  position:absolute;
+  top:10px;
+  right:calc(var(--sr) + 30px);
+  width:112px;
+  padding:5px 6px;
+  border-radius:8px;
+  background:rgba(8,24,16,.88);
+  box-shadow:inset 0 0 0 1.5px rgba(201,163,90,.45);
+  pointer-events:none;
+  z-index:2;
+  opacity:0;
+  transition:opacity .2s ease;
+}
+#game.railHid #mini{opacity:1}
+#game.menu #mini{display:none}
+#mBayt{display:block;width:100%;height:24px}
+#mRam{display:block;width:100%;height:22px;margin-top:3px}
+
 /* --- Savunma slotları --- */
 #defs{display:grid;grid-template-columns:repeat(3,36px);gap:5px 5px}
 .dkey{width:36px;height:44px;padding:1px 0 3px;flex-direction:column;justify-content:space-between;gap:0;touch-action:none}

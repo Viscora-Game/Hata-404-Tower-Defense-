@@ -58,7 +58,7 @@
         el.innerHTML = L('<div>Sağdan savunma seç, haritaya dokunarak yerleştir. Hazır olunca <b>Başlat</b>.</div>');
       }
     } else if (G.mode === 'battle' && G.ocHint) {
-      el.innerHTML = L('<div>Bir savunmaya <b>dokun: hız aşırt</b> — {s} sn boyunca hızlanır, sonra kısa süre ısınır.</div>', { s:G.sys.ocDur });
+      el.innerHTML = L('<div>Savunmaya <b>dokun: {s} sn hız aşırt</b> · <b>basılı tut: sat</b></div>', { s:G.sys.ocDur });
     } else {
       el.innerHTML = '';
     }
@@ -84,11 +84,22 @@
   }
 
   function showPop(d) {
-    const p = $('pop'), sp = vw.toScreen(d.x, d.y - 26);
-    p.style.left = sp.x + 'px';
-    p.style.top = sp.y + 'px';
-    p.style.display = 'block';
+    const p = $('pop');
     p._def = d;
+    p.style.display = 'block';
+    tickPop();
+  }
+
+  // Menü savunmanın üstünde durur (ekranın üst kenarından taşmaz); savaşta satış değeri güncel kalır
+  function tickPop() {
+    const p = $('pop'), d = p._def, G = state.G;
+    if (!d || p.style.display !== 'block') return;
+    if (!G || !G.defs.includes(d)) { hidePop(); return; }
+    const sp = vw.toScreen(d.x, d.y - 26);
+    p.style.left = sp.x + 'px';
+    p.style.top = Math.max(p.offsetHeight + 4, sp.y) + 'px';
+    const v = G.mode === 'battle' ? sim.sellValue(d) : 0;
+    setHTML($('popBtn'), `${ui.ICON.trash}<span>${v ? L('Sat · +{n} Bayt', { n:v }) : L('Kaldır')}</span>`);
   }
 
   function hidePop() {
@@ -160,9 +171,8 @@
 
   // RAM göstergesi: kullanılan bellek çubuğu (savunmalar + tehditlerin yediği), eşik çizgileri,
   // seçili savunmanın ekleyeceği bellek önizlemesi ve boş yüzde. Değer değişmedikçe yeniden çizilmez.
-  let ramKey = '';
-  function drawRam() {
-    const G = state.G, c = $('ram');
+  function drawRam(c) {
+    const G = state.G;
     if (!c) return;
     const W = c.clientWidth, Hh = c.clientHeight;
     if (!W || !Hh) return;
@@ -170,8 +180,8 @@
     const add = G.build && sv.isUnlocked(G.build) ? sim.memOf(G.build) : 0;
     const free = Math.round(G.ramFree * 100), after = Math.round((1 - (used + add) / cap) * 100);
     const key = `${Math.round(used / cap * 200)}|${Math.round(eat / cap * 200)}|${add}|${free}|${W}|${Hh}|${H404.lang}`;
-    if (key === ramKey) return;
-    ramKey = key;
+    if (c._k === key) return;
+    c._k = key;
     const k = 3;
     c.width = W * k; c.height = Hh * k;
     const g = c.getContext('2d');
@@ -229,7 +239,10 @@
 
     gfx.paintDisp($('bayt'), Math.floor(G.bayt), '#7dff7a', 5, 'b');
     if (G.mode !== 'battle') sim.ramCalc(G);
-    drawRam();
+    drawRam($('ram'));
+    // Panel kapalıyken harita köşesindeki küçük Bayt/RAM göstergesi
+    gfx.paintDisp($('mBayt'), Math.floor(G.bayt), '#7dff7a', 5, 'b');
+    drawRam($('mRam'));
     for (const [type, sl] of Object.entries(slots)) {
       const un = sv.isUnlocked(type), pr = sim.priceOf(type);
       sl.b.classList.toggle('locked', !un);
@@ -259,7 +272,7 @@
   let lastMode = '';
 
   // Duraklatmadan dil değişirse: ray başlıklarını ve gösterge yazılarını yenile
-  H404.onLang(() => { hudKey = ''; ramKey = ''; if (state.G) { buildRail(); setInfo(); hudTick(0, true); } });
+  H404.onLang(() => { hudKey = ''; if (state.G) { buildRail(); setInfo(); hudTick(0, true); } });
 
-  Object.assign(H404.ui, { buildRail, setInfo, toast, hideToast, showPop, hidePop, drawHud, hudTick });
+  Object.assign(H404.ui, { buildRail, setInfo, toast, hideToast, showPop, hidePop, tickPop, drawHud, hudTick });
 })(window.H404);
