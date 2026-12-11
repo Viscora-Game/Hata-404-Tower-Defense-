@@ -33,6 +33,8 @@
   ui.openHome();
   ui.playIntro();
   $('game').classList.remove('boot');
+  // Müzik girişten sonra, oyuncu menüdeyken arka planda üretilir: ilk savaşta hazır olur
+  setTimeout(() => H404.audio.loadMusic(), 3200);
 
   // Uyarlanabilir kalite: kareler sürekli uzarsa (≈ 55 fps altı) çizim çözünürlüğü kademeli düşer,
   // uzun süre rahat kalırsa geri çıkar. Sekme arka plandayken / takılmalarda gelen uzun kareler sayılmaz.
@@ -68,7 +70,10 @@
 
     const G = state.G;
     const am = G && G.mode === 'battle' && !G.paused ? 'b' : 'm';
-    if (am !== ambMode) { ambMode = am; H404.audio.Snd.syncAmb(); try { window.HataNative?.keepOn(am === 'b'); } catch (e) {} }
+    if (am !== ambMode) { ambMode = am; try { window.HataNative?.keepOn(am === 'b'); } catch (e) {} }
+    // Müzik: hazırlıkta sakin, savaşta ritimli, patron varken ya da çekirdek kritikken gergin
+    H404.audio.Snd.setMood(!G || G.mode === 'end' ? '' : G.paused ? 'calm' : G.mode !== 'battle' ? 'prep'
+      : G.integ < G.integMax * .3 || G.enemies.some(e => e.d.boss && !e.dead) ? 'boss' : 'battle');
     if (G && !G.paused) {
       if (G.hitstop > 0) {
         G.hitstop -= dt;

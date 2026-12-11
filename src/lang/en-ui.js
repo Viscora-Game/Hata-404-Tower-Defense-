@@ -164,7 +164,7 @@
     'YOK':'N/A', 'SİSTEM YAPILANDIRMASI':'SYSTEM CONFIGURATION', 'Dil':'Language',
     'Varsayılan: cihaz dili.':'Default: device language.',
     'Ses efektleri':'Sound effects', 'Kule, patlama ve arayüz sesleri.':'Tower, explosion and interface sounds.',
-    'Arka plan ambiyansı':'Ambient synth', 'Kısık donanım nabzı; savaşta hafif hızlanır.':'Subtle hardware pulse; speeds up slightly in battle.',
+    'Müzik':'Music', 'Savaşta çalar, patron gelince gerginleşir.':'Plays in battle and tenses up when a boss arrives.',
     'Titreşim':'Vibration', 'Çekirdeğe hasar ve satın almada kısa titreşim.':'Short vibration on core damage and purchases.',
     'Ekran sarsıntısı':'Screen shake', 'Patron ve büyük patlamalarda kamera sarsılır.':'The camera shakes on bosses and big explosions.',
     'KAYIT BELLEĞİ (CMOS)':'SAVE MEMORY (CMOS)', 'Kayıt yeri':'Save location',

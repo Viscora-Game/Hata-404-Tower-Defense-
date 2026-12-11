@@ -45,8 +45,8 @@
 
   $('bReset').onclick = () => {
     if (confirm(L('Tüm ilerleme ve Yama silinsin mi?'))) {
-      const { muted, vib, shake, amb, lang } = state.save;
-      state.save = Object.assign(sv.freshSave(), { muted, vib, shake, amb, lang });
+      const { muted, vib, shake, music, lang } = state.save;
+      state.save = Object.assign(sv.freshSave(), { muted, vib, shake, music, lang });
       sv.store();
       ui.openHome();
     }
@@ -56,7 +56,7 @@
     Snd.init();
     state.save.muted = !state.save.muted;
     sv.store();
-    Snd.syncAmb();
+    Snd.sync();
     $('bSound').innerHTML = state.save.muted
       ? `${ui.ICON.sndOff}<span>${L('Ses kapalı')}</span>`
       : `${ui.ICON.sndOn}<span>${L('Ses')}</span>`;
@@ -506,7 +506,7 @@
   document.addEventListener('visibilitychange', () => {
     const G = state.G;
     if (document.hidden && G && G.mode === 'battle' && !G.paused) sim.pauseGame();
-    Snd.syncAmb();
+    Snd.sync();
   });
 
   // Telefon dik tutulunca 'yatay çevir' uyarısı haritayı kapatır: savaş arkada sürmesin

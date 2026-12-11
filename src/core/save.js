@@ -10,7 +10,7 @@
   const SAVE_KEY = 'antivirus-savunmasi-v3';
 
   function freshSave() {
-    return { v:3, pts:0, tree:{}, cleared:{}, best:{}, muted:false, vib:true, shake:true, amb:false };
+    return { v:3, pts:0, tree:{}, cleared:{}, best:{}, muted:false, vib:true, shake:true, music:true };
   }
 
   function loadSave() {
@@ -32,7 +32,12 @@
 
   const T = key => state.save.tree[key] || (state.save.tree[key] = { l:0, f1:null, f2:null, f3:null, f4:null });
   // Test modu (ayarlar > sürüm etiketine 5 kez dokun): tüm bölümler, silahlar ve katmanlar açılır
-  const testOpen = () => state.save.testOpen === true;
+  // Yalnız geliştiricide: bilgisayardaki yerel sunucu ya da 'HATA 404 Deneme' uygulaması. Yayındaki oyunda kapalı
+  const testOk = (() => {
+    try { if (window.HataNative && /deneme/.test(HataNative.version())) return true; } catch (e) {}
+    return /^(localhost|127\.0\.0\.1|)$/.test(location.hostname);
+  })();
+  const testOpen = () => testOk && state.save.testOpen === true;
   const tierOpen = tier => testOpen() || !TIER_GATE[tier] || !!state.save.cleared[TIER_GATE[tier]];
   const nodeCost = (key, tier) => Math.round((TREE[key].sys ? SYS_COST : TIER_COST)[tier] * TREE[key].mul);
   const isUnlocked = t => testOpen() || !DEF[t] || !DEF[t].unlock || !!state.save.cleared[DEF[t].unlock];
@@ -363,7 +368,7 @@
     SAVE_KEY, freshSave, loadSave, store, T, tierOpen, nodeCost, isUnlocked, benchOpen,
     stageOpen, curStage, sysStats, dstats, statList,
     memSave, memHas, memNodes, memNode, memParent, memState, memBuy, memCanAny, memStats,
-    partStages, partPerfect, claimParts, claimBench, benchMkReady, adMkReady, claimAd,
+    partStages, partPerfect, claimParts, claimBench, benchMkReady, testOk, testOpen, adMkReady, claimAd,
     spentOn, forkKey, canAffordNext, nodeState, nodeOf, defaultSel,
   });
 })(window.H404);

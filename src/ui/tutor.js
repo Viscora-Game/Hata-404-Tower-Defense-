@@ -83,7 +83,7 @@
     if (G.paused || ui.screenOpen() || (G.mode !== 'prep' && G.mode !== 'battle')) return;
     // Yeni açılan savunma: hazırlıkta. Eski kayıtlarda açık olanlar görülmüş sayılır; test modunda çıkmaz
     const open = Object.keys(data.DEF).filter(sv.isUnlocked);
-    if (!s.seenDef || s.testOpen) { if (!s.seenDef || s.seenDef.length !== open.length) { s.seenDef = open; sv.store(); } }
+    if (!s.seenDef || sv.testOpen()) { if (!s.seenDef || s.seenDef.length !== open.length) { s.seenDef = open; sv.store(); } }
     const t = G.mode === 'prep' && open.find(x => !s.seenDef.includes(x));
     if (t) {
       const d = data.DEF[t];

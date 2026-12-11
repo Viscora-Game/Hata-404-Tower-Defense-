@@ -9,7 +9,7 @@
   const { STAGES } = data;
   const { Snd } = audio;
 
-  const VERSION = '1.2.62';
+  const VERSION = '1.2.63';
   const STUDIO = 'CyberCore Interactive';
   const DEV = 'Hamza Eren KARKIN';
   const MAIL = 'viscoragames@gmail.com';
@@ -90,7 +90,7 @@
       return `<div class="setHead">&gt; ${L('SİSTEM YAPILANDIRMASI')}</div>` +
         row(L('Dil'), L('Varsayılan: cihaz dili.'), langSel()) +
         row(L('Ses efektleri'), L('Kule, patlama ve arayüz sesleri.'), dip('sound', !s.muted)) +
-        row(L('Arka plan ambiyansı'), L('Kısık donanım nabzı; savaşta hafif hızlanır.'), dip('amb', s.amb === true)) +
+        row(L('Müzik'), L('Savaşta çalar, patron gelince gerginleşir.'), dip('music', s.music !== false)) +
         (canVibrate() ? row(L('Titreşim'), L('Çekirdeğe hasar ve satın almada kısa titreşim.'), dip('vib', s.vib !== false)) : '') +
         row(L('Ekran sarsıntısı'), L('Patron ve büyük patlamalarda kamera sarsılır.'), dip('shake', s.shake !== false)) +
         fullRow();
@@ -109,7 +109,7 @@
         <p class="privLink"><a href="privacy.html" target="_blank" rel="noopener">${L('Tam metni ayrı sayfada aç ›')}</a></p></div>`;
     }
     return `<div class="setHead">&gt; ${L('SİSTEM BİLGİSİ')}</div>` +
-      row(L('Oyun'), 'HATA 404 · Tower Defense', `<span class="setTag" id="setVer" style="cursor:default;user-select:none">v${VERSION}${state.save.testOpen === true ? ' · TEST' : ''}</span>`) +
+      row(L('Oyun'), 'HATA 404 · Tower Defense', `<span class="setTag" id="setVer" style="cursor:default;user-select:none">v${VERSION}${sv.testOpen() ? ' · TEST' : ''}</span>`) +
       row(L('Stüdyo'), STUDIO, '') +
       row(L('Geliştirici'), DEV, '') +
       row(L('İletişim'), `<a href="mailto:${MAIL}">${MAIL}</a>`, '') +
@@ -147,12 +147,12 @@
     const s = state.save;
     Snd.init();
     if (key === 'sound') s.muted = !s.muted;
-    else if (key === 'amb') s.amb = s.amb !== true;
+    else if (key === 'music') s.music = s.music === false;
     else if (key === 'vib') { s.vib = s.vib === false; if (s.vib) audio.buzz(30); }
     else if (key === 'shake') s.shake = s.shake === false;
     else if (key === 'full') { $('bFull').onclick(); setTimeout(render, 350); return; }
     sv.store();
-    Snd.syncAmb();
+    Snd.sync();
     Snd.play('ui');
     render();
   }
@@ -168,7 +168,7 @@
       return;
     }
     armT = 0;
-    const keep = { muted:state.save.muted, vib:state.save.vib, shake:state.save.shake, amb:state.save.amb, lang:state.save.lang };
+    const keep = { muted:state.save.muted, vib:state.save.vib, shake:state.save.shake, music:state.save.music, lang:state.save.lang };
     state.save = Object.assign(sv.freshSave(), keep);
     sv.store();
     Snd.play('ui');
@@ -216,6 +216,7 @@
   // Gizli test modu: sürüm etiketine 2 sn içinde 5 kez dokun → tüm bölümler açık/kapalı
   let verTaps = 0, verT0 = 0;
   function tapVersion() {
+    if (!sv.testOk) return;
     const now = performance.now();
     if (now - verT0 > 2000) verTaps = 0;
     verT0 = now;
