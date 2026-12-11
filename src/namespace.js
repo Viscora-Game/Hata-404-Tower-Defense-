@@ -63,7 +63,6 @@
       save: null,
       G: null,
       clock: 0,
-      menuBg: null,
       resToken: 0,
       heroDraw: null,
       homeDraw: null,

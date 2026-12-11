@@ -46,8 +46,8 @@
   }
 
   // ------------------ ana ekran: imza işlemci ------------------
-  function buildHomeBg(w, h, cx, cy, S) {
-    const k = 2, c = document.createElement('canvas');
+  function buildHomeBg(w, h, cx, cy, S, k) {
+    const c = document.createElement('canvas');
     c.width = w * k;
     c.height = h * k;
     const g = c.getContext('2d');
@@ -106,18 +106,69 @@
     if ('letterSpacing' in g) g.letterSpacing = '0px';
   }
 
-  function drawHome(g, w, h, t, go = 0, kind = 'play') {
+  // İşlemci her karede baştan çizilmez: gövde ve kazıma yazılar birer kez hazırlanır (ekran kartı yükü)
+  function buildChip(w, h, cx, cy, S, k) {
+    const layer = draw => {
+      const M = S * .06 + 12, X = cx - S / 2 - M, Y = cy - S / 2 - M, D = S + M * 2;
+      const c = document.createElement('canvas');
+      c.width = c.height = Math.ceil(D * k);
+      const g = c.getContext('2d');
+      g.scale(k, k); g.translate(-X, -Y);
+      draw(g);
+      return { c, X, Y, D:c.width / k };
+    };
+    const I = S * .74, ix = cx - I / 2, iy = cy - I / 2;
+    return {
+      body: layer(g => {
+        // İşlemci tabanı ve pinler
+        g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.roundRect(cx - S / 2 + 6, cy - S / 2 + 10, S, S, S * .05); g.fill();
+        g.fillStyle = metal(g, cx - S / 2, cy - S / 2, cx + S / 2, cy + S / 2, '#2f6a47', '#123321');
+        g.beginPath(); g.roundRect(cx - S / 2, cy - S / 2, S, S, S * .05); g.fill();
+        g.strokeStyle = '#0a1e13'; g.lineWidth = 1.5; g.stroke();
+
+        g.fillStyle = '#d6ad5e';
+        const np = 13, pw = S * .024, ph = S * .045;
+        for (let i = 0; i < np; i++) {
+          const o = -S * .4 + i * S * .8 / (np - 1);
+          g.fillRect(cx + o - pw / 2, cy - S / 2 + 3, pw, ph);
+          g.fillRect(cx + o - pw / 2, cy + S / 2 - 3 - ph, pw, ph);
+          g.fillRect(cx - S / 2 + 3, cy + o - pw / 2, ph, pw);
+          g.fillRect(cx + S / 2 - 3 - ph, cy + o - pw / 2, ph, pw);
+        }
+
+        // Isı dağıtıcı kapak (IHS)
+        g.fillStyle = metal(g, ix, iy, ix + I, iy + I, '#f4f6f6', '#8c9496');
+        g.beginPath(); g.roundRect(ix, iy, I, I, I * .07); g.fill();
+        g.save(); g.clip();
+        g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1;
+        for (let i = -I; i < I * 2; i += 3) { g.beginPath(); g.moveTo(ix + i, iy); g.lineTo(ix + i - I * .3, iy + I); g.stroke(); }
+        g.restore();
+      }),
+      text: layer(g => {
+        g.strokeStyle = 'rgba(40,46,48,.45)'; g.lineWidth = 1.2; g.beginPath(); g.roundRect(ix + .5, iy + .5, I - 1, I - 1, I * .07); g.stroke();
+
+        // 1. pin işareti
+        g.fillStyle = 'rgba(60,66,68,.45)';
+        g.beginPath(); g.moveTo(ix + I * .05, iy + I * .95); g.lineTo(ix + I * .12, iy + I * .95); g.lineTo(ix + I * .05, iy + I * .88); g.fill();
+
+        engrave(g, 'HATA', cx, cy - I * .27, `700 ${I * .12}px ${UIF}`, I * .04);
+        g.fillStyle = 'rgba(52,58,60,.5)'; g.fillRect(cx - I * .34, cy + I * .24, I * .68, 1.2);
+        engrave(g, 'TOWER DEFENSE', cx, cy + I * .33, `700 ${I * .075}px ${UIF}`, I * .022);
+      }),
+      t404: layer(g => engrave(g, '404', cx, cy + I * .03, `800 ${I * .36}px ${UIF}`, I * .01)),
+    };
+  }
+
+  function drawHome(g, w, h, t, go = 0, kind = 'play', k = 2) {
     const soft = kind === 'soft';
     const S = Math.min(h * .56, w * .3), cx = w / 2, cy = h * .43;
-    const key = `${w}x${h}`;
-    if (!homeBg || homeBg.key !== key) { homeBg = buildHomeBg(w, h, cx, cy, S); homeBg.key = key; }
+    const key = `${w}x${h}x${k}`;
+    if (!homeBg || homeBg.key !== key) { homeBg = buildHomeBg(w, h, cx, cy, S, k); homeBg.chip = buildChip(w, h, cx, cy, S, k); homeBg.key = key; }
     // Geçişte kamera işlemciye doğru hızlanarak yaklaşır
     const ez = go * go * go;
+    // (büyütmeyi tuvale değil CSS'e yaptırırız: her karede dev resim çizmek takılıyordu)
+    g.canvas.style.transform = go ? `scale(${soft ? 1 + (go * go) * .35 : 1 + ez * 2.4})` : '';
     g.save();
-    if (go) {
-      const z = soft ? 1 + (go * go) * .35 : 1 + ez * 2.4;
-      g.translate(cx, cy); g.scale(z, z); g.translate(-cx, -cy);
-    }
     g.drawImage(homeBg.c, 0, 0, w, h);
 
     // Enerji dalgası: işlemciden kenarlara doğru izler sırayla yanar (yalnız OYNA)
@@ -125,8 +176,9 @@
       g.save(); g.globalCompositeOperation = 'lighter';
       g.lineCap = 'round'; g.lineJoin = 'round';
       const reach = Math.min(1, go * 1.6) * 900;
+      g.beginPath();
       homeBg.tr.forEach(pts => {
-        g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+        g.moveTo(pts[0][0], pts[0][1]);
         let left = reach;
         for (let j = 1; j < pts.length && left > 0; j++) {
           const [ax, ay] = pts[j - 1], [bx, by] = pts[j];
@@ -134,9 +186,9 @@
           g.lineTo(ax + (bx - ax) * f, ay + (by - ay) * f);
           left -= l;
         }
-        g.strokeStyle = `rgba(255,180,80,${.28 * Math.min(1, go * 3)})`; g.lineWidth = 2.6; g.stroke();
-        g.strokeStyle = `rgba(255,236,200,${.22 * Math.min(1, go * 3)})`; g.lineWidth = 1; g.stroke();
       });
+      g.strokeStyle = `rgba(255,180,80,${.28 * Math.min(1, go * 3)})`; g.lineWidth = 2.6; g.stroke();
+      g.strokeStyle = `rgba(255,236,200,${.22 * Math.min(1, go * 3)})`; g.lineWidth = 1; g.stroke();
       g.restore();
     }
 
@@ -159,42 +211,16 @@
     });
     g.restore();
 
-    // İşlemci tabanı ve pinler
-    g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.roundRect(cx - S / 2 + 6, cy - S / 2 + 10, S, S, S * .05); g.fill();
-    g.fillStyle = metal(g, cx - S / 2, cy - S / 2, cx + S / 2, cy + S / 2, '#2f6a47', '#123321');
-    g.beginPath(); g.roundRect(cx - S / 2, cy - S / 2, S, S, S * .05); g.fill();
-    g.strokeStyle = '#0a1e13'; g.lineWidth = 1.5; g.stroke();
-
-    g.fillStyle = '#d6ad5e';
-    const np = 13, pw = S * .024, ph = S * .045;
-    for (let i = 0; i < np; i++) {
-      const o = -S * .4 + i * S * .8 / (np - 1);
-      g.fillRect(cx + o - pw / 2, cy - S / 2 + 3, pw, ph);
-      g.fillRect(cx + o - pw / 2, cy + S / 2 - 3 - ph, pw, ph);
-      g.fillRect(cx - S / 2 + 3, cy + o - pw / 2, ph, pw);
-      g.fillRect(cx + S / 2 - 3 - ph, cy + o - pw / 2, ph, pw);
-    }
-
-    // Isı dağıtıcı kapak (IHS)
-    const I = S * .74, ix = cx - I / 2, iy = cy - I / 2;
-    g.fillStyle = metal(g, ix, iy, ix + I, iy + I, '#f4f6f6', '#8c9496');
-    g.beginPath(); g.roundRect(ix, iy, I, I, I * .07); g.fill();
-    g.save(); g.clip();
-    g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1;
-    for (let i = -I; i < I * 2; i += 3) { g.beginPath(); g.moveTo(ix + i, iy); g.lineTo(ix + i - I * .3, iy + I); g.stroke(); }
+    // İşlemci: hazır gövde + gezen parıltı + hazır yazılar
+    const I = S * .74, ix = cx - I / 2, iy = cy - I / 2, put = (l, dx = 0) => g.drawImage(l.c, l.X + dx, l.Y, l.D, l.D);
+    put(homeBg.chip.body);
     const sh = ((t * .18) % 1.6) - .3;
     const lg = g.createLinearGradient(ix + I * sh - I * .25, iy, ix + I * sh + I * .25, iy + I);
     lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,255,255,.28)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = lg; g.fillRect(ix, iy, I, I);
-    g.restore();
-    g.strokeStyle = 'rgba(40,46,48,.45)'; g.lineWidth = 1.2; g.beginPath(); g.roundRect(ix + .5, iy + .5, I - 1, I - 1, I * .07); g.stroke();
+    g.fillStyle = lg; g.beginPath(); g.roundRect(ix, iy, I, I, I * .07); g.fill();
+    put(homeBg.chip.text);
 
-    // 1. pin işareti
-    g.fillStyle = 'rgba(60,66,68,.45)';
-    g.beginPath(); g.moveTo(ix + I * .05, iy + I * .95); g.lineTo(ix + I * .12, iy + I * .95); g.lineTo(ix + I * .05, iy + I * .88); g.fill();
-
-    // Kazıma başlık ve aralıklı glitch efekti
-    engrave(g, 'HATA', cx, cy - I * .27, `700 ${I * .12}px ${UIF}`, I * .04);
+    // Aralıklı glitch efekti
     const gl = (t % 3.4) < .16 || (t % 7.1) < .08;
     const f404 = `800 ${I * .36}px ${UIF}`;
     if (gl) {
@@ -205,10 +231,7 @@
       g.fillStyle = 'rgba(0,200,255,.6)';  g.fillText('404', cx + I * .025 + jx, cy + I * .03);
       g.restore();
     }
-    engrave(g, '404', cx + (gl ? (Math.random() - .5) * 4 : 0), cy + I * .03, f404, I * .01);
-    g.fillStyle = 'rgba(52,58,60,.5)'; g.fillRect(cx - I * .34, cy + I * .24, I * .68, 1.2);
-    engrave(g, 'TOWER DEFENSE', cx, cy + I * .33, `700 ${I * .075}px ${UIF}`, I * .022);
-    g.textBaseline = 'alphabetic';
+    put(homeBg.chip.t404, gl ? (Math.random() - .5) * 4 : 0);
 
     if (go && !soft) {
       // Kapak altından hafif sıcak ışık
@@ -267,6 +290,10 @@
     el.innerHTML = `<div class="inTerm">${lines.map(([c, t], i) => `<div class="inL ${c}" data-i="${i}">${t}</div>`).join('')}` +
       `<div class="inL warn" data-i="${lines.length}">${L('TEHDİT ALGILANDI · SAVUNMA BAŞLATILIYOR')}</div></div>`;
     $('game').append(el);
+    // Savaş panelleri giriş yazılarının arkasında bir kez çizdirilir: ilk Başlat'ta ekran kartı beklemez
+    ui.buildRail();
+    $('game').classList.add('warm');
+    setTimeout(() => $('game').classList.remove('warm'), 1400);
     let done = false;
     const timers = [];
     const finish = () => {
@@ -330,7 +357,7 @@
       const g = c.getContext('2d');
       g.setTransform(k, 0, 0, k, 0, 0);
       const go = homeGo ? Math.min(1, (performance.now() - homeGo.t0) / (GO_DUR[homeGo.kind] * 1000)) : 0;
-      drawHome(g, w, h, state.clock, go, homeGo?.kind);
+      drawHome(g, w, h, state.clock, go, homeGo?.kind, k);
       if (homeBack) {
         const k = Math.min(1, (performance.now() - homeBack) / (BACK_DUR * 1000));
         if (k >= 1) homeBack = 0;
@@ -338,6 +365,8 @@
       }
     };
     state.homeDraw();
+    // Sıradaki bölümün haritası ana ekranda boştayken hazırlanır: OYNA ve Başlat beklemez
+    sim.prewarm(cur);
   }
 
   // ------------------ bölümler ekranı (etkileşimli anakart haritası) ------------------

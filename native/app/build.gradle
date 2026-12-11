@@ -1,0 +1,82 @@
+plugins { id 'com.android.application' }
+
+// HATA 404 kendi Android kabuğu: oyunu Chrome olmadan, uygulamanın kendi WebView penceresinde açar.
+//   release : Play paketi (reklam yok). İmza kullanıcıda: bundleRelease imzasız AAB üretir.
+//   trial   : yan yana kurulan deneme uygulaması (com.hata404.td.dev), yalnız paketteki oyunu kullanır, test reklamlı.
+android {
+    namespace 'com.hata404.td'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.hata404.td'
+        minSdk 24
+        targetSdk 36
+        versionCode 5
+        versionName '1.1.0'
+        resourceConfigurations += ['tr', 'en']
+        buildConfigField 'String', 'SITE', '"https://viscora-game.github.io/Hata-404-Tower-Defense-/"'
+        manifestPlaceholders = [appLabel: 'HATA 404']
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            buildConfigField 'boolean', 'TRIAL', 'false'
+        }
+        trial {
+            initWith release
+            applicationIdSuffix '.dev'
+            versionNameSuffix '-deneme'
+            signingConfig signingConfigs.debug
+            buildConfigField 'boolean', 'TRIAL', 'true'
+            // Google'ın herkese açık TEST birimi ve uygulama kimliği (gerçekleri README'de)
+            buildConfigField 'String', 'AD_UNIT', '"ca-app-pub-3940256099942544/5224354917"'
+            manifestPlaceholders = [appLabel: 'HATA 404 Deneme', adApp: 'ca-app-pub-3940256099942544~3347511713']
+            matchingFallbacks = ['release']
+        }
+        debug { buildConfigField 'boolean', 'TRIAL', 'true'; applicationIdSuffix '.dev' }
+    }
+    sourceSets {
+        // Reklam kodu ve kütüphanesi yalnız deneme paketinde
+        release { java.srcDirs += 'src/noads/java' }
+        debug { java.srcDirs += 'src/noads/java' }
+        trial { java.srcDirs += 'src/ads/java'; res.srcDirs += 'src/ads/res'; manifest.srcFile 'src/ads/AndroidManifest.xml' }
+    }
+    androidResources { noCompress 'webmanifest' }
+    lint { checkReleaseBuilds false }
+}
+
+dependencies {
+    trialImplementation 'com.google.android.gms:play-services-ads:25.5.0'
+    trialImplementation 'com.google.android.ump:user-messaging-platform:3.2.0'
+}
+
+// Oyun dosyaları depodan pakete kopyalanır (assets/www): tek kaynak, elle eşitleme yok
+abstract class CopyGame extends DefaultTask {
+    @InputFiles @PathSensitive(PathSensitivity.RELATIVE) abstract ConfigurableFileCollection getGame()
+    @Internal abstract DirectoryProperty getRoot()
+    @OutputDirectory abstract DirectoryProperty getOut()
+    @Inject abstract FileSystemOperations getFs()
+    @TaskAction void run() {
+        fs.sync {
+            from(root) { include 'index.html', 'privacy.html', 'favicon.ico', 'manifest.webmanifest', 'src/**', 'styles/**', 'icons/**' }
+            into out.get().dir('www')
+        }
+    }
+}
+def repo = rootProject.layout.projectDirectory.dir('..')
+def copyGame = tasks.register('copyGame', CopyGame) {
+    root.set(repo)
+    game.from(repo.file('index.html'), repo.file('privacy.html'), repo.file('favicon.ico'), repo.file('manifest.webmanifest'),
+              repo.dir('src').asFileTree, repo.dir('styles').asFileTree, repo.dir('icons').asFileTree)
+    out.set(layout.buildDirectory.dir('generated/game'))
+}
+androidComponents.onVariants(androidComponents.selector().all()) { v ->
+    v.sources.assets.addGeneratedSourceDirectory(copyGame) { it.out }
+}

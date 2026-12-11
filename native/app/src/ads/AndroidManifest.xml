@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <application>
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${adApp}" />
+        <!-- Reklam ayrı işlemde: oyunun çizimini yavaşlatmasın -->
+        <activity android:name=".AdHost" android:process=":ads" android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection" />
+        <activity android:name="com.google.android.gms.ads.AdActivity" android:process=":ads" />
+        <provider android:name="com.google.android.gms.ads.MobileAdsInitProvider" android:process=":ads"
+            android:authorities="${applicationId}.mobileadsinitprovider" tools:node="merge" />
+    </application>
+</manifest>

@@ -26,6 +26,7 @@
   box-shadow:inset 2px 0 0 rgba(201,163,90,.55),inset 4px 0 0 #06110a;
 }
 #game.menu .rail,#game.menu #info{display:none}
+#game.menu.warm .rail{display:flex}
 
 /* Sağ panel aç/kapa: panel sağa kayar, kenardaki sekme görünür kalır */
 #railR{transition:transform .26s cubic-bezier(.3,.8,.3,1)}

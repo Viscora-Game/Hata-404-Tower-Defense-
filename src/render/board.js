@@ -10,7 +10,7 @@
   const { circ, metal, glow } = gfx;
 
   const PART_CODES = ['74HC595','ATM-328','LM317','NE555','AV-2024','QX-81','SN75176','MX25L','TPS54','RT9013','KVM-12','AD8606'];
-  const boardCache = {};
+  const boardCache = new Map();
 
   function drawPort(g, n) {
     const x = n.x, y = n.y, kind = n.entry;
@@ -220,11 +220,15 @@
   }
 
   function renderBoardCached(st) {
-    return boardCache[st.id] || (boardCache[st.id] = renderBoard(mp.buildMap(st.map), 11 + STAGES.indexOf(st) * 977, st));
+    const bg = boardCache.get(st.id) || renderBoard(mp.buildMap(st.map), 11 + STAGES.indexOf(st) * 977, st);
+    // Kart başına ~13 MB: yalnız son 3 bölüm bellekte kalır
+    boardCache.delete(st.id); boardCache.set(st.id, bg);
+    if (boardCache.size > 3) boardCache.delete(boardCache.keys().next().value);
+    return bg;
   }
 
   // Kart üstündeki baskı yazıları dile bağlı: dil değişince önbelleği boşalt
-  H404.onLang(() => { for (const k in boardCache) delete boardCache[k]; });
+  H404.onLang(() => { boardCache.clear(); });
 
   Object.assign(H404.gfx, { drawPort, renderBoard, renderBoardCached });
 })(window.H404);

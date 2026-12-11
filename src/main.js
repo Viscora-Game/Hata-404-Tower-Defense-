@@ -4,7 +4,7 @@
 ((H404) => {
   'use strict';
 
-  const { state, util, data, view: vw, sim, gfx, ui } = H404;
+  const { state, util, view: vw, sim, gfx, ui } = H404;
   const { $ } = util;
 
   // Eski sayfa + yeni kod karışması (önbellek yarım güncellenmişse): bu sürümün beklediği öğeler
@@ -30,10 +30,9 @@
   }
 
   gfx.buildSprites();
-  // Menü arka planı kart baskısı içerir: dil değişince yeniden çiz
-  H404.onLang(() => { state.menuBg = gfx.renderBoardCached(data.STAGES[1]); });
   ui.openHome();
   ui.playIntro();
+  $('game').classList.remove('boot');
 
   // Uyarlanabilir kalite: kareler sürekli uzarsa (≈ 55 fps altı) çizim çözünürlüğü kademeli düşer,
   // uzun süre rahat kalırsa geri çıkar. Sekme arka plandayken / takılmalarda gelen uzun kareler sayılmaz.
@@ -69,7 +68,7 @@
 
     const G = state.G;
     const am = G && G.mode === 'battle' && !G.paused ? 'b' : 'm';
-    if (am !== ambMode) { ambMode = am; H404.audio.Snd.syncAmb(); }
+    if (am !== ambMode) { ambMode = am; H404.audio.Snd.syncAmb(); try { window.HataNative?.keepOn(am === 'b'); } catch (e) {} }
     if (G && !G.paused) {
       if (G.hitstop > 0) {
         G.hitstop -= dt;

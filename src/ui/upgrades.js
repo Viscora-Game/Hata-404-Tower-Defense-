@@ -697,7 +697,9 @@
           <div>${ui.ICON.check}<span>${L('Bir parçanın 3 bölümünü kusursuz bitir: <b>+1 Mikrokod, +{y} Yama</b>', { y:MK.partYama })}</span></div>
           <div>${ui.ICON.check}<span>${L('Stres testinde {w}. dalgaya ulaş: <b>günde +1</b> ({s})', { w:MK.benchWave, s:bench })}</span></div>
         </div>
+        ${adHTML()}
         <div class="mkParts">${chips}</div>`;
+      bindAd();
       card.querySelector('.mic.big').append(nodeIcon('mem_mk', 32));
       return;
     }
@@ -727,6 +729,30 @@
       renderUpgrades();
     };
   }
+
+  // Ödüllü reklam düğmesi: kabuk 'none' derse (web, reklamsız paket) hiç görünmez
+  const adState = () => { try { return window.HataNative ? HataNative.adState() : 'none'; } catch (e) { return 'none'; } };
+  let adPoll = 0;
+  function adHTML() {
+    // Günün ödülü alındıysa kabuğa sorulmaz: boşuna yeni reklam yüklenmez
+    const done = !sv.adMkReady() && !!window.HataNative, st = done ? '' : adState();
+    if (st === 'none') return '';
+    return `<button type="button" class="key sm ${done ? 'dark' : 'amber'}" id="bAdMk" ${done || st !== 'ready' ? 'disabled' : ''}>${
+      done ? L('Bugünkü reklam ödülü alındı') : st === 'ready' ? L('Reklam izle: +1 Mikrokod') : L('Reklam için internet gerekli')}</button>`;
+  }
+  function bindAd() {
+    const b = $('bAdMk');
+    clearTimeout(adPoll);
+    if (!b) return;
+    b.onclick = () => { b.disabled = true; Snd.play('ui'); HataNative.showAd(); };
+    // Reklam yüklenince düğme kendiliğinden açılır
+    if (sv.adMkReady() && adState() !== 'ready') adPoll = setTimeout(() => { if (upView === 'mem' && !memSel && $('sUp').classList.contains('show')) renderMem(); }, 1500);
+  }
+  H404.onAd = (earned, none) => {
+    if (none && ui.toast) ui.toast(L('Şu an reklam yok. Biraz sonra yeniden dene.'));
+    if (earned && sv.claimAd()) { Snd.play('win'); buzz(20); if (ui.toast) ui.toast(L('+1 Mikrokod: reklam ödülü')); }
+    if ($('sUp').classList.contains('show')) renderUpgrades();
+  };
 
   function flipPage(p) {
     if (p === upPage || !PAGED.matches) return;

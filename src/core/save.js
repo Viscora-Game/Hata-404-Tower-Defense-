@@ -114,6 +114,16 @@
     return true;
   }
 
+  // Ödüllü reklam (yalnız reklam içeren uygulama sürümünde): günde bir kez +1 Mikrokod
+  const adMkReady = () => memSave().mkAdDay !== today();
+  function claimAd() {
+    const s = memSave();
+    if (!adMkReady()) return false;
+    s.mkAdDay = today(); s.mk += 1;
+    store();
+    return true;
+  }
+
   function sysStats() {
     const t = T('sys');
     return {
@@ -353,7 +363,7 @@
     SAVE_KEY, freshSave, loadSave, store, T, tierOpen, nodeCost, isUnlocked, benchOpen,
     stageOpen, curStage, sysStats, dstats, statList,
     memSave, memHas, memNodes, memNode, memParent, memState, memBuy, memCanAny, memStats,
-    partStages, partPerfect, claimParts, claimBench, benchMkReady,
+    partStages, partPerfect, claimParts, claimBench, benchMkReady, adMkReady, claimAd,
     spentOn, forkKey, canAffordNext, nodeState, nodeOf, defaultSel,
   });
 })(window.H404);

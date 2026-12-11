@@ -52,6 +52,9 @@
     '<div>Bayt kazandın! Sağ üstteki oka dokun ve <b>yeni savunma kur</b>.</div>':'<div>You earned Bytes! Tap the arrow at the top right and <b>build another defense</b>.</div>',
     '<div>Işıklı savunmalardan birini seç: <b>savaşta da kurabilirsin</b>.</div>':'<div>Pick a highlighted defense: <b>you can build during battle too</b>.</div>',
     '<div>Yolun yakınına kur. Her dalga yeni Bayt getirir.</div>':'<div>Place it near the lane. Every wave brings more Bytes.</div>',
+    /* --- uygulama: ödüllü reklam --- */
+    'Reklam izle: +1 Mikrokod':'Watch an ad: +1 Microcode', 'Reklam için internet gerekli':'Ads need an internet connection', 'Şu an reklam yok. Biraz sonra yeniden dene.':'No ad available right now. Try again in a moment.',
+    'Bugünkü reklam ödülü alındı':"Today's ad reward claimed", '+1 Mikrokod: reklam ödülü':'+1 Microcode: ad reward',
     /* --- tanıtım kartları --- */
     'Tamam':'OK', 'Yeni savunma açıldı':'New defense unlocked', 'Yolun içine kurulur.':'Goes inside the lane.', 'Yolun yakınına kurulur.':'Goes next to the lane.',
     'Fiyatı {p} Bayt, {m} GB RAM kullanır.':'Costs {p} Bytes and uses {m} GB of RAM.', 'Bellek doluyor':'Memory is filling up',

@@ -4,6 +4,13 @@ twa/
 *.keystore
 *.jks
 
+# Android kabuğu: derleme çıktıları
+native/.gradle/
+native/build/
+native/app/build/
+native/local.properties
+native/*.aab
+
 # Fragman araçları: bağımlılıklar, ara kayıtlar ve çıktılar
 trailer/node_modules/
 trailer/work/

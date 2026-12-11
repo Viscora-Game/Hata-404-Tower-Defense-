@@ -118,7 +118,8 @@
   const bgKey = idx => `${idx}|${H404.lang}`;
   function boardFor(idx, map, st) {
     if (bgCache && bgCache.k === bgKey(idx)) return bgCache.bg;
-    const bg = H404.gfx.renderBoard(map, 11 + (idx === 'bench' ? 404 : idx) * 977, st);
+    // Brifingde çizilen harita savaşta da kullanılır (aynı tohum, aynı görüntü)
+    const bg = idx === 'bench' ? H404.gfx.renderBoard(map, 11 + 404 * 977, st) : H404.gfx.renderBoardCached(st);
     bgCache = { k:bgKey(idx), bg };
     return bg;
   }

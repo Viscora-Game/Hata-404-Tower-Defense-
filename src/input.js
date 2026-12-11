@@ -84,6 +84,17 @@
     ui.paintFull();
   };
 
+  // Uygulama içinde (Play Store) bazı tabletlerde Chrome durum çubuğunu gizler ama yerini boş bir şerit
+  // olarak bırakır. Şerit varsa OYNA / Başlat dokunuşunda tam ekran istenir; şerit yoksa hiçbir şey yapılmaz.
+  // Her dokunuşta istenmez: Chrome'un bilgi kutusu ~10 sn alt ortayı kapatıp dokunuşu yutuyor, ana ekranda
+  // OYNA tuşunun üstüne gelir. Brifing ve oyunda alt ortada tuş yoktur.
+  addEventListener('click', ev => {
+    if (!ev.isTrusted || !ev.target.closest?.('#hGo,#bStart,#rRetry,#rNext')) return;
+    if (!ui.appMode() || ui.fsEl() || screen.height - innerHeight < 12) return;
+    const de = document.documentElement;
+    if (de.requestFullscreen) de.requestFullscreen({ navigationUI:'hide' }).catch(() => {});
+  }, true);
+
   $('bUpBack').onclick = ui.closeUpgrades;
   $('rMenu').onclick   = ui.openHome;
   $('rUp').onclick     = () => ui.openUpgrades('result');
@@ -480,6 +491,17 @@
       else sim.pauseGame();
     }
   });
+
+  // Android geri tuşu (kendi kabuğumuz): açık ekranı bir adım geri alır; ana ekranda false döner, uygulama kapanır
+  H404.nativeBack = () => {
+    const on = id => $(id).classList.contains('show');
+    if (ui.tutor?.cardOpen()) { ui.tutor.closeCard(true); return true; }
+    if (on('sHome')) return false;
+    if (on('sBrief')) { $('bBack2').click(); return true; }
+    if (on('sResult')) { ui.openHome(); return true; }
+    dispatchEvent(new KeyboardEvent('keydown', { key:'Escape' }));
+    return true;
+  };
 
   document.addEventListener('visibilitychange', () => {
     const G = state.G;
