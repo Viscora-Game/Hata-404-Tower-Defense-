@@ -1238,6 +1238,7 @@
     const ps = $('pauseStage');
     if (ps) ps.textContent = `${stageCode(G.idx)} · ${G.endless ? L(G.st.name) : G.st.name}`;
     // Hazırlıkta yetenek ağacına doğrudan geçilebilir; savaşta tuş gizlenir
+    H404.ui.disarmRetry?.();
     const prep = G.mode === 'prep';
     $('pUp').style.display = prep ? '' : 'none';
     $('pauseSub').textContent = prep

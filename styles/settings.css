@@ -102,8 +102,8 @@
   position:absolute;
   top:2px;
   right:6px;
-  font:700 7.5px/1 var(--ui);
-  letter-spacing:.1em;
+  font:700 8.5px/1 var(--ui);
+  letter-spacing:.04em;
   color:rgba(255,255,255,.85);
 }
 .dipSlot{

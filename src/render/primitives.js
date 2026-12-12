@@ -226,6 +226,13 @@
         ox += h * .22;
         continue;
       }
+      if (ch === '/') {
+        g.strokeStyle = col; g.lineWidth = t * .8; g.lineCap = 'butt'; g.shadowColor = col; g.shadowBlur = h * .3;
+        g.beginPath(); g.moveTo(ox + w * .12, y + h - t * .3); g.lineTo(ox + w * .88, y + t * .3); g.stroke();
+        g.shadowBlur = 0;
+        ox += w + gap;
+        continue;
+      }
       const on = SEGS[ch] ?? '';
       if (ghost) {
         g.fillStyle = rgba(col, .07);

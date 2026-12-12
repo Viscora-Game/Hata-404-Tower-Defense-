@@ -197,9 +197,10 @@
   const HP_MUL = {
     // Bayt ekonomisi başlangıç temposuna göre dengelendi:
     // 1-1 sıfır yükseltmeyle en iyi yerleşim + hız aşırtmada ~%20-25 bütünlükle geçilir (kusursuz için yükseltme gerekir).
-    usb:2.2,  usb2:4.5,  usb3:7.6,
-    ssd:7.8,  ssd2:6.0,  ssd3:8.5,
-    net:9.0,  net2:7.6,  net3:10.8,
+    // İlk parçalar kademeli: 1-2 ve 1-3 eskiden her bölümde ikiye katlanıyordu (4,5 → 7,6), yeni oyuncu takılıyordu.
+    usb:2.2,  usb2:2.1,  usb3:3.0,
+    ssd:3.6,  ssd2:4.5,  ssd3:5.6,
+    net:6.8,  net2:7.4,  net3:10.0,
     // GPU ~1,4× yükseltildi, RAM ~0,65× indirildi: NET 3-3 → GPU → RAM arası çukur ve 3,8× duvar kalktı
     gpu:6.7,  gpu2:9.7,  gpu3:8.1,
     ram:12.5, ram2:11.1, ram3:12.2,

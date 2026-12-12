@@ -183,7 +183,7 @@
     'Hazırlıktaysan yetenek ağacına bakmak için menüye dönebilirsin.':'During setup you can return to the menu to check the skill tree.',
     'Yetenek ağacına bakıp kurduğun düzene geri dönebilirsin.':'Check the skill tree and come back to your layout.',
     'Savaş sürerken yükseltme yapılamaz.':'Upgrades are locked during battle.',
-    'Menü':'Menu', 'Baştan':'Restart', 'Ayarları':'Setup', 'Oynamak için telefonu yatay çevir.':'Turn your phone sideways to play.',
+    'Menü':'Menu', 'Emin misin?':'Are you sure?', 'Baştan':'Restart', 'Ayarları':'Setup', 'Oynamak için telefonu yatay çevir.':'Turn your phone sideways to play.',
     'Hız (F)':'Speed (F)', 'Duraklat (Esc)':'Pause (Esc)',
     'Bilgisayarın içinde geçen kule savunma oyunu: antivirüs savunmalarıyla virüsleri çekirdeğe ulaşmadan durdur.':
       'A tower defense game set inside a computer: stop the viruses with antivirus defenses before they reach the core.',

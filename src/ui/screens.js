@@ -339,8 +339,8 @@
     const cur = sv.curStage();
     $('hGo').innerHTML = `${ui.ICON.play}<span>${n === STAGES.length ? L('Tekrar oyna') : n ? L('Devam') : L('Oyna')}</span><small>${stageCode(cur)}</small>`;
     $('hGo').onclick = () => { Snd.init(); Snd.play('ui'); playGo(cur); };
-    $('hStages').innerHTML = `${ui.ICON.grid}<span>${L('Bölümler')}</span>`;
-    $('bUpgrades').innerHTML = `${ui.ICON.tree}<span>${L('Ağaç')}</span>`;
+    $('hStages').innerHTML = `${ui.ICON.grid}<span>${L('Bölümler')}</span><small>${n}/${STAGES.length}</small>`;
+    $('bUpgrades').innerHTML = `${ui.ICON.tree}<span>${L('Yetenek ağacı')}</span>`;
     $('bSound').innerHTML = state.save.muted ? `${ui.ICON.sndOff}<span>${L('Ses kapalı')}</span>` : `${ui.ICON.sndOn}<span>${L('Ses')}</span>`;
     $('bSettings').innerHTML = `${ui.ICON.gear}<span>${L('Ayarlar')}</span>`;
     paintFull();

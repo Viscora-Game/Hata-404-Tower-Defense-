@@ -101,7 +101,18 @@
   $('rRetry').onclick  = () => sim.startStage(state.G.idx);
   $('rNext').onclick   = () => sim.startStage(state.G.idx + 1);
   $('pMenu').onclick   = ui.openHome;
-  $('pRetry').onclick  = () => sim.startStage(state.G.idx);
+  // Savaşın ortasında 'Baştan' iki dokunuş ister: yanlışlıkla basınca bütün savaş silinmesin
+  let retryArm = 0;
+  ui.disarmRetry = () => {
+    clearTimeout(retryArm); retryArm = 0;
+    $('pRetry').className = 'key'; $('pRetry').textContent = L('Baştan');
+  };
+  $('pRetry').onclick  = () => {
+    if (state.G.mode === 'prep' || retryArm) { ui.disarmRetry(); sim.startStage(state.G.idx); return; }
+    Snd.play('deny');
+    $('pRetry').className = 'key red'; $('pRetry').textContent = L('Emin misin?');
+    retryArm = setTimeout(ui.disarmRetry, 3000);
+  };
   $('pResume').onclick = sim.resume;
   $('pSet').onclick    = () => { Snd.play('ui'); ui.openSettings('pause'); };
   $('pUp').onclick     = () => { Snd.play('ui'); ui.openUpgrades('prep'); };

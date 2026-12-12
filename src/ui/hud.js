@@ -25,7 +25,7 @@
       const cnt = document.createElement('span');
       cnt.className = 'cnt';
       b.dataset.type = type;
-      b.insertAdjacentHTML('beforeend', `<span class="k">${d.key}</span><span class="lk">${ui.ICON.lock}</span>`);
+      b.insertAdjacentHTML('beforeend', `${matchMedia('(hover:hover)').matches ? `<span class="k">${d.key}</span>` : ''}<span class="lk">${ui.ICON.lock}</span>`);
       b.append(gfx.iconCanvas(type, 32), cnt);
       b.addEventListener('pointerdown', ev => {
         ev.stopPropagation();
@@ -163,7 +163,7 @@
     panel(76 * u, 26 * u);
     gfx.drawSeg(g, String(Math.min(9999, left)).padStart(4, ' '), W - 7, 81 * u, 16 * u, G.endless ? '#6ee2ff' : '#ffb347', 'right');
 
-    // Kampanyada dalga (geçerli-toplam), sonsuz modda geçen süre
+    // Kampanyada dalga (geçerli/toplam; tire bölüm numarasıyla karışıyordu), sonsuz modda geçen süre
     if (G.endless) {
       label(L('SÜRE'), 116 * u);
       panel(120 * u, 26 * u);
@@ -171,7 +171,7 @@
     } else {
       label(L('DALGA'), 116 * u);
       panel(120 * u, 26 * u);
-      gfx.drawSeg(g, `${Math.max(1, G.wave)}-${G.nW}`, W - 7, 125 * u, 16 * u, '#6ee2ff', 'right');
+      gfx.drawSeg(g, `${Math.max(1, G.wave)}/${G.nW}`, W - 7, 125 * u, 16 * u, '#6ee2ff', 'right');
     }
   }
 
