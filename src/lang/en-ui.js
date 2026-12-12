@@ -13,7 +13,6 @@
     'Oyna':'Play', 'Devam':'Continue', 'Tekrar oyna':'Play again', 'Bölümler':'Stages', 'Ağaç':'Tree', 'Geri':'Back',
     'Başlat':'Start', 'Tarama':'Scan', 'Tekrar':'Replay', 'Yeniden dene':'Try again', 'Ana ekran':'Home',
     'Yetenek ağacı':'Skill tree', 'Sıfırla':'Reset', 'Kilitli':'Locked', 'Bilgi':'Info', 'Kapat':'Close', '%{p}':'{p}%',
-    'Tüm ilerleme ve Yama silinsin mi?':'Delete all progress and Patch?',
     'Bu sayfada tam ekran açılamıyor.':'Fullscreen is not available on this page.',
 
     /* --- yerleştirme / savaş --- */

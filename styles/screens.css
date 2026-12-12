@@ -1167,7 +1167,6 @@ html[lang="en"] .foe.new::after{content:'NEW'}
     margin:0 0 10px;padding:0 10px 0 0;gap:6px;
   }
   #sMenu .mKeys .spacer{display:none}
-  #sMenu .mKeys .linkbtn{text-align:center;padding:4px 0 0}
   #sMenu.partMode .mKeys{display:none}
   #sMenu.partMode .moboBody{grid-column:1 / -1}
   #sMenu #moboCv{max-height:calc(var(--vh) - 64px);max-width:100%}
@@ -1543,7 +1542,6 @@ html[lang="en"] .foe.new::after{content:'NEW'}
   #sMenu .subMid small,.bTab small,.pvStep small,.pvComp{font-size:10.5px}
   .mMeta .silk{font-size:10px}
   .foe.new::after{font-size:8px}
-  #sMenu .mKeys .linkbtn{padding:8px 0 2px}
 }
 /* Tablet ve masaüstü: yazılar büyür, küçük paneller ekranı doldurur */
 @media (min-height:600px) and (min-width:900px){

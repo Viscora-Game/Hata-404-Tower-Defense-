@@ -43,15 +43,6 @@
   };
   $('hStages').onclick   = () => { Snd.init(); Snd.play('ui'); ui.homeTransition('soft', () => ui.openMenu()); };
 
-  $('bReset').onclick = () => {
-    if (confirm(L('Tüm ilerleme ve Yama silinsin mi?'))) {
-      const { muted, vib, shake, music, lang } = state.save;
-      state.save = Object.assign(sv.freshSave(), { muted, vib, shake, music, lang });
-      sv.store();
-      ui.openHome();
-    }
-  };
-
   $('bSound').onclick = () => {
     Snd.init();
     state.save.muted = !state.save.muted;
